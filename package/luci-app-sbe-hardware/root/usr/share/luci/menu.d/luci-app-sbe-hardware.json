@@ -1,0 +1,34 @@
+{
+	"admin/system/sbe-hardware": {
+		"title": "硬件",
+		"order": 90,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-sbe-hardware" ]
+		}
+	},
+	"admin/system/sbe-hardware/led": {
+		"title": "LED 状态灯",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/led"
+		},
+		"depends": {
+			"acl": [ "luci-app-sbe-hardware" ]
+		}
+	},
+	"admin/system/sbe-hardware/fan": {
+		"title": "风扇",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/fan"
+		},
+		"depends": {
+			"acl": [ "luci-app-sbe-hardware" ]
+		}
+	}
+}

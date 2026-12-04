@@ -85,9 +85,18 @@ config tuning 'tuning'
 /etc/init.d/sbe-net-tune restart
 ```
 
+## 硬件控制（LuCI）
+
+LuCI 入口：**系统 → 硬件**。
+
+- **LED 状态灯**：开关、亮度、颜色、夜间模式。
+- **风扇**：温度、转速、当前档位；自动 / 安静 / 均衡 / 性能 / 手动。
+
+风扇自定义模式使用内核 `user_space` 温控策略；内核 110°C critical 仍然生效。建议先用“自动”观察温度，再决定是否切换。
+
 ## LED 状态灯（/etc/config/sbe_leds）
 
-RGB 状态灯支持开关、亮度、颜色和夜间模式；前面板网口灯由 PHY 驱动，不在这个服务里。
+RGB 状态灯支持开关、亮度、颜色和夜间模式；前面板网口灯由 PHY 驱动，不在这个服务里。LuCI 页面：**系统 → 硬件 → LED 状态灯**。
 
 ```uci
 config leds 'leds'

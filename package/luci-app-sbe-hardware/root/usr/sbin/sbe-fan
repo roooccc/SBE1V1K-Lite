@@ -1,0 +1,235 @@
+#!/bin/sh
+# SBE1V1K-Lite: fan control and status.
+#
+# The kernel thermal zone (top-glue-thermal) drives the pwm-fan through the
+# step_wise governor by default.  "auto" leaves that in place.  The other
+# modes switch the zone to the user_space governor and apply a simple curve
+# from this daemon; the kernel critical trip (110 C) remains active.
+#
+# UCI: /etc/config/sbe_fan
+#   mode      auto | quiet | balanced | performance | manual
+#   level     manual cooling level, 0..3
+#   interval  poll interval, 2..60 s
+#
+# CLI: sbe-fan status|apply|mode <m>|level <0-3>|interval <2-60>|release|watch
+
+. /lib/functions.sh
+
+CONF=sbe_fan
+SEC=fan
+HYST=2000
+
+log() { logger -t sbe-fan "$*"; }
+
+find_zone() {
+	local z
+	for z in /sys/class/thermal/thermal_zone*; do
+		[ "$(cat "$z/type" 2>/dev/null)" = "top-glue-thermal" ] && { echo "$z"; return 0; }
+	done
+	for z in /sys/class/thermal/thermal_zone*; do
+		case "$(cat "$z/type" 2>/dev/null)" in
+			*top-glue*) echo "$z"; return 0 ;;
+		esac
+	done
+	return 1
+}
+
+find_fan() {
+	local c
+	for c in /sys/class/thermal/cooling_device*; do
+		case "$(cat "$c/type" 2>/dev/null)" in
+			*pwm-fan*|*pwmfan*|*fan*) echo "$c"; return 0 ;;
+		esac
+	done
+	return 1
+}
+
+find_rpm() {
+	local h
+	for h in /sys/class/hwmon/hwmon*; do
+		case "$(cat "$h/name" 2>/dev/null)" in
+			pwmfan|pwm-fan|fan*)
+				[ -r "$h/fan1_input" ] && { cat "$h/fan1_input"; return 0; }
+				;;
+		esac
+	done
+	return 1
+}
+
+load() {
+	config_load "$CONF"
+	config_get MODE "$SEC" mode auto
+	config_get LEVEL "$SEC" level 0
+	config_get INTERVAL "$SEC" interval 5
+	case "$LEVEL" in ''|*[!0-9]*) LEVEL=0 ;; esac
+	case "$INTERVAL" in ''|*[!0-9]*) INTERVAL=5 ;; esac
+	[ "$LEVEL" -gt 3 ] && LEVEL=3
+	[ "$INTERVAL" -lt 2 ] && INTERVAL=2
+	[ "$INTERVAL" -gt 60 ] && INTERVAL=60
+	ZONE=$(find_zone)
+	FAN=$(find_fan)
+	MAX=3
+	[ -n "$FAN" ] && {
+		MAX=$(cat "$FAN/max_state" 2>/dev/null)
+		case "$MAX" in ''|*[!0-9]*) MAX=3 ;; esac
+	}
+}
+
+temp() { [ -n "$ZONE" ] && cat "$ZONE/temp" 2>/dev/null; }
+cur_policy() { [ -n "$ZONE" ] && cat "$ZONE/policy" 2>/dev/null; }
+set_policy() { [ -n "$ZONE" ] && [ -w "$ZONE/policy" ] && echo "$1" > "$ZONE/policy" 2>/dev/null; }
+
+available() {
+	[ -n "$ZONE" ] || return 1
+	if [ -r "$ZONE/available_policies" ]; then
+		grep -qw user_space "$ZONE/available_policies"
+		return $?
+	fi
+	# The kernel config has CONFIG_THERMAL_GOV_USER_SPACE=y; apply() still
+	# verifies that the policy write took effect.
+	return 0
+}
+
+target_level() {
+	local t=$1 mode=$2 cur=$3 low med high lvl
+	case "$mode" in
+		quiet)       low=60000; med=70000; high=82000 ;;
+		performance) low=45000; med=55000; high=65000 ;;
+		*)           low=55000; med=65000; high=80000 ;;
+	esac
+	if [ "$t" -ge "$high" ]; then lvl=3
+	elif [ "$t" -ge "$med" ]; then lvl=2
+	elif [ "$t" -ge "$low" ]; then lvl=1
+	else lvl=0; fi
+
+	# 2 C hysteresis when dropping a level.
+	if [ "$lvl" -lt "$cur" ]; then
+		case "$cur" in
+			1) [ "$t" -lt $((low - HYST)) ] || lvl=1 ;;
+			2) [ "$t" -lt $((med - HYST)) ] || lvl=2 ;;
+			3) [ "$t" -lt $((high - HYST)) ] || lvl=3 ;;
+		esac
+	fi
+	echo "$lvl"
+}
+
+apply() {
+	local t cur lvl
+	load
+	[ -n "$ZONE" ] || return 0
+	[ -n "$FAN" ] || return 0
+
+	if [ "$MODE" = auto ]; then
+		[ "$(cur_policy)" = step_wise ] || set_policy step_wise
+		return 0
+	fi
+
+	if ! available; then
+		log "user_space governor unavailable; keeping step_wise"
+		set_policy step_wise
+		return 0
+	fi
+
+	t=$(temp)
+	case "$t" in ''|*[!0-9]*) return 0 ;; esac
+	cur=$(cat "$FAN/cur_state" 2>/dev/null)
+	case "$cur" in ''|*[!0-9]*) cur=0 ;; esac
+
+	if [ "$MODE" = manual ]; then
+		lvl=$LEVEL
+	else
+		lvl=$(target_level "$t" "$MODE" "$cur")
+	fi
+	[ "$t" -ge 90000 ] && lvl=$MAX
+	if [ "$t" -ge 105000 ]; then
+		log "temperature ${t}mC: handing fan back to step_wise"
+		set_policy step_wise
+		return 0
+	fi
+
+	set_policy user_space
+	if [ "$(cur_policy)" != user_space ]; then
+		log "cannot select user_space; keeping step_wise"
+		set_policy step_wise
+		return 0
+	fi
+	if [ "$lvl" != "$cur" ]; then
+		echo "$lvl" > "$FAN/cur_state" 2>/dev/null && \
+			log "level $cur -> $lvl (temp=${t}mC mode=$MODE)"
+	fi
+}
+
+status() {
+	local t p r l m
+	load
+	t=$(temp)
+	p=$(cur_policy)
+	r=$(find_rpm)
+	l=
+	m=
+	[ -n "$FAN" ] && {
+		l=$(cat "$FAN/cur_state" 2>/dev/null)
+		m=$(cat "$FAN/max_state" 2>/dev/null)
+	}
+	echo "mode=$MODE"
+	echo "level=$l"
+	echo "max=$m"
+	echo "temp=$t"
+	echo "rpm=$r"
+	echo "policy=$p"
+	if available; then echo "available=1"; else echo "available=0"; fi
+}
+
+release() {
+	load
+	set_policy step_wise
+}
+
+save() { uci -q commit "$CONF"; }
+
+usage() {
+	cat <<EOF
+usage: sbe-fan <command>
+  status
+  apply
+  mode <auto|quiet|balanced|performance|manual>
+  level <0-3>
+  interval <2-60>
+  release
+EOF
+}
+
+case "$1" in
+	status) status ;;
+	apply) apply ;;
+	mode)
+		case "$2" in auto|quiet|balanced|performance|manual) ;; *) usage; exit 1 ;; esac
+		uci -q set "$CONF.$SEC.mode=$2"
+		save
+		apply
+		;;
+	level)
+		case "$2" in ''|*[!0-9]*) usage; exit 1 ;; esac
+		[ "$2" -gt 3 ] && { echo "level 0..3" >&2; exit 1; }
+		uci -q set "$CONF.$SEC.level=$2"
+		uci -q set "$CONF.$SEC.mode=manual"
+		save
+		apply
+		;;
+	interval)
+		case "$2" in ''|*[!0-9]*) usage; exit 1 ;; esac
+		{ [ "$2" -lt 2 ] || [ "$2" -gt 60 ]; } && { echo "interval 2..60" >&2; exit 1; }
+		uci -q set "$CONF.$SEC.interval=$2"
+		save
+		apply
+		;;
+	release) release ;;
+	watch)
+		trap 'release; exit 0' TERM INT
+		while :; do
+			apply
+			sleep "$INTERVAL"
+		done
+		;;
+	*) usage; exit 1 ;;
+esac

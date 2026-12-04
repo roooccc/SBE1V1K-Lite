@@ -70,6 +70,7 @@ chk "C13 2.4G IoT-compatible defaults" 'grep -q "radio0_band0.htmode=.HE20" "$R/
 chk "C14 WAN TSO re-applied after WAN ifup" '[ -x "$R/etc/hotplug.d/iface/31-sbe-wan-tso" ] && grep -q "ethtool -K eth1 tso off gso off sg off" "$R/etc/hotplug.d/iface/31-sbe-wan-tso"'
 chk "C15 haproxy sample service disabled on first boot" '[ -x "$R/etc/uci-defaults/97-sbe-sample-services" ] && grep -q "rm -f /etc/rc.d/S??haproxy" "$R/etc/uci-defaults/97-sbe-sample-services"'
 chk "C16 ECM SFE stats sync waits without counting as load" 'grep -q -a "schedule_timeout_idle" "$R/lib/modules/6.6.116/ecm.ko"'
+chk "C17 hardware LuCI pages present" '[ -f "$R/www/luci-static/resources/view/sbe-hardware/led.js" ] && [ -f "$R/www/luci-static/resources/view/sbe-hardware/fan.js" ] && [ -x "$R/usr/sbin/sbe-fan" ] && [ -x "$R/usr/sbin/sbe-leds" ] && [ -f "$R/etc/config/sbe_fan" ]'
 chk "C5 ath12k + QCN9224 firmware"     '[ -f "$R/lib/firmware/ath12k/QCN92XX/hw1.0/amss.bin" ] && [ -f "$R/lib/firmware/ath12k/QCN92XX/hw1.0/board-2.bin" ]'
 grep '^Package: ' "$R/usr/lib/opkg/status" | sed 's/^Package: //' | LC_ALL=C sort > "$OUT/manifest/packages.txt"
 

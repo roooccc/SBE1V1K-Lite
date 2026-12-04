@@ -1,0 +1,11 @@
+{
+	"luci-app-sbe-hardware": {
+		"description": "SBE1V1K hardware control (LED and fan)",
+		"read": {
+			"uci": [ "sbe_leds", "sbe_fan" ]
+		},
+		"write": {
+			"uci": [ "sbe_leds", "sbe_fan" ]
+		}
+	}
+}

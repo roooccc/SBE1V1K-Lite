@@ -165,7 +165,7 @@ define Device/sbe1v1k_lite
 		-mwan3 luci-app-adblock adblock luci-app-package-manager \
 		luci-lib-fs luci-app-passwall chinadns-ng \
 		dns2socks ipt2socks microsocks tcping xray-core sing-box \
-		luci-app-dockerman cgroupfs-mount luci-app-turboacc \
+		luci-app-dockerman cgroupfs-mount luci-app-turboacc luci-app-sbe-hardware \
 		yq sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
 		block-mount blkid \
 		wget-ssl \

@@ -1,0 +1,8 @@
+#!/bin/sh
+# SBE1V1K-Lite: enable the fan daemon on first boot and apply the current
+# mode immediately.  The S99 rc.d symlink starts the watch daemon later in
+# the same boot; starting it here as well would create a second instance.
+[ -x /etc/init.d/sbe-fan ] || exit 0
+/etc/init.d/sbe-fan enable
+/usr/sbin/sbe-fan apply
+exit 0
