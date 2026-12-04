@@ -31,7 +31,6 @@ SBE1V1K-Lite 是 **Spectrum SBE1V1K（Askey RTQ7300T）** 的裁剪版社区固�
 | [OpenClash](https://github.com/vernesong/OpenClash) | 代理客户端 | MIT |
 | [PassWall](https://github.com/xiaorouji/openwrt-passwall) | 代理客户端 | GPL-3.0 |
 | [Xray-core](https://github.com/XTLS/Xray-core) / [sing-box](https://github.com/SagerNet/sing-box) | 代理内核 | MPL-2.0 / GPL-3.0 |
-| [luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) | 界面主题 | 见原项目 |
 | ASUS TUF-BE9400 GPL 源码包 | QCN9224 Wi-Fi 固件 WLAN.WBE.1.4（`amss.bin` / `m3.bin`，仅二进制） | Qualcomm 固件再分发条款 |
 
 PassWall、sing-box 等 GPL-3.0 组件按 GPL-3.0 分发。射频板级数据（`package/firmware/sbe1v1k-lite-bdf`）由设备原厂 ART 数据生成，仅用于 SBE1V1K，运行时会优先读取本机 ART。

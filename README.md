@@ -10,7 +10,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **Wi-Fi 7**：2.4G EHT40、5G EHT160、6G EHT320、MLO、OWE 过渡
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **加速**：NSS ECM/PPE 硬件转发；默认关闭 nft flowtable 与 TurboACC offload，避免和 ECM/PPE 抢加速
-- **界面**：iStoreOS 基座、Argon 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
+- **界面**：iStoreOS 基座、OpenWrt 原生 Bootstrap 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
 - **代理/分流**：PassWall、OpenClash 软件包、v2ray geoip/geosite、transparent proxy
 - **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
 - **容器**：Docker 管理界面、LXC 组件（按离线源安装）
@@ -24,6 +24,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **存储 / RAID / LUKS**：NTFS-3G、dosfstools、mdadm、LVM2、cryptsetup、FUSE
 - **外设**：USB 打印机/p910nd、minicom/remserial/lrzsz、Bluetooth、USB 网卡、智能卡/PKI
 - **调试 / 跑分**：perf、gdb、valgrind、strace、coremark、iozone、内核 debug info、ATH_DEBUG、udebug
+- **主题**：Argon（改用 OpenWrt 原生 Bootstrap，减少约 0.6 MB 主题资源）
 
 > 说明：复位键（gpio-keys）、PWM 状态灯、PWM 风扇、I2C 温度/压力传感器、NSS/QCA 必需组件保留，避免裁剪后硬件不可用。
 

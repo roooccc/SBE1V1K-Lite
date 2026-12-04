@@ -1,0 +1,17 @@
+#!/bin/sh
+# SBE1V1K-Lite: use the native OpenWrt Bootstrap theme only.
+#
+# The bundled Argon theme is no longer shipped.  Units upgraded from an
+# older image still have luci.main.mediaurlbase=/luci-static/argon in
+# /etc/config/luci, so force Bootstrap and drop the stale registration.
+# Old Argon files are removed as well; on a fresh image they do not exist.
+uci -q set luci.themes.Bootstrap='/luci-static/bootstrap'
+uci -q set luci.main.mediaurlbase='/luci-static/bootstrap'
+uci -q delete luci.themes.Argon
+uci -q commit luci
+rm -rf /www/luci-static/argon
+rm -rf /usr/share/ucode/luci/template/themes/argon
+rm -f /usr/share/ucode/luci/argon-branding.uc
+rm -f /etc/config/argon
+rm -f /tmp/luci-modulecache/* /tmp/luci-indexcache* 2>/dev/null
+exit 0

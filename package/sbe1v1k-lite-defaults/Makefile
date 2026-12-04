@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=sbe1v1k-lite-defaults
 PKG_VERSION:=1.0
-PKG_RELEASE:=19
+PKG_RELEASE:=20
 include $(INCLUDE_DIR)/package.mk
 define Package/sbe1v1k-lite-defaults
   SECTION:=base
@@ -16,8 +16,6 @@ endef
 define Build/Compile
 endef
 define Package/sbe1v1k-lite-defaults/install
-	$(INSTALL_DIR) $(1)/www/luci-static
-	$(CP) ./files/www/luci-static/. $(1)/www/luci-static/
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) ./files/etc/init.d/factory-wireless $(1)/etc/init.d/
@@ -27,8 +25,6 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-leds $(1)/usr/sbin/
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(CP) ./files/etc/uci-defaults/. $(1)/etc/uci-defaults/
-	$(INSTALL_DIR) $(1)/usr/share/ucode/luci
-	$(CP) ./files/usr/share/ucode/luci/. $(1)/usr/share/ucode/luci/
 	$(INSTALL_DIR) $(1)/etc/config
 	$(CP) ./files/etc/config/. $(1)/etc/config/
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
