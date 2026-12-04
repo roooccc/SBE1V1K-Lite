@@ -12,17 +12,22 @@
 # for Wi-Fi IRQs, OpenClash and Tailscale bursts.
 START=98
 
+num() {
+	case "$1" in
+		''|*[!0-9]*) echo "$2" ;;
+		*) echo "$1" ;;
+	esac
+}
+
 start() {
-	local p g gov rate up
+	local p g gov rate up cur
 	gov=$(uci -q get sbe_tuning.tuning.cpufreq_governor)
-	rate=$(uci -q get sbe_tuning.tuning.cpufreq_sampling_rate)
-	up=$(uci -q get sbe_tuning.tuning.cpufreq_up_threshold)
+	rate=$(num "$(uci -q get sbe_tuning.tuning.cpufreq_sampling_rate)" 100000)
+	up=$(num "$(uci -q get sbe_tuning.tuning.cpufreq_up_threshold)" 30)
 	case "$gov" in
 		ondemand|performance|conservative|powersave|userspace) ;;
 		*) gov=ondemand ;;
 	esac
-	[ -n "$rate" ] || rate=100000
-	[ -n "$up" ] || up=30
 	for p in /sys/devices/system/cpu/cpufreq/policy*; do
 		[ -w "$p/scaling_governor" ] || continue
 		case " $(cat "$p/scaling_available_governors" 2>/dev/null) " in
@@ -30,7 +35,9 @@ start() {
 			*) echo ondemand > "$p/scaling_governor" ;;
 		esac
 	done
-	if [ "$gov" = ondemand ]; then
+	# only tune ondemand if it is the governor that actually got applied
+	cur=$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null)
+	if [ "$cur" = ondemand ]; then
 		for g in /sys/devices/system/cpu/cpufreq/ondemand /sys/devices/system/cpu/cpufreq/policy*/ondemand; do
 			[ -d "$g" ] || continue
 			echo "$rate" > "$g/sampling_rate"
@@ -38,5 +45,5 @@ start() {
 			echo "$up" > "$g/up_threshold"
 		done
 	fi
-	logger -t sbe-cpufreq "governor $(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null)"
+	logger -t sbe-cpufreq "governor $cur"
 }

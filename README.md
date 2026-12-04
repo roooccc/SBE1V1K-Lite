@@ -15,6 +15,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
 - **容器**：Docker 管理界面、LXC 组件（按离线源安装）
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC/LED、PPPoE PADT 清理、LAN 192.168.30.1
+- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
 
 ## 已移除的功能
 
@@ -57,6 +58,31 @@ make -j"$(nproc)"
 - 管理地址：`http://192.168.30.1`
 - 用户名：`root`
 - 初始密码：`password`（登录后请立即修改）
+
+## 调优（/etc/config/sbe_tuning）
+
+Lite 把与性能、稳定性相关的几个开关集中到一个 UCI 配置文件：
+
+```uci
+config tuning 'tuning'
+	option mesh_fast_xmit 'auto'        # auto / 0 / 1
+	option cpufreq_governor 'ondemand'  # ondemand / performance
+	option cpufreq_sampling_rate '100000'
+	option cpufreq_up_threshold '30'
+	option conntrack_max '65536'
+```
+
+- `mesh_fast_xmit`：`auto` 只在存在已启用的 802.11s mesh 接口时关闭 ECM fast_xmit；`0` 始终关闭；`1` 不修改。
+- `cpufreq_governor`：默认 `ondemand`，100 ms 采样、30% 负载上调；`performance` 让 CPU 常驻最高频。
+- `conntrack_max`：`nf_conntrack_max` 的下限；内核或板级默认更大时不会下调。
+
+改完 `uci commit sbe_tuning` 后，用对应服务应用（不会重启网络）：
+
+```bash
+/etc/init.d/sbe-cpufreq restart
+/etc/init.d/sbe-mesh-accel restart
+/etc/init.d/sbe-net-tune restart
+```
 
 ## 来源与许可证
 

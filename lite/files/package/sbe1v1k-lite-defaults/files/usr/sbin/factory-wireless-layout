@@ -24,11 +24,14 @@ STAB=/etc/sbe-wifi-stability-v3
 # asynchronously; wait only on first boot/migration, bounded to ~10 s.
 S24=$(macaddr_add "$BASE" 3 | sed 's/://g' | tr 'a-z' A-Z | cut -c7-12)
 n=0
-while [ -z "$(uci -q get wireless.default_radio0_band0.ssid)" ] && [ $n -lt 5 ]; do
+while [ -z "$(uci -q get wireless.default_radio0_band0.ssid)" ] &&
+      [ -z "$(uci -q get wireless.default_radio0_band1.ssid)" ] &&
+      [ -z "$(uci -q get wireless.default_radio0_band2.ssid)" ] && [ $n -lt 5 ]; do
   sleep 2
   n=$((n + 1))
 done
-[ -n "$(uci -q get wireless.default_radio0_band0.ssid)" ] || exit 0
+# nothing generated yet: retry on the next boot (the markers stay missing)
+[ -n "$(uci -q get wireless.default_radio0_band0.ssid)$(uci -q get wireless.default_radio0_band1.ssid)$(uci -q get wireless.default_radio0_band2.ssid)" ] || exit 0
 
 # OWE transition for an open 2.4G/5G network: the visible BSS stays open
 # for old clients, a hidden OWE BSS (<ssid>_OWE) is advertised through the
