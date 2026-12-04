@@ -1254,26 +1254,26 @@ qcom,txdesc-ring-start = <4>;		/* Tx desc ring start ID */
 	};
 };
 
-/* [OEM] usb3@8a00000 enabled, host mode (dwc3, qusb2 + qmp usb3 phys). */
+/*
+ * [OEM] usb3@8a00000 exists in the vendor FDT, but the SBE1V1K has no USB
+ * port (TechInfoDepot/OpenWrt: USB ports none). The stock chainloader FDT
+ * disables it too. Keep the controller and both PHYs disabled: it saves a
+ * little power and module load, and TTL/JTAG are on UART, not USB.
+ */
 &usb3 {
-	status = "okay";
+	status = "disabled";
 };
 
 /*
- * [OEM] The dwc3@8a00000 node consumes phys = <&qusb_phy_0>, <&ssphy_0> and the
- * vendor FDT has both providers enabled (qusb@7b000 ok, ssphy@7d000 ok with its
- * lane@7d200). The 6.6 dtsi ships both providers disabled, so no phy provider
- * was ever registered and dwc3 sat in -EPROBE_DEFER on usb2-phy (and usb3-phy)
- * permanently. Enable both. The vendor FDT describes no regulator supplies for
- * either phy, so none are added (regulator core dummies; in-tree ipq9574 refs
- * only attach their own board rails).
+ * The vendor FDT enables qusb@7b000 and ssphy@7d000, but there is no USB
+ * port on this board; keep both PHYs disabled with the controller.
  */
 &qusb_phy_0 {
-	status = "okay";
+	status = "disabled";
 };
 
 &ssphy_0 {
-	status = "okay";
+	status = "disabled";
 };
 
 /*

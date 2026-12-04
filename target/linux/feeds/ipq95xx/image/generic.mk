@@ -214,7 +214,8 @@ define Device/sbe1v1k_lite
 		-kmod-ipt-physdev -iptables-mod-physdev \
 		-ebtables-legacy -ebtables-legacy-utils \
 		-kmod-ebtables -kmod-ebtables-ipv4 -kmod-ebtables-ipv6 \
-		-zram-swap -sysstat -kmod-ath11k
+		-zram-swap -sysstat -kmod-ath11k \
+		-kmod-usb3 -kmod-usb-phy-ipq807x -kmod-usb-dwc3-qcom-internal
 	# The inherited QSDK_Open profile selects the NSS EIP (EIP197 inline
 	# IPsec engine) chain, but its firmware package qca-nss-fw-eip-al has
 	# no provider in this tree, so the opkg rootfs assembly fails on the
