@@ -8,8 +8,7 @@
 # UCI: /etc/config/sbe_leds
 #   enabled            master on/off (0/1)
 #   brightness         0..100 % (day)
-#   color              red|green|blue|white|cyan|magenta|yellow|custom|off
-#   r/g/b              custom colour, 0..100 %
+#   color              red|green|blue|off
 #   night              0/1 enable the night schedule
 #   night_start/end    HH:MM (may cross midnight)
 #   night_brightness   0..100 % during the night window
@@ -62,11 +61,6 @@ color_rgb() {
 		red)     echo "100 0 0" ;;
 		green)   echo "0 100 0" ;;
 		blue)    echo "0 0 100" ;;
-		white)   echo "100 100 100" ;;
-		cyan)    echo "0 100 100" ;;
-		magenta) echo "100 0 100" ;;
-		yellow)  echo "100 100 0" ;;
-		custom)  echo "$R $G $B" ;;
 		off|none) echo "0 0 0" ;;
 		*)       echo "0 0 100" ;;
 	esac
@@ -99,9 +93,6 @@ load() {
 	config_get ENABLED "$SEC" enabled 1
 	config_get BRIGHTNESS "$SEC" brightness 100
 	config_get COLOR "$SEC" color blue
-	config_get R "$SEC" r 0
-	config_get G "$SEC" g 0
-	config_get B "$SEC" b 100
 	config_get NIGHT "$SEC" night 0
 	config_get NIGHT_START "$SEC" night_start 22:00
 	config_get NIGHT_END "$SEC" night_end 07:00
@@ -144,7 +135,7 @@ usage() {
 usage: sbe-leds <command>
   on | off
   brightness <0-100>
-  color <red|green|blue|white|cyan|magenta|yellow|custom|off>
+  color <red|green|blue|off>
   night <on|off>
   night-start <HH:MM>
   night-end <HH:MM>
@@ -174,7 +165,7 @@ case "$1" in
 		;;
 	color)
 		case "$2" in
-			red|green|blue|white|cyan|magenta|yellow|custom|off|none) ;;
+			red|green|blue|off) ;;
 			*) echo "unknown colour: $2" >&2; exit 1 ;;
 		esac
 		uci -q set "$CONF.$SEC.color=$2"

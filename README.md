@@ -102,15 +102,14 @@ RGB 状态灯支持开关、亮度、颜色和夜间模式；前面板网口灯�
 config leds 'leds'
 	option enabled '1'
 	option brightness '60'
-	option color 'red'          # red/green/blue/white/cyan/magenta/yellow/custom/off
-	option r '0'
-	option g '0'
-	option b '100'
+	option color 'red'          # red/green/blue/off
 	option night '1'
 	option night_start '22:00'
 	option night_end '07:00'
 	option night_brightness '0'
 ```
+
+颜色只保留原厂正常模式对应的 **红 / 绿 / 蓝 / 关**；白/青/品红/黄不是原厂状态色，LuCI 和命令行都不提供。
 
 常用命令：
 
@@ -118,6 +117,7 @@ config leds 'leds'
 sbe-leds off
 sbe-leds brightness 30
 sbe-leds color red
+sbe-leds color off
 sbe-leds night on
 sbe-leds status
 ```

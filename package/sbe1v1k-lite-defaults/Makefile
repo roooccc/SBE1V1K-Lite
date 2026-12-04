@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=sbe1v1k-lite-defaults
 PKG_VERSION:=1.0
-PKG_RELEASE:=20
+PKG_RELEASE:=21
 include $(INCLUDE_DIR)/package.mk
 define Package/sbe1v1k-lite-defaults
   SECTION:=base
