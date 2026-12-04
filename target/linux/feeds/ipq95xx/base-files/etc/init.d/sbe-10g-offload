@@ -23,11 +23,11 @@ apply() {
     [ -e /sys/class/net/eth1 ] && ethtool -K eth1 gro on tso off gso off sg off 2>/dev/null || true
 }
 
-# LAN GSO may need a late re-check. Run it as a one-shot procd instance.
+# LAN GSO may need a late re-check. Two rechecks at +30/+90 s from a one-shot procd instance.
 # The WAN is never touched here (see apply).
 recheck() {
     local delay dev
-    for delay in 60 60 60 120; do
+    for delay in 30 60; do
         sleep $delay
         for dev in eth0 eth2 eth3; do
             [ -e "/sys/class/net/$dev" ] || continue

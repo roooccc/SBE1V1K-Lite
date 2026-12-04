@@ -39,7 +39,8 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 | **R4 PON / MACsec / 隧道扩展** | `omci-pon`、`nss-pon-drv`、`kmod-rsrcmgr-netstandby-drv`、`fastrpc`、MACsec 全家、`qca-sal-*`、`nss-udp-st`、PPE 的 GRE/VXLAN/L2TP/MAPT/tunipip6/mirror-test 管理器、`kmod-emesh-sp`、SDC/SAC | 保留 NSS PPE 核心（vp/bridge/pppoe/lag/rule/qdisc/ds/dsa）、ECM、Wi-Fi offload |
 | **R5 存储 / 共享 / 音频 / USB 外设** | ATA/SCSI、USB storage/UAS、NLS/FAT/NTFS、`ntfs-3g`、`losetup`、`luci-app-samba4`/`samba4-server`/`samba4-libs`/`samba4-utils`、`alsa`、`kmod-usb-net`/`rtl8152`、`kmod-input-evdev`、`kmod-gpio-pcf857x` | 保留 `e2fsprogs`（overlay 自愈）、`block-mount`/`blkid`、USB3 host；loop 方式的 Docker 存储需手动加回 `losetup` |
 | **R6a 旧 L2/L3** | `kmod-bonding`、`vxlan`/`kmod-vxlan`、`kmod-gre6`、`linuxptp`、`mcproxy`、`rp-pppoe-relay`、`isc-dhcp-relay-ipv6`、`arptables`、SCTP、physdev、`ebtables` legacy | 保留 `iptables-zz-legacy`/`xtables-legacy`（PassWall 依赖）、`nftables`、tproxy/socket/iprange；Docker swarm overlay 不再支持 |
-| **R8 无效启动服务** | `zram-swap`（内核无 swap）、`sysstat` 采集、RF/测试代理 | 仅禁用启动/采集，包本身未删除；`crond` 保留 |
+| **R7 重复 / 死重** | `kmod-ath11k`（板子只用 ath12k） | 保留 ath12k + QCN9224 固件/BDF；无依赖时约省 1 MB |
+| **R8 无效启动服务** | `zram-swap`（内核无 swap）、`sysstat` 采集、RF/测试代理 | 已删除 `zram-swap`/`sysstat` 包；旧 overlay 的启动项由 `99-sbe-r8-services` 清理 |
 | **构建修复** | QSDK_Open 仍引用但 Lite 树中不存在的包：`hmp_performance_governor`、`udp-clf`、`kmod-sound-soc-ipq`、`kmod-bootconfig`、`qca-wifi-hk-fw-*`、`qca-nsm-app`、`dashboard`、`qca-qmi-framework`、`wififw_mount_script`、`qti-license-pfm`、`qti-softsku-*`、`llcc-perfmon-scripts`、`qca-rfs-tftp`、`rproc-fw-mount`、`kmod-noc-dp-drv`、`kmod-llcc_perfmon` | 不加负选项会导致 opkg rootfs 组装失败；这是构建修复，不是产品功能选择 |
 | **主题 / 界面** | Argon 主题（`www/luci-static/argon`、模板、branding、config、uci-defaults） | 只保留 OpenWrt 原生 Bootstrap；`98-sbe-bootstrap-theme` 在升级时强制切回 |
 | **LED 颜色** | 白 / 青 / 品红 / 黄 / 自定义 RGB（LuCI 与 CLI） | 只保留红/绿/蓝/关，对应原厂 `gpio-leds` 正常模式；PWM 混色不再暴露 |
@@ -47,6 +48,15 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 **保留的关键组件**：NSS/PPE 数据路径（`qca-nss-dp`、`nss-drv`、`ppe` 核心、`ecm-standard`、`sfe`、`qca-ssdk`、`wifi-plugins`、`ppe-ath-clients`）、ath12k + QCN9224 固件/BDF、`wpad-mesh-openssl`、GPIO/PWM/LED/风扇/温控、I2C、qseecom、USB3 host、Docker/LXC、PassWall/OpenClash、AdBlock/DDNS/UPnP、Tailscale/ZeroTier、LuCI/Bootstrap/QuickStart。
 
 R6b 的 `kmod-macvlan`、raw/filter/ipopt、nft netdev/offload 暂未裁剪：Docker macvlan、PassWall 透明代理和 OpenClash 仍可能使用；等 WSL2 构建 + 上机实测后再决定。
+
+### 2.x 运行优化（O1–O7）
+
+- `sbe-10g-offload` 的 GSO 复查从 60/60/60/120 秒改为 +30/+90 秒。
+- `90-sbe-10g.conf` 已有 TCP 缓冲、MTU probing、port range；新增 `tcp_fastopen=3`。
+- `sbe-net-tune` 增加 `nf_conntrack_buckets` 32768（`nf_conntrack_max` 仍为 65536 下限）。
+- `sbe-cpufreq` 启动时调用 `update_smp_affinity.sh` 分配 Wi-Fi IRQ，并后台 `fstrim /overlay`。
+- `sbe-wan-txwatch` 重启前把 `dmesg` 最后 400 行写到 `/etc/sbe-wan-txwatch-last.log`。
+- 新增 `fstrim` 包；删除 `kmod-ath11k`、`zram-swap`、`sysstat` 包。
 
 ## 构建
 

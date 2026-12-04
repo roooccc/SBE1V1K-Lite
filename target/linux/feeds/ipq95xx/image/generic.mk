@@ -168,7 +168,7 @@ define Device/sbe1v1k_lite
 		luci-app-dockerman cgroupfs-mount luci-app-turboacc luci-app-sbe-hardware \
 		yq sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
 		block-mount blkid \
-		wget-ssl \
+		wget-ssl fstrim \
 		kmod-tun tailscale zerotier \
 		-control-app-open -sigma-dut-open -cnssdiag -myftm \
 		-athtestcmd-lith-nl -udtool -wifitelemetry -qca-rptr-mgr \
@@ -213,7 +213,8 @@ define Device/sbe1v1k_lite
 		-kmod-ipt-sctp -iptables-mod-sctp \
 		-kmod-ipt-physdev -iptables-mod-physdev \
 		-ebtables-legacy -ebtables-legacy-utils \
-		-kmod-ebtables -kmod-ebtables-ipv4 -kmod-ebtables-ipv6
+		-kmod-ebtables -kmod-ebtables-ipv4 -kmod-ebtables-ipv6 \
+		-zram-swap -sysstat -kmod-ath11k
 	# The inherited QSDK_Open profile selects the NSS EIP (EIP197 inline
 	# IPsec engine) chain, but its firmware package qca-nss-fw-eip-al has
 	# no provider in this tree, so the opkg rootfs assembly fails on the

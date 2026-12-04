@@ -81,6 +81,8 @@ reboot_if_allowed() {
 		log err 'TX still stalled; reboot suppressed: cannot persist reboot marker'
 		return
 	fi
+	dmesg | tail -n 400 > /etc/sbe-wan-txwatch-last.log 2>/dev/null
+	sync
 	log crit "TX still stalled (tx_packets=$tx, tx_dropped=$drops); rebooting"
 	reboot || log err 'reboot command failed'
 }

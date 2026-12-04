@@ -45,5 +45,18 @@ start() {
 			echo "$up" > "$g/up_threshold"
 		done
 	fi
+	# Wi-Fi IRQ affinity: qca-wifi-scripts installs a helper library and the
+	# QSDK init normally calls it; the ath12k path does not.
+	if [ -f /lib/update_smp_affinity.sh ] && grep -Eq 'reo2host|wbm2host' /proc/interrupts 2>/dev/null; then
+		. /lib/update_smp_affinity.sh
+		if type enable_smp_affinity_wifi >/dev/null 2>&1; then
+			enable_smp_affinity_wifi
+			logger -t sbe-cpufreq "Wi-Fi IRQ affinity applied"
+		fi
+	fi
+	# eMMC TRIM at boot, in the background.  fstrim comes from util-linux.
+	for t in /usr/sbin/fstrim /sbin/fstrim; do
+		[ -x "$t" ] && { "$t" /overlay >/dev/null 2>&1 & break; }
+	done
 	logger -t sbe-cpufreq "governor $cur"
 }
