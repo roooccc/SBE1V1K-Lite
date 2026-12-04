@@ -93,7 +93,7 @@ retry_at=0
 wan_check_at=0
 
 while :; do
-	sleep 10
+	sleep 30
 	read -r uptime _ < /proc/uptime || continue
 	uptime=${uptime%%.*}
 	[ "$uptime" -ge 120 ] || continue
@@ -127,9 +127,9 @@ while :; do
 	prev_tx=$tx
 	prev_drops=$drops
 
-	# Three full 10 s intervals (four readings). The latest increase
+	# Three full 30 s intervals (four readings). The latest increase
 	# must fall inside the most recent 30 s, so idle links do not fire.
-	[ "$((uptime - window_at))" -ge 30 ] &&
+	[ "$((uptime - window_at))" -ge 90 ] &&
 		[ "$((uptime - last_drop_at))" -lt 30 ] && [ "$drops" -gt "$base_drops" ] || continue
 	if [ "$check_at" -ne 0 ]; then
 		[ "$uptime" -ge "$check_at" ] || continue

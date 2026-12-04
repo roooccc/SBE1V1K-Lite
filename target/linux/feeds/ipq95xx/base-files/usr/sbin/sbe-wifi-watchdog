@@ -85,7 +85,7 @@ reboot_allowed() {
 }
 
 stuck=0
-while sleep 1; do
+while sleep 2; do
 	busy=0
 	for f in /sys/kernel/debug/ath12k/*/recovery_in_progress; do
 		[ -r "$f" ] || continue
@@ -116,8 +116,8 @@ while sleep 1; do
 	else
 		stuck=0
 	fi
-	[ "$stuck" -ge 300 ] || continue
-	logger -t sbe-wifi-watchdog "Wi-Fi firmware recovery stuck for ${stuck}s"
+	[ "$stuck" -ge 150 ] || continue
+	logger -t sbe-wifi-watchdog "Wi-Fi firmware recovery stuck for $((stuck * 2))s"
 	dmesg | tail -n 400 > /etc/sbe-wifi-recovery-last.log 2>/dev/null
 	if reboot_allowed; then
 		sync
@@ -125,5 +125,5 @@ while sleep 1; do
 		exit 0
 	fi
 	# keep watching, but look again in 35 minutes rather than every 5
-	stuck=-1800
+	stuck=-900
 done

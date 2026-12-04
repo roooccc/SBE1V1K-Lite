@@ -527,13 +527,13 @@
 			};
 
 			trip_active_low: active-low {
-				temperature = <50000>;
+				temperature = <55000>;
 				hysteresis = <3000>;
 				type = "active";
 			};
 
 			trip_active_silent: active-silent {
-				temperature = <40000>;
+				temperature = <45000>;
 				hysteresis = <3000>;
 				type = "active";
 			};
