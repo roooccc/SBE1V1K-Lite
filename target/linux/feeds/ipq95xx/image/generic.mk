@@ -154,6 +154,9 @@ define Device/sbe1v1k_lite
 	KERNEL_INSTALL := 1
 	KERNEL_SIZE := $(if $(CONFIG_DEBUG),34816k,32768k)
 	IMAGE_SIZE := 1g
+	# P2 trim: debug/RF/telemetry, VPN-server and PON/MACsec extras.
+	# Several are absent from the Lite feed, so they must also be
+	# deselected here or the opkg rootfs assembly cannot resolve them.
 	DEVICE_PACKAGES := kmod-ath12k sbe1v1k-lite-firmware-qcn9224 \
 		luci-app-store luci-app-openclash luci-app-istorex sbe1v1k-lite-quickstart \
 		-dnsmasq-dhcpv6 dnsmasq-full sbe1v1k-lite-defaults sbe-pppoe-padt \
@@ -166,7 +169,38 @@ define Device/sbe1v1k_lite
 		yq sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
 		block-mount blkid \
 		wget-ssl \
-		kmod-tun tailscale zerotier
+		kmod-tun tailscale zerotier \
+		-control-app-open -sigma-dut-open -cnssdiag -myftm \
+		-athtestcmd-lith-nl -udtool -wifitelemetry -qca-rptr-mgr \
+		-qca-spectral -athstruct-parser -extmon -kmod-telemetry-agent \
+		-athdiag -ath11k-fwtest -ath11k-qdss -cfr_tools \
+		-perf -qsig -minidump -common-headers \
+		-profilerd -kmod-qca-mmap-telemetry -ftm -diag \
+		-qca-cfg80211tool -qca-cfg80211 -qca-acfg \
+		-strongswan -strongswan-default -strongswan-mod-ctr -strongswan-mod-gcm \
+		-strongswan-mod-kdf -strongswan-mod-openssl -strongswan-mod-uci \
+		-xl2tpd -ppp-mod-pptp -rp-pppoe-server -lacpd \
+		-quagga -quagga-ripd -quagga-zebra -quagga-watchquagga \
+		-quagga-vtysh -kmod-ipsec -kmod-ipsec4 -kmod-ipsec6 \
+		-iptables-mod-ipsec -map -464xlat -tayga \
+		-ds-lite -6rd -kmod-l2tp -kmod-l2tp-ip -kmod-l2tp-eth \
+		-kmod-pppol2tp -kmod-pptp \
+		-omci-pon -nss-pon-drv -kmod-rsrcmgr-netstandby-drv -fastrpc \
+		-kmod-qca-nss-macsec -wpad-macsec -qca-wpa-supplicant-macsec \
+		-qca-hostap-macsec -qca-hapd-supp-macsec \
+		-qca-sal-qos-test -qca-sal-rule-test -nss-udp-st \
+		-kmod-nss-udp-st-drv -kmod-qca-nss-ppe-tunipip6 \
+		-kmod-qca-nss-ppe-gre-mgr -kmod-qca-nss-ppe-vxlanmgr \
+		-kmod-qca-nss-ppe-mapt -kmod-qca-nss-ppe-l2tp \
+		-kmod-qca-nss-ppe-mirror-test -kmod-emesh-sp \
+		-kmod-qca-sdc-drv -kmod-qca-sac-drv \
+		-hmp_performance_governor -wififw_mount_script \
+		-qca-qmi-framework -qca-wlanfw-upgrade -qti-license-pfm \
+		-dashboard -qti-softsku-license-loader-libs \
+		-llcc-perfmon-scripts -qca-rfs-tftp -rproc-fw-mount \
+		-kmod-noc-dp-drv -kmod-llcc_perfmon \
+		-qca-wifi-hk-fw-hw1-10.4-asic -qca-nsm-app \
+		-udp-clf -kmod-sound-soc-ipq -kmod-bootconfig
 	# The inherited QSDK_Open profile selects the NSS EIP (EIP197 inline
 	# IPsec engine) chain, but its firmware package qca-nss-fw-eip-al has
 	# no provider in this tree, so the opkg rootfs assembly fails on the
