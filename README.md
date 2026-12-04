@@ -14,7 +14,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **代理/分流**：PassWall、OpenClash 软件包、v2ray geoip/geosite、transparent proxy
 - **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
 - **容器**：Docker 管理界面、LXC 组件（按离线源安装）
-- **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC/LED、PPPoE PADT 清理、LAN 192.168.30.1
+- **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC/LED、PPPoE PADT 清理、LAN 192.168.30.1、RGB 状态灯开关/亮度/夜间模式
 - **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
 
 ## 已移除的功能
@@ -82,6 +82,41 @@ config tuning 'tuning'
 /etc/init.d/sbe-cpufreq restart
 /etc/init.d/sbe-mesh-accel restart
 /etc/init.d/sbe-net-tune restart
+```
+
+## LED 状态灯（/etc/config/sbe_leds）
+
+RGB 状态灯支持开关、亮度、颜色和夜间模式；前面板网口灯由 PHY 驱动，不在这个服务里。
+
+```uci
+config leds 'leds'
+	option enabled '1'
+	option brightness '60'
+	option color 'red'          # red/green/blue/white/cyan/magenta/yellow/custom/off
+	option r '0'
+	option g '0'
+	option b '100'
+	option night '1'
+	option night_start '22:00'
+	option night_end '07:00'
+	option night_brightness '0'
+```
+
+常用命令：
+
+```bash
+sbe-leds off
+sbe-leds brightness 30
+sbe-leds color red
+sbe-leds night on
+sbe-leds status
+```
+
+`night='1'` 时，`night_start`–`night_end` 之间使用 `night_brightness`（0 就是关灯）；时间可以跨午夜，例如 22:00–07:00。改完配置后：
+
+```bash
+uci commit sbe_leds
+/etc/init.d/sbe-leds restart
 ```
 
 ## 来源与许可证

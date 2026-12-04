@@ -1,0 +1,7 @@
+#!/bin/sh
+# SBE1V1K-Lite: enable the RGB status LED service and apply the current
+# configuration on first boot.  Later boots use the rc.d symlink.
+[ -x /etc/init.d/sbe-leds ] || exit 0
+/etc/init.d/sbe-leds enable
+/etc/init.d/sbe-leds start 2>/dev/null || /usr/sbin/sbe-leds apply
+exit 0

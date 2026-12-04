@@ -3,3 +3,4 @@
 /etc/sbe-tcp-cubic-v1
 /etc/sbe-wifi-stability-v3
 /etc/config/sbe_tuning
+/etc/config/sbe_leds

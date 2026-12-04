@@ -1,0 +1,246 @@
+#!/bin/sh
+# SBE1V1K-Lite: RGB status LED control.
+#
+# The three PWM channels are exposed by the kernel as <color>:status.
+# The front-panel Ethernet LEDs are PHY-driven by /etc/init.d/sbe-port-leds
+# and are deliberately not touched here.
+#
+# UCI: /etc/config/sbe_leds
+#   enabled            master on/off (0/1)
+#   brightness         0..100 % (day)
+#   color              red|green|blue|white|cyan|magenta|yellow|custom|off
+#   r/g/b              custom colour, 0..100 %
+#   night              0/1 enable the night schedule
+#   night_start/end    HH:MM (may cross midnight)
+#   night_brightness   0..100 % during the night window
+#
+# CLI: sbe-leds on|off|brightness N|color NAME|night on|off|
+#      night-start HH:MM|night-end HH:MM|night-brightness N|status|apply
+
+. /lib/functions.sh
+
+CONF=sbe_leds
+SEC=leds
+
+log() { logger -t sbe-leds "$*"; }
+
+find_led() {
+	local want=$1 d n
+	for d in /sys/class/leds/*; do
+		n=${d##*/}
+		case "$n" in
+			90000.mdio*) continue ;;
+		esac
+		case "$n" in
+			*"$want"*) [ -w "$d/brightness" ] && { echo "$d"; return 0; } ;;
+		esac
+	done
+	return 1
+}
+
+write_led() {
+	local d=$1 pct=$2 max v
+	[ -n "$d" ] || return 0
+	max=$(cat "$d/max_brightness" 2>/dev/null)
+	case "$max" in ''|*[!0-9]*) max=255 ;; esac
+	[ "$max" -gt 0 ] || max=255
+	v=$((pct * max / 100))
+	[ "$v" -lt 0 ] && v=0
+	[ "$v" -gt "$max" ] && v=$max
+	[ -w "$d/trigger" ] && echo none > "$d/trigger" 2>/dev/null
+	echo "$v" > "$d/brightness" 2>/dev/null
+}
+
+apply_rgb() {
+	write_led "$(find_led red)" "$1"
+	write_led "$(find_led green)" "$2"
+	write_led "$(find_led blue)" "$3"
+}
+
+color_rgb() {
+	case "$1" in
+		red)     echo "100 0 0" ;;
+		green)   echo "0 100 0" ;;
+		blue)    echo "0 0 100" ;;
+		white)   echo "100 100 100" ;;
+		cyan)    echo "0 100 100" ;;
+		magenta) echo "100 0 100" ;;
+		yellow)  echo "100 100 0" ;;
+		custom)  echo "$R $G $B" ;;
+		off|none) echo "0 0 0" ;;
+		*)       echo "0 0 100" ;;
+	esac
+}
+
+to_min() {
+	case "$1" in
+		[01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;;
+		*) return 1 ;;
+	esac
+	echo "$1" | awk -F: '{print $1 * 60 + $2}'
+}
+
+is_night() {
+	local now start end
+	[ "$NIGHT" = 1 ] || return 1
+	start=$(to_min "$NIGHT_START") || return 1
+	end=$(to_min "$NIGHT_END") || return 1
+	now=$(to_min "$(date +%H:%M)") || return 1
+	[ "$start" = "$end" ] && return 1
+	if [ "$start" -lt "$end" ]; then
+		[ "$now" -ge "$start" ] && [ "$now" -lt "$end" ]
+	else
+		[ "$now" -ge "$start" ] || [ "$now" -lt "$end" ]
+	fi
+}
+
+load() {
+	config_load "$CONF"
+	config_get ENABLED "$SEC" enabled 1
+	config_get BRIGHTNESS "$SEC" brightness 100
+	config_get COLOR "$SEC" color blue
+	config_get R "$SEC" r 0
+	config_get G "$SEC" g 0
+	config_get B "$SEC" b 100
+	config_get NIGHT "$SEC" night 0
+	config_get NIGHT_START "$SEC" night_start 22:00
+	config_get NIGHT_END "$SEC" night_end 07:00
+	config_get NIGHT_BRIGHTNESS "$SEC" night_brightness 0
+	case "$BRIGHTNESS" in ''|*[!0-9]*) BRIGHTNESS=100 ;; esac
+	case "$NIGHT_BRIGHTNESS" in ''|*[!0-9]*) NIGHT_BRIGHTNESS=0 ;; esac
+	[ "$BRIGHTNESS" -gt 100 ] && BRIGHTNESS=100
+	[ "$NIGHT_BRIGHTNESS" -gt 100 ] && NIGHT_BRIGHTNESS=100
+}
+
+apply() {
+	local pct r g b col rest
+	load
+	if [ "$ENABLED" != 1 ]; then
+		apply_rgb 0 0 0
+		return 0
+	fi
+	pct=$BRIGHTNESS
+	if is_night; then
+		pct=$NIGHT_BRIGHTNESS
+	fi
+	col=$(color_rgb "$COLOR")
+	r=${col%% *}
+	rest=${col#* }
+	g=${rest%% *}
+	b=${rest#* }
+	apply_rgb $((r * pct / 100)) $((g * pct / 100)) $((b * pct / 100))
+}
+
+blackout() {
+	apply_rgb 0 0 0
+}
+
+save() {
+	uci -q commit "$CONF"
+}
+
+usage() {
+	cat <<EOF
+usage: sbe-leds <command>
+  on | off
+  brightness <0-100>
+  color <red|green|blue|white|cyan|magenta|yellow|custom|off>
+  night <on|off>
+  night-start <HH:MM>
+  night-end <HH:MM>
+  night-brightness <0-100>
+  status | apply | blackout
+EOF
+}
+
+case "$1" in
+	on)
+		uci -q set "$CONF.$SEC.enabled=1"
+		save
+		apply
+		;;
+	off)
+		uci -q set "$CONF.$SEC.enabled=0"
+		save
+		apply
+		;;
+	brightness)
+		case "$2" in ''|*[!0-9]*) usage; exit 1 ;; esac
+		[ "$2" -gt 100 ] && { echo "brightness 0..100" >&2; exit 1; }
+		uci -q set "$CONF.$SEC.brightness=$2"
+		uci -q set "$CONF.$SEC.enabled=1"
+		save
+		apply
+		;;
+	color)
+		case "$2" in
+			red|green|blue|white|cyan|magenta|yellow|custom|off|none) ;;
+			*) echo "unknown colour: $2" >&2; exit 1 ;;
+		esac
+		uci -q set "$CONF.$SEC.color=$2"
+		save
+		apply
+		;;
+	night)
+		case "$2" in
+			on|1) uci -q set "$CONF.$SEC.night=1" ;;
+			off|0) uci -q set "$CONF.$SEC.night=0" ;;
+			*) usage; exit 1 ;;
+		esac
+		save
+		apply
+		;;
+	night-start)
+		case "$2" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) echo "HH:MM" >&2; exit 1 ;; esac
+		uci -q set "$CONF.$SEC.night_start=$2"
+		save
+		apply
+		;;
+	night-end)
+		case "$2" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) echo "HH:MM" >&2; exit 1 ;; esac
+		uci -q set "$CONF.$SEC.night_end=$2"
+		save
+		apply
+		;;
+	night-brightness)
+		case "$2" in ''|*[!0-9]*) usage; exit 1 ;; esac
+		[ "$2" -gt 100 ] && { echo "night-brightness 0..100" >&2; exit 1; }
+		uci -q set "$CONF.$SEC.night_brightness=$2"
+		save
+		apply
+		;;
+	status)
+		load
+		echo "enabled=$ENABLED brightness=$BRIGHTNESS color=$COLOR night=$NIGHT ${NIGHT_START}-${NIGHT_END} night_brightness=$NIGHT_BRIGHTNESS"
+		if is_night; then
+			echo "mode=night"
+		else
+			echo "mode=day"
+		fi
+		for d in /sys/class/leds/*; do
+			case "${d##*/}" in
+				90000.mdio*) continue ;;
+				*red*|*green*|*blue*)
+					printf '%s=%s\n' "${d##*/}" "$(cat "$d/brightness" 2>/dev/null)"
+					;;
+			esac
+		done
+		;;
+	apply)
+		apply
+		;;
+	blackout)
+		blackout
+		;;
+	watch)
+		trap 'blackout; exit 0' TERM INT
+		while :; do
+			apply
+			sleep 60
+		done
+		;;
+	*)
+		usage
+		exit 1
+		;;
+esac

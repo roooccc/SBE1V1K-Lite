@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=sbe1v1k-lite-defaults
 PKG_VERSION:=1.0
-PKG_RELEASE:=18
+PKG_RELEASE:=19
 include $(INCLUDE_DIR)/package.mk
 define Package/sbe1v1k-lite-defaults
   SECTION:=base
@@ -23,6 +23,8 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_BIN) ./files/etc/init.d/factory-wireless $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/usr/sbin/factory-wireless-layout $(1)/usr/sbin/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-wifi-guard $(1)/etc/init.d/
+	$(INSTALL_BIN) ./files/etc/init.d/sbe-leds $(1)/etc/init.d/
+	$(INSTALL_BIN) ./files/usr/sbin/sbe-leds $(1)/usr/sbin/
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(CP) ./files/etc/uci-defaults/. $(1)/etc/uci-defaults/
 	$(INSTALL_DIR) $(1)/usr/share/ucode/luci
