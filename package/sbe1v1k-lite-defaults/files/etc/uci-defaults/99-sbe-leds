@@ -1,7 +1,9 @@
 #!/bin/sh
-# SBE1V1K-Lite: enable the RGB status LED service and apply the current
-# configuration on first boot.  Later boots use the rc.d symlink.
+# SBE1V1K-Lite: enable the RGB status LED service on first boot and apply
+# the current configuration immediately.  The S99 rc.d symlink created by
+# "enable" starts the watch daemon later in the same boot; starting it here
+# as well would create a second procd instance.
 [ -x /etc/init.d/sbe-leds ] || exit 0
 /etc/init.d/sbe-leds enable
-/etc/init.d/sbe-leds start 2>/dev/null || /usr/sbin/sbe-leds apply
+/usr/sbin/sbe-leds apply
 exit 0
