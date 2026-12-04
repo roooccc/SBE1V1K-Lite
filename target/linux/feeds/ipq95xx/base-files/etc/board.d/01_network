@@ -73,9 +73,9 @@ ipq95xx_setup_interfaces()
 		ucidef_add_switch_attr "switch1" "enable" false
 		;;
 	askey,sbe1v1k |\
-	orangeyoo,sbe1v1k |\
+	askey,sbe1v1k |\
 	spectrum,sbe1v1k)
-		# Wiro SBE1V1K factory port roles (Orangeyoo 1.0 parity):
+		# SBE1V1K-Lite factory port roles (SBE1V1K-Lite 1.0 parity):
 		# eth0 = 10G RTL8261N (LAN), eth1 = 2.5G QCA8081 (WAN),
 		# eth2/eth3 = 1G x2 QCA8075 (LAN).  Port MACs come from the
 		# nvmem mac-base cells in the board DTS (per-unit ART base),

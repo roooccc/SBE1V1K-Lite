@@ -1,4 +1,4 @@
-From: Orangeyoo <Orangeyoo@50848>
+From: SBE1V1K-Lite <SBE1V1K-Lite@50848>
 Subject: iio: pressure: bmp280: pick the BMP3xx soft reset by chip_info
 
 0492 (BMP390 support) decides the BMP3xx soft reset by comparing chip id

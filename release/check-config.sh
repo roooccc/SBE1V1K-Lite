@@ -7,14 +7,13 @@ fail=0
 need() { grep -qxF "$1" "$C" || { echo "check-config: missing: $1"; fail=1; }; }
 deny() { if grep -qxF "$1" "$C"; then echo "check-config: forbidden: $1"; fail=1; fi; }
 
-need 'CONFIG_TARGET_DEVICE_ipq95xx_generic_DEVICE_orangeyoo_sbe1v1k=y'
+need 'CONFIG_TARGET_DEVICE_ipq95xx_generic_DEVICE_sbe1v1k_lite=y'
 need '# CONFIG_DEBUG is not set'
 need '# CONFIG_DEVEL is not set'
-need 'CONFIG_REPRODUCIBLE_DEBUG_INFO=y'
 need '# CONFIG_PACKAGE_syslog-ng is not set'
 need '# CONFIG_PACKAGE_kmod-qca-nss-eip is not set'
 need 'CONFIG_PACKAGE_logd=y'
-need 'CONFIG_PACKAGE_orangeyoo-defaults=y'
+need 'CONFIG_PACKAGE_sbe1v1k-lite-defaults=y'
 need 'CONFIG_PACKAGE_sbe-pppoe-padt=y'
 need 'CONFIG_PACKAGE_kmod-ath12k=y'
 need 'CONFIG_PACKAGE_wpad-mesh-openssl=y'

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
 /*
  * Askey SBE1V1K (Askey model RTQ7300T, Qualcomm AP-AL02-C4 hardware family)
- * board device tree source - Orangeyoo 2.0 QSDK14
+ * board device tree source - SBE1V1K-Lite 2.0 QSDK14
  *
  * Author: Orangeyoo (board/radio evidence pass 2026-11-05, landed 2026-11-05)
  *
  * Landed as ipq9574-sbe1v1k.dts in the target/linux/feeds/ipq95xx files-6.6
  * overlay (copied into the kernel build tree by Kernel/Patch/Default, built
  * by "make dtbs" via the arch/arm64/boot/dts/qcom/Makefile registration and
- * consumed by Device/orangeyoo_sbe1v1k in target/linux/feeds/ipq95xx/image/
+ * consumed by Device/sbe1v1k_lite in target/linux/feeds/ipq95xx/image/
  * generic.mk, DEVICE_DTS = ipq9574-sbe1v1k).
  *
  * Evidence sources (all read-only analysis; every board fact below traces to one
@@ -25,7 +25,7 @@
  *         the A-unit factory package tar. Contains
  *         the 6-byte MAC table at 0x0 and three per-radio calibration blocks at
  *         0x58800 / 0x8a800 / 0xbc800 (see "Calibration data" note below).
- *  [COMM] Orangeyoo community tree, measured working on hardware:
+ *  [COMM] SBE1V1K-Lite community tree, measured working on hardware:
  *         target/linux/qualcommbe/dts/ipq9570-sbe1v1k.dts (OpenWrt-style,
  *         kernel 6.x qcom_ppe port model) and
  *         package/firmware/ipq-wifi/src/board-askey_sbe1v1k.qcn9274.
@@ -604,7 +604,7 @@
  *   p37 backup_tls    p38 bypass_cert   p39 rsvd_1        p40 rsvd_2
  *   p41 rsvd_3        p42 user_data     p43 ASKEYMFC
  *
- * That is the factory (A/B) table. The Orangeyoo image does not use the
+ * That is the factory (A/B) table. The SBE1V1K-Lite image does not use the
  * second bank: the recovery page rebuilds the GPT with the first 24
  * partitions unchanged and then p25 chainloader 4 MiB, p26 kernel 32 MiB,
  * p27 rootfs 1 GiB, p28 rootfs_data (the ext4 overlay; see lib/upgrade/
@@ -1190,7 +1190,7 @@ qcom,txdesc-ring-start = <4>;		/* Tx desc ring start ID */
  * this board but MUST stay declared in qcom,port_phyinfo below (vendor FDT
  * declares them; dropping them breaks the ssk phy-address lookup for port
  * 6 - see the port_phyinfo comment). MAC binding via the
- * 0:ART mac-base cell (role-corrected, Orangeyoo 0001 patch semantics:
+ * 0:ART mac-base cell (role-corrected, SBE1V1K-Lite 0001 patch semantics:
  * 10G = LAN, 2.5G = WAN):
  *   dp1 -> PPE port 6, 10G RTL8261N, usxgmii, LAN   (factory alias eth0)
  *   dp2 -> PPE port 5, 2.5G QCA8081, sgmii, WAN     (factory alias eth1)
@@ -1338,7 +1338,7 @@ qcom,txdesc-ring-start = <4>;		/* Tx desc ring start ID */
  *   - The [COMM] cal-pci-000X:01:00.0.bin hotplug naming is not implemented
  *     by this ath12k; board-2.bin IE naming is the BDF mechanism.  The
  *     per-radio BDF is generated from the [ART] blocks by
- *     package/firmware/orangeyoo-sbe1v1k-bdf and installed into
+ *     package/firmware/sbe1v1k-lite-bdf and installed into
  *     /lib/firmware/ath12k/<fw.dir>/board-2.bin.
  *   - Radio MACs live inside the [ART] calibration blocks (base-3/-1/-2 =
  *     ...8e/...:90/...:8f) and reach the firmware through that board-2.bin;

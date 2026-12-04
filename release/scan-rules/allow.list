@@ -5,4 +5,4 @@
 ^(rootfs:/usr/share/openclash/res/|src:/package/openclash/files/usr/share/openclash/res/)default\.yaml$	^cred\.privkey$	OpenClash upstream sample config: "-----BEGIN PRIVATE KEY-----" placeholder text, no key material
 ^(rootfs:/www/luci-static/resources/openclash/js/|src:/package/openclash/files/www/luci-static/resources/openclash/js/)cm6\.min\.js$	^cred\.privkey$	CodeMirror bundle: PEM syntax-highlighting grammar string
 ^(rootfs|src):/.*(GeoSite\.dat|geosite\.dat|Country\.mmdb)$	^brand\.qwrt$	third-party domain-list data (contains the domain name), not our branding
-^src:/package/orangeyoo-defaults/files/usr/sbin/factory-wireless-layout$	^ssid\.oem$	comment documents the OEM SSID scheme being replaced
+^src:/package/sbe1v1k-lite-defaults/files/usr/sbin/factory-wireless-layout$	^ssid\.oem$	comment documents the OEM SSID scheme being replaced

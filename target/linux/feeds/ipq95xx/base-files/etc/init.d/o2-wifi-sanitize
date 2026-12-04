@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# Wiro SBE1V1K: 6 GHz (band 6g) wireless config check - runtime layer.
+# SBE1V1K-Lite: 6 GHz (band 6g) wireless config check - runtime layer.
 #
 # Runs before netifd brings the radios up (START=15, network is START=20)
 # and repairs the one 6 GHz configuration hostapd refuses outright: an AP

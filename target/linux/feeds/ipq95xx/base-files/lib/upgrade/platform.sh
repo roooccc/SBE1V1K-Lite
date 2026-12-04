@@ -25,7 +25,7 @@ RAMFS_COPY_BIN="/usr/bin/dumpimage /usr/sbin/ubiattach /usr/sbin/ubidetach
 	/usr/sbin/ubiformat /usr/sbin/ubiupdatevol /bin/rm /usr/bin/find
 	/usr/sbin/mkfs.ext4 /usr/sbin/fw_printenv /sbin/lsmod /usr/bin/jshn"
 
-# Orangeyoo SBE1V1K: two upgrade formats are accepted, matching what the
+# SBE1V1K-Lite: two upgrade formats are accepted, matching what the
 # webfix recovery page takes:
 #   raw  - kernel32 image: FIT kernel padded to 32 MiB, squashfs at 32 MiB
 #   tar  - OpenWrt sysupgrade tar: CONTROL (BOARD=askey_sbe1v1k), kernel, root

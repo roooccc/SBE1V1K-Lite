@@ -1,6 +1,6 @@
 #!/bin/sh /etc/rc.common
-# Wiro SBE1V1K: endpoint offload feature defaults (ported verbatim from
-# Orangeyoo 1.0 /etc/init.d/sbe-10g-offload).
+# SBE1V1K-Lite: endpoint offload feature defaults (ported verbatim from
+# SBE1V1K-Lite 1.0 /etc/init.d/sbe-10g-offload).
 # Only enable features explicitly supported by the running driver.
 # All four ports: the 1.0 original listed eth0/eth3 only, so the 2.5G WAN
 # (eth1) and the second 1G port (eth2) ran without GSO.

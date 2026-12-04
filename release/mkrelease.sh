@@ -10,10 +10,10 @@ V=$1
 IMG=bin/targets/ipq95xx/generic
 OUT=bin/release/$V
 rm -rf "$OUT"; mkdir -p "$OUT/manifest"
-pfx="$IMG/istoreos-sbe1v1k-orangeyoo-$V-"
-SU=$(ls "$pfx"*-orangeyoo_sbe1v1k-squashfs-sysupgrade.bin)
-FIT=$(ls "$pfx"*-orangeyoo_sbe1v1k-fit-uImage.itb)
-MAN=$(ls "$pfx"*-orangeyoo_sbe1v1k.manifest 2>/dev/null || ls "$pfx"*.manifest)
+pfx="$IMG/istoreos-sbe1v1k-lite-$V-"
+SU=$(ls "$pfx"*-sbe1v1k_lite-squashfs-sysupgrade.bin)
+FIT=$(ls "$pfx"*-sbe1v1k_lite-fit-uImage.itb)
+MAN=$(ls "$pfx"*-sbe1v1k_lite.manifest 2>/dev/null || ls "$pfx"*.manifest)
 B=sbe1v1k-$V
 MiB=1048576
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
@@ -58,7 +58,7 @@ R=$W/r
 chk "C1 release string = $V"           'grep -q "^DISTRIB_RELEASE=.$V.$" "$R/etc/openwrt_release"'
 chk "C2 no syslog-ng (logd only)"      '[ ! -e "$R/usr/sbin/syslog-ng" ] && [ -x "$R/sbin/logd" ]'
 chk "C3 no bluetooth stack"            '[ ! -e "$R/usr/bin/cpcd" ] && [ ! -e "$R/usr/sbin/bluetoothd" ]'
-chk "C4 orangeyoo-defaults present"    '[ -x "$R/usr/sbin/factory-wireless-layout" ]'
+chk "C4 sbe1v1k-lite-defaults present"    '[ -x "$R/usr/sbin/factory-wireless-layout" ]'
 chk "C6 port LEDs + offload hotplug" '[ -x "$R/etc/init.d/sbe-port-leds" ] && [ -f "$R/etc/hotplug.d/iface/30-sbe-offload" ]'
 chk "C7 offline core feed (block-mount + signed index)" '[ -f "$R/usr/lib/sbe-core-feed/Packages.sig" ] && ls "$R"/usr/lib/sbe-core-feed/block-mount_*.ipk > /dev/null 2>&1 && [ "$(ls "$R"/usr/lib/sbe-core-feed/kmod-*.ipk | wc -l)" -gt 100 ]'
 chk "C8 opkg reads the offline feed" 'grep -q "^src/gz sbe_core file:///usr/lib/sbe-core-feed$" "$R/etc/uci-defaults/96-sbe-environment"'
