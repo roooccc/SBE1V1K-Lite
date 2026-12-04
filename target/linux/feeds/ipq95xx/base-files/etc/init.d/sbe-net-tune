@@ -1,0 +1,21 @@
+#!/bin/sh /etc/rc.common
+# SBE1V1K-Lite: raise nf_conntrack_max when the kernel default is lower.
+# nf_conntrack is a module loaded by kmodloader/firewall; a plain
+# /etc/sysctl.d entry runs at S11 and can miss the sysctl on some boots.
+# The limit is a floor: a larger kernel/board default is never lowered.
+START=21
+
+start() {
+	local want cur
+	want=$(uci -q get sbe_tuning.tuning.conntrack_max)
+	case "$want" in
+		''|*[!0-9]*) want=65536 ;;
+	esac
+	cur=$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)
+	case "$cur" in
+		''|*[!0-9]*) return 0 ;;
+	esac
+	[ "$cur" -ge "$want" ] && return 0
+	echo "$want" > /proc/sys/net/netfilter/nf_conntrack_max
+	logger -t sbe-net-tune "nf_conntrack_max $cur -> $want"
+}

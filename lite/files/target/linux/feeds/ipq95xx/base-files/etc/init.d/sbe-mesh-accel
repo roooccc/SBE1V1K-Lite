@@ -1,0 +1,58 @@
+#!/bin/sh /etc/rc.common
+# SBE1V1K: 6G 802.11s mesh backhaul vs ECM/SFE.
+# SFE fast_xmit hands accelerated packets straight to the egress netdev;
+# for an 802.11s mesh point (phy00.2-mesh) they were lost, so bridged and
+# routed flows to clients behind the mesh stalled after a few packets
+# (iperf3 control reset, HTTPS hangs). With fast_xmit off SFE still
+# accelerates those flows through the normal xmit path. Checked on the
+# two-unit setup 2026-11-13.
+#
+# The knob is a module variable: it is back at 1 whenever ecm is loaded
+# again. /etc/init.d/qca-nss-ecm therefore calls this script on every start
+# as well (a manual ecm restart used to stall the mesh until the next
+# reboot).
+#
+# Lite: fast_xmit only has to be off while an 802.11s mesh iface exists.
+# /etc/config/sbe_tuning option mesh_fast_xmit selects the policy:
+#   auto    - off only for an enabled mesh iface (default)
+#   off/0   - always off (pre-Lite behaviour)
+#   on/1    - never touch the knob
+# The script is idempotent and allows one waiter at a time (boot: S26
+# through ecm, then S99 here).
+START=99
+
+want_fast_xmit() {
+	local mode s
+	mode=$(uci -q get sbe_tuning.tuning.mesh_fast_xmit)
+	case "$mode" in
+		1|on|yes|true) echo 1; return ;;
+		0|off|no|false) echo 0; return ;;
+	esac
+	for s in $(uci -q show wireless 2>/dev/null | sed -n "s/^wireless\.\([^.=]*\)\.mode='mesh'$/\1/p"); do
+		[ "$(uci -q get "wireless.$s.disabled")" = 1 ] || { echo 0; return; }
+	done
+	echo 1
+}
+
+start() {
+	local lock=/var/run/sbe-mesh-accel.lock knob=/proc/sys/net/ecm/sfe_fast_xmit_enable want
+	want=$(want_fast_xmit)
+	[ "$(cat "$knob" 2>/dev/null)" = "$want" ] && return 0
+	# a lock older than the wait window is what a killed waiter left behind
+	if [ -d "$lock" ]; then
+		[ $(( $(date +%s) - $(date -r "$lock" +%s 2>/dev/null || echo 0) )) -lt 130 ] && return 0
+		rmdir "$lock" 2>/dev/null
+	fi
+	mkdir "$lock" 2>/dev/null || return 0
+	(
+		n=0
+		while [ ! -w "$knob" ] && [ $n -lt 60 ]; do
+			sleep 2; n=$((n + 1))
+		done
+		rmdir "$lock"
+		[ -w "$knob" ] || exit 0
+		[ "$(cat "$knob" 2>/dev/null)" = "$want" ] && exit 0
+		echo "$want" > "$knob"
+		logger -t sbe-mesh-accel "SFE fast_xmit $want"
+	) &
+}

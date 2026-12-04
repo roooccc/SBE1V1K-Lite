@@ -12,12 +12,13 @@ ART=/dev/mmcblk0p20
 BASE=$(dd if=$ART bs=512 count=1 2>/dev/null | head -c 6 | hexdump -v -e '6/1 ":%02x"' | cut -c2-)
 [ -n "$BASE" ] || exit 0
 
-# Skip the wireless-config wait entirely on normal boots. Both markers are
-# created by the one-time migration/factory-layout passes below; if they are
-# present there is nothing to do.
+# Skip the wireless-config wait entirely on normal boots. All three markers
+# are created by the one-time migration/factory-layout passes below; if they
+# are present there is nothing to do.
 DONE=/etc/sbe-factory-wireless-v1
 MIG=/etc/sbe-wifi-width-v2
-[ -e $DONE ] && [ -e $MIG ] && exit 0
+STAB=/etc/sbe-wifi-stability-v3
+[ -e $DONE ] && [ -e $MIG ] && [ -e $STAB ] && exit 0
 
 # idempotence + boot readiness: wifi-scripts generates the wireless config
 # asynchronously; wait only on first boot/migration, bounded to ~10 s.
@@ -76,6 +77,28 @@ if [ ! -e $MIG ]; then
     /sbin/wifi reload >/dev/null 2>&1
     logger -t factory-wireless "migrated: 2.4G EHT40, 5G EHT160, OWE transition"
   fi
+fi
+
+# One-time client-stability defaults (v3). Only options that are not set
+# yet are filled in, so an explicit user choice survives. 2.4G keeps its
+# multicast handling for IoT discovery; 5G/6G get multicast-to-unicast and
+# no low-ACK kick, which is where phones/laptops spend their time.
+STAB=/etc/sbe-wifi-stability-v3
+if [ ! -e $STAB ]; then
+  for b in 0 1 2; do
+    s=default_radio0_band$b
+    uci -q get wireless.$s >/dev/null || continue
+    [ -n "$(uci -q get wireless.$s.skip_inactivity_poll)" ] || \
+      uci set wireless.$s.skip_inactivity_poll='1'
+    if [ "$b" != 0 ]; then
+      [ -n "$(uci -q get wireless.$s.disassoc_low_ack)" ] || \
+        uci set wireless.$s.disassoc_low_ack='0'
+      [ -n "$(uci -q get wireless.$s.multicast_to_unicast)" ] || \
+        uci set wireless.$s.multicast_to_unicast='1'
+    fi
+  done
+  uci commit wireless
+  touch $STAB
 fi
 
 # Factory layout once per install. Up to 1.0-rc5 it was re-applied on every
