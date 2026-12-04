@@ -75,6 +75,13 @@ unload_wed() {
 		}
 }
 
+boot() {
+	# At boot dnsmasq and firewall have already started with the committed
+	# UCI. Restarting them here only adds boot time and a short outage.
+	restart_utils="false"
+	start
+}
+
 start(){
 	inital_conf
 

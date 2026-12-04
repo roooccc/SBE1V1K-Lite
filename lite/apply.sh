@@ -172,6 +172,60 @@ while i < len(lines):
 open(path, "w", encoding="utf-8", newline="\n").write("\n".join(out))
 PY
 
+echo "== 4b/6 patching boot scripts =="
+python3 - <<'PY'
+import sys
+
+# turboacc: skip the redundant dnsmasq/firewall restart on boot.
+path = "package/luci-app-turboacc/root/etc/init.d/turboacc"
+text = open(path, encoding="utf-8").read().replace("\r\n", "\n")
+needle = "\nstart(){\n"
+if needle not in text:
+    sys.exit("turboacc: start() not found")
+if "\nboot() {" not in text:
+    boot = """
+boot() {
+\t# At boot dnsmasq and firewall have already started with the committed
+\t# UCI. Restarting them here only adds boot time and a short outage.
+\trestart_utils="false"
+\tstart
+}
+"""
+    text = text.replace(needle, boot + needle, 1)
+open(path, "w", encoding="utf-8", newline="\n").write(text)
+
+# factory-wireless-layout: don't wait up to 120 s on every boot.
+path = "package/sbe1v1k-lite-defaults/files/usr/sbin/factory-wireless-layout"
+text = open(path, encoding="utf-8").read().replace("\r\n", "\n")
+base = '[ -n "$BASE" ] || exit 0\n'
+if base not in text:
+    sys.exit("factory-wireless-layout: BASE check not found")
+early = base + """
+# Skip the wireless-config wait entirely on normal boots. Both markers are
+# created by the one-time migration/factory-layout passes below; if they are
+# present there is nothing to do.
+DONE=/etc/sbe-factory-wireless-v1
+MIG=/etc/sbe-wifi-width-v2
+[ -e $DONE ] && [ -e $MIG ] && exit 0
+"""
+if "DONE=/etc/sbe-factory-wireless-v1\nMIG=" not in text:
+    text = text.replace(base, early, 1)
+old_comment = "# asynchronously; wait (bounded, ~2 min) for the sections to appear."
+new_comment = "# asynchronously; wait only on first boot/migration, bounded to ~10 s."
+if old_comment in text:
+    text = text.replace(old_comment, new_comment, 1)
+elif new_comment not in text:
+    sys.exit("factory-wireless-layout: wait comment not found")
+old_loop = 'while [ -z "$(uci -q get wireless.default_radio0_band0.ssid)" ] && [ $n -lt 60 ]; do'
+new_loop = 'while [ -z "$(uci -q get wireless.default_radio0_band0.ssid)" ] && [ $n -lt 5 ]; do'
+if old_loop in text:
+    text = text.replace(old_loop, new_loop, 1)
+elif new_loop not in text:
+    sys.exit("factory-wireless-layout: wait loop not found")
+open(path, "w", encoding="utf-8", newline="\n").write(text)
+print("boot scripts patched")
+PY
+
 echo "== 5/6 release script tweaks =="
 sed -i '/CONFIG_REPRODUCIBLE_DEBUG_INFO=/d' release/check-config.sh
 sed -i 's/istoreos-sbe1v1k-orangeyoo-/istoreos-sbe1v1k-lite-/g' release/mkrelease.sh

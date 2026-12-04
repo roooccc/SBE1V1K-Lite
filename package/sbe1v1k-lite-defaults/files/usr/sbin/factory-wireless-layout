@@ -12,11 +12,18 @@ ART=/dev/mmcblk0p20
 BASE=$(dd if=$ART bs=512 count=1 2>/dev/null | head -c 6 | hexdump -v -e '6/1 ":%02x"' | cut -c2-)
 [ -n "$BASE" ] || exit 0
 
+# Skip the wireless-config wait entirely on normal boots. Both markers are
+# created by the one-time migration/factory-layout passes below; if they are
+# present there is nothing to do.
+DONE=/etc/sbe-factory-wireless-v1
+MIG=/etc/sbe-wifi-width-v2
+[ -e $DONE ] && [ -e $MIG ] && exit 0
+
 # idempotence + boot readiness: wifi-scripts generates the wireless config
-# asynchronously; wait (bounded, ~2 min) for the sections to appear.
+# asynchronously; wait only on first boot/migration, bounded to ~10 s.
 S24=$(macaddr_add "$BASE" 3 | sed 's/://g' | tr 'a-z' A-Z | cut -c7-12)
 n=0
-while [ -z "$(uci -q get wireless.default_radio0_band0.ssid)" ] && [ $n -lt 60 ]; do
+while [ -z "$(uci -q get wireless.default_radio0_band0.ssid)" ] && [ $n -lt 5 ]; do
   sleep 2
   n=$((n + 1))
 done
