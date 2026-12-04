@@ -51,6 +51,8 @@ start() {
 		done
 		rmdir "$lock"
 		[ -w "$knob" ] || exit 0
+		# the policy may have changed while we waited for ecm to load
+		want=$(want_fast_xmit)
 		[ "$(cat "$knob" 2>/dev/null)" = "$want" ] && exit 0
 		echo "$want" > "$knob"
 		logger -t sbe-mesh-accel "SFE fast_xmit $want"
