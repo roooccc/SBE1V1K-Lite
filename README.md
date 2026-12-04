@@ -28,6 +28,26 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 > 说明：复位键（gpio-keys）、PWM 状态灯、PWM 风扇、I2C 温度/压力传感器、NSS/QCA 必需组件保留，避免裁剪后硬件不可用。
 
+## 2.x 裁剪明细
+
+2.x 的裁剪按“稳定性优先、保留 NSS/PPE 与 Wi-Fi 数据路径”的原则分批复核。下表是实际进入镜像的负选项，不是候选清单。
+
+| 组 | 移除 | 保留 / 说明 |
+|---|---|---|
+| **R1 QSDK 调试 / RF / 遥测** | `control-app-open`、`sigma-dut-open`、`cnssdiag`、`myftm`、`athtestcmd-lith-nl`、`udtool`、`wifitelemetry`、`qca-rptr-mgr`、`qca-spectral`、`athstruct-parser`、`extmon`、`kmod-telemetry-agent`、`athdiag`、`ath11k-fwtest`/`ath11k-qdss`、`cfr_tools`、`perf`、`qsig`、`minidump`、`common-headers`、`profilerd`、`ftm`、`diag`、`qca-cfg80211tool`/`qca-acfg`、`kmod-qca-mmap-telemetry` | 保留 `qca-wifi-scripts`、`hostapd-utils`、`wpa-cli`、`ethtool` |
+| **R3 VPN 服务端 / 路由守护** | `strongswan*`、`xl2tpd`、`ppp-mod-pptp`、`rp-pppoe-server`、`quagga*`、`lacpd`、`kmod-ipsec*`、`iptables-mod-ipsec`、`map`/`464xlat`/`tayga`、`ds-lite`/`6rd`、`kmod-l2tp*`/`pppol2tp`/`pptp` | 保留 PassWall / OpenClash / Tailscale / ZeroTier 和 PPPoE 客户端 |
+| **R4 PON / MACsec / 隧道扩展** | `omci-pon`、`nss-pon-drv`、`kmod-rsrcmgr-netstandby-drv`、`fastrpc`、MACsec 全家、`qca-sal-*`、`nss-udp-st`、PPE 的 GRE/VXLAN/L2TP/MAPT/tunipip6/mirror-test 管理器、`kmod-emesh-sp`、SDC/SAC | 保留 NSS PPE 核心（vp/bridge/pppoe/lag/rule/qdisc/ds/dsa）、ECM、Wi-Fi offload |
+| **R5 存储 / 共享 / 音频 / USB 外设** | ATA/SCSI、USB storage/UAS、NLS/FAT/NTFS、`ntfs-3g`、`losetup`、`luci-app-samba4`/`samba4-server`/`samba4-libs`/`samba4-utils`、`alsa`、`kmod-usb-net`/`rtl8152`、`kmod-input-evdev`、`kmod-gpio-pcf857x` | 保留 `e2fsprogs`（overlay 自愈）、`block-mount`/`blkid`、USB3 host；loop 方式的 Docker 存储需手动加回 `losetup` |
+| **R6a 旧 L2/L3** | `kmod-bonding`、`vxlan`/`kmod-vxlan`、`kmod-gre6`、`linuxptp`、`mcproxy`、`rp-pppoe-relay`、`isc-dhcp-relay-ipv6`、`arptables`、SCTP、physdev、`ebtables` legacy | 保留 `iptables-zz-legacy`/`xtables-legacy`（PassWall 依赖）、`nftables`、tproxy/socket/iprange；Docker swarm overlay 不再支持 |
+| **R8 无效启动服务** | `zram-swap`（内核无 swap）、`sysstat` 采集、RF/测试代理 | 仅禁用启动/采集，包本身未删除；`crond` 保留 |
+| **构建修复** | QSDK_Open 仍引用但 Lite 树中不存在的包：`hmp_performance_governor`、`udp-clf`、`kmod-sound-soc-ipq`、`kmod-bootconfig`、`qca-wifi-hk-fw-*`、`qca-nsm-app`、`dashboard`、`qca-qmi-framework`、`wififw_mount_script`、`qti-license-pfm`、`qti-softsku-*`、`llcc-perfmon-scripts`、`qca-rfs-tftp`、`rproc-fw-mount`、`kmod-noc-dp-drv`、`kmod-llcc_perfmon` | 不加负选项会导致 opkg rootfs 组装失败；这是构建修复，不是产品功能选择 |
+| **主题 / 界面** | Argon 主题（`www/luci-static/argon`、模板、branding、config、uci-defaults） | 只保留 OpenWrt 原生 Bootstrap；`98-sbe-bootstrap-theme` 在升级时强制切回 |
+| **LED 颜色** | 白 / 青 / 品红 / 黄 / 自定义 RGB（LuCI 与 CLI） | 只保留红/绿/蓝/关，对应原厂 `gpio-leds` 正常模式；PWM 混色不再暴露 |
+
+**保留的关键组件**：NSS/PPE 数据路径（`qca-nss-dp`、`nss-drv`、`ppe` 核心、`ecm-standard`、`sfe`、`qca-ssdk`、`wifi-plugins`、`ppe-ath-clients`）、ath12k + QCN9224 固件/BDF、`wpad-mesh-openssl`、GPIO/PWM/LED/风扇/温控、I2C、qseecom、USB3 host、Docker/LXC、PassWall/OpenClash、AdBlock/DDNS/UPnP、Tailscale/ZeroTier、LuCI/Bootstrap/QuickStart。
+
+R6b 的 `kmod-macvlan`、raw/filter/ipopt、nft netdev/offload 暂未裁剪：Docker macvlan、PassWall 透明代理和 OpenClash 仍可能使用；等 WSL2 构建 + 上机实测后再决定。
+
 ## 构建
 
 真正的固件编译需要 Linux 环境（推荐 WSL2 + Ubuntu 22.04/24.04），不能在 Windows 原生环境完成。
