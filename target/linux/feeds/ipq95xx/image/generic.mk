@@ -165,7 +165,8 @@ define Device/sbe1v1k_lite
 		luci-app-dockerman cgroupfs-mount luci-app-turboacc \
 		yq sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
 		block-mount blkid \
-		wget-ssl
+		wget-ssl \
+		kmod-tun tailscale zerotier
 	# The inherited QSDK_Open profile selects the NSS EIP (EIP197 inline
 	# IPsec engine) chain, but its firmware package qca-nss-fw-eip-al has
 	# no provider in this tree, so the opkg rootfs assembly fails on the

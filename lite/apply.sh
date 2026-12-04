@@ -150,7 +150,8 @@ block = [
     "\t\tluci-app-dockerman cgroupfs-mount luci-app-turboacc \\",
     "\t\tyq sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \\",
     "\t\tblock-mount blkid \\",
-    "\t\twget-ssl",
+    "\t\twget-ssl \\",
+    "\t\tkmod-tun tailscale zerotier",
 ]
 out = []
 i = 0

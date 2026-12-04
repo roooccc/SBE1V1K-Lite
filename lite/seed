@@ -238,3 +238,6 @@ CONFIG_VERSION_REPO=""
 # CONFIG_PACKAGE_kmod-qca-nss-cfi-cryptoapi is not set
 CONFIG_PACKAGE_kmod-i2c-core=m
 CONFIG_PACKAGE_kmod-qseecom=m
+CONFIG_PACKAGE_kmod-tun=y
+CONFIG_PACKAGE_tailscale=y
+CONFIG_PACKAGE_zerotier=y
