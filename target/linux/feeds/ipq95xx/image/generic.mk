@@ -206,7 +206,14 @@ define Device/sbe1v1k_lite
 		-kmod-fs-msdos -kmod-fs-vfat -kmod-fs-ntfs -ntfs-3g \
 		-losetup -luci-app-samba4 -samba4-server -samba4-libs \
 		-samba4-utils -alsa -kmod-usb-net -kmod-usb-net-rtl8152 \
-		-kmod-input-evdev -kmod-gpio-pcf857x
+		-kmod-input-evdev -kmod-gpio-pcf857x \
+		-kmod-bonding -vxlan -kmod-vxlan -kmod-gre6 \
+		-linuxptp -mcproxy -rp-pppoe-relay -isc-dhcp-relay-ipv6 \
+		-arptables -arptables-nft -arptables-legacy \
+		-kmod-ipt-sctp -iptables-mod-sctp \
+		-kmod-ipt-physdev -iptables-mod-physdev \
+		-ebtables-legacy -ebtables-legacy-utils \
+		-kmod-ebtables -kmod-ebtables-ipv4 -kmod-ebtables-ipv6
 	# The inherited QSDK_Open profile selects the NSS EIP (EIP197 inline
 	# IPsec engine) chain, but its firmware package qca-nss-fw-eip-al has
 	# no provider in this tree, so the opkg rootfs assembly fails on the
