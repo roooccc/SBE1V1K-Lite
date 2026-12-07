@@ -41,4 +41,7 @@ define Package/luci-app-sbe-hardware/install
 	$(INSTALL_DATA) ./root/lib/upgrade/keep.d/luci-app-sbe-hardware $(1)/lib/upgrade/keep.d/
 endef
 
+define Build/Compile
+endef
+
 $(eval $(call BuildPackage,luci-app-sbe-hardware))

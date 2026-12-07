@@ -129,6 +129,9 @@ define Device/sbe1v1k_lite
 	DEVICE_ALT1_VENDOR := Spectrum
 	DEVICE_ALT1_MODEL := SBE1V1K
 	BOARD_NAME := sbe1v1k
+	# The device is named sbe1v1k_lite, so Device/Default would derive
+	# ipq9574-lite from the last "_" word; the board DTS is ipq9574-sbe1v1k.
+	DEVICE_DTS := ipq9574-sbe1v1k
 	SOC := ipq9574
 	# sysupgrade compares the image metadata with /tmp/sysinfo/board_name,
 	# which is the DT compatible "askey,sbe1v1k". The default
