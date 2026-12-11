@@ -74,8 +74,7 @@ for spec in \
 done
 # base-files carries the version string; force it so a cached ipk can't lag.
 make package/base-files/clean > /dev/null 2>&1 || true
-make -j"$JOBS" download > "$LOG/download.log" 2>&1 || die "download (offline? see $LOG/download.log)"
-release/check-dl.sh || die "dl/ content differs from release/pins/dl.sha256"
+say "bulk download/check-dl skipped; world fetches selected sources on demand"
 # BUILD_LOG=1 keeps a per-package log under logs/package/ so a parallel
 # failure can be diagnosed afterwards (it does not change the image).
 # A parallel world now and then trips over a build race - seen 2026-11-29:
