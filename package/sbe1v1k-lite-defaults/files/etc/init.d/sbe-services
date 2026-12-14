@@ -1,9 +1,9 @@
 #!/bin/sh /etc/rc.common
 # SBE1V1K-Lite: default service switches.
 #
-# OpenClash is the default proxy. PassWall/passwall_server, Tailscale,
-# ZeroTier and HAProxy are installed but disabled by default; the user can
-# enable them from LuCI (System -> Service switches) or /etc/config/sbe_tuning.
+# OpenClash is the default proxy. Tailscale and ZeroTier are installed but
+# disabled by default; the user can enable them from LuCI (System -> Service
+# switches) or /etc/config/sbe_tuning.
 START=99
 EXTRA_COMMANDS="apply sync"
 EXTRA_HELP="	apply	Apply the switches and start/stop services now
@@ -44,20 +44,14 @@ apply_one() {
 
 sync_all() {
 	sync_one openclash "$(get_bool openclash_enabled)"
-	sync_one passwall "$(get_bool passwall_enabled)"
-	sync_one passwall_server "$(get_bool passwall_server_enabled)"
 	sync_one tailscale "$(get_bool tailscale_enabled)"
 	sync_one zerotier "$(get_bool zerotier_enabled)"
-	sync_one haproxy "$(get_bool haproxy_enabled)"
 }
 
 apply_all() {
 	apply_one openclash "$(get_bool openclash_enabled)"
-	apply_one passwall "$(get_bool passwall_enabled)"
-	apply_one passwall_server "$(get_bool passwall_server_enabled)"
 	apply_one tailscale "$(get_bool tailscale_enabled)"
 	apply_one zerotier "$(get_bool zerotier_enabled)"
-	apply_one haproxy "$(get_bool haproxy_enabled)"
 }
 
 start() { apply_all; }

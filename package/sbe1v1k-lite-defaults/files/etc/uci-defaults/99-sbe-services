@@ -8,11 +8,8 @@ set_default() {
 }
 
 set_default openclash_enabled 1
-set_default passwall_enabled 0
-set_default passwall_server_enabled 0
 set_default tailscale_enabled 0
 set_default zerotier_enabled 0
-set_default haproxy_enabled 0
 uci -q commit sbe_tuning
 
 [ -x /etc/init.d/sbe-services ] || exit 0

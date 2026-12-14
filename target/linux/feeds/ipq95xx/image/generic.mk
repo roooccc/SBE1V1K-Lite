@@ -166,10 +166,13 @@ define Device/sbe1v1k_lite
 		sbe1v1k-lite-bdf kmod-hwmon-pwmfan kmod-qca-nss-ecm-standard \
 		-kmod-qca-nss-eip -kmod-qca-nss-eip-crypto -kmod-qca-nss-eip-ipsec \
 		-mwan3 luci-app-adblock adblock luci-app-package-manager \
-		luci-lib-fs luci-app-passwall chinadns-ng \
-		dns2socks ipt2socks microsocks tcping xray-core sing-box \
-		luci-app-dockerman cgroupfs-mount luci-app-turboacc luci-app-sbe-hardware \
-		yq sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
+		luci-lib-fs luci-app-turboacc luci-app-sbe-hardware \
+		cgroupfs-mount sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
+		-haproxy -yq -docker -dockerd -containerd -docker-compose -runc \
+		-luci-app-dockerman -luci-lib-docker -luci-i18n-dockerman-zh-cn \
+		-luci-app-passwall -luci-i18n-passwall-zh-cn -xray-core -sing-box \
+		-v2ray-geoip -v2ray-geosite -chinadns-ng -microsocks -dns2socks \
+		-tcping -btrfs-progs -kmod-fs-btrfs \
 		block-mount blkid \
 		wget-ssl fstrim \
 		kmod-tun tailscale zerotier \

@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-sbe-hardware
-PKG_VERSION:=1.2
+PKG_VERSION:=1.3
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0
 PKG_MAINTAINER:=SBE1V1K-Lite
@@ -20,7 +20,7 @@ endef
 define Package/luci-app-sbe-hardware/description
   LuCI pages for the RGB status LED (on/off, brightness, colour, night mode),
   the PWM fan (auto / quiet / balanced / performance / manual) and the
-  default service switches (OpenClash, PassWall, Tailscale, ZeroTier, HAProxy).
+  default service switches (OpenClash, Tailscale, ZeroTier).
 endef
 
 define Package/luci-app-sbe-hardware/install

@@ -3,6 +3,8 @@
 SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9224，Wi-Fi 7）的裁剪版社区固件。它基于 Orangeyoo 的 SBE1V1K 开源移植，以及 OpenWrt / Qualcomm QSDK 14 上游代码。
 
 > 本仓库是非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。
+>
+> 1.3.0 是精简版：移除 Docker、PassWall、HAProxy、yq；需要这些功能请用 1.2.1。
 
 ## 保留的功能
 
@@ -10,15 +12,16 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **Wi-Fi 7**：2.4G EHT40、5G EHT160、6G EHT320、MLO、OWE 过渡
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **加速**：NSS ECM/PPE 硬件转发；默认关闭 nft flowtable 与 TurboACC offload，避免和 ECM/PPE 抢加速
-- **界面**：iStoreOS 基座、Argon 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
-- **代理/分流**：PassWall、OpenClash 软件包、v2ray geoip/geosite、transparent proxy
+- **界面**：iStoreOS 基座、OpenWrt 原生 Bootstrap 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
+- **代理/分流**：OpenClash 软件包（PassWall 在 1.3.0 精简版中移除；1.2.1 仍保留）
 - **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
-- **容器**：Docker 管理界面、LXC 组件（按离线源安装）
+- **容器**：LXC 组件（Docker 在 1.3.0 精简版中移除；1.2.1 仍保留）
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC/LED、PPPoE PADT 清理、LAN 192.168.30.1
 - **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
 
 ## 已移除的功能
 
+- **1.3.0 精简**：Docker 全套、PassWall、HAProxy、yq（需要这些功能请用 1.2.1）
 - **VPN**：OpenVPN、StrongSwan IPsec、PPTP、WireGuard
 - **SMB / 文件共享**：ksmbd、Samba4、luci-app-filetransfer、SFTP
 - **存储 / RAID / LUKS**：NTFS-3G、dosfstools、mdadm、LVM2、cryptsetup、FUSE

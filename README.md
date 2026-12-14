@@ -4,17 +4,17 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 > 本仓库是非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。
 
-## 当前发布（1.2.1）
+## 当前发布（1.3.0 精简版）
 
-- 版本：`1.2.1`，LuCI「状态 / 概览」显示 `SBE1V1K-Lite 1.2.1`
-- 固件：`sbe1v1k-1.2.1-sysupgrade.bin`
-- 大小：189,530,905 字节（约 181 MiB）
-- SHA-256：`6939c599120ac809e73c0bb7cfed6c370d02383fceaf5fd42253a02a91763d7a`
-- 安装包：450 个（与 1.2 相同）
-- 构建校验：`release/verify.txt` 全部 PASS（含 `C20 Qualcomm firmware notice present`）
-- 默认服务：OpenClash 开；PassWall / PassWall 服务端 / Tailscale / ZeroTier / HAProxy 默认关，可在 LuCI「系统 → 服务开关」按需开启
+- 版本：`1.3.0`，LuCI「状态 / 概览」显示 `SBE1V1K-Lite 1.3.0`
+- 固件：`sbe1v1k-1.3.0-sysupgrade.bin`
+- 大小 / SHA-256：见 v1.3.0 Release 的 `SHA256SUMS.txt`
+- 构建校验：`release/verify.txt` 全部 PASS（含 `C20` 固件声明和 `C21` 精简检查）
+- 本版移除：Docker 全套、PassWall、HAProxy、yq
+- 保留：OpenClash、Tailscale、ZeroTier、LXC、QuickStart、iStore
+- 默认服务：OpenClash 开；Tailscale、ZeroTier 默认关，可在 LuCI「系统 → 服务开关」按需开启
 - 性能选项：Wi-Fi 7 性能模式（可选，新增 WPA3-SAE MLO SSID，5G+6G 组成 MLD；原开放/OWE 网络保留）、2.4G HE40、CPU performance、Fullcone NAT 开关；默认关闭/保持稳定
-
+- `1.2.1` 保留在 Releases，是包含 Docker / PassWall / HAProxy / yq 的完整功能版；需要这些功能请用 `1.2.1`
 ## 保留的功能
 
 - **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6 / 开源 ath12k
@@ -22,14 +22,15 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **加速**：NSS ECM/PPE 硬件转发；默认关闭 nft flowtable 与 TurboACC offload，避免和 ECM/PPE 抢加速
 - **界面**：iStoreOS 基座、OpenWrt 原生 Bootstrap 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
-- **代理/分流**：PassWall、OpenClash 软件包、v2ray geoip/geosite、transparent proxy
+- **代理/分流**：OpenClash 软件包（PassWall 在 1.3.0 精简版中移除；1.2.1 仍保留）
 - **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
-- **容器**：Docker 管理界面、LXC 组件（按离线源安装）
+- **容器**：LXC 组件（Docker 在 1.3.0 精简版中移除；1.2.1 仍保留）
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC/LED、PPPoE PADT 清理、LAN 192.168.30.1、RGB 状态灯开关/亮度/夜间模式
 - **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
 
 ## 已移除的功能
 
+- **1.3.0 精简**：Docker 全套、PassWall、HAProxy、yq（需要这些功能请用 1.2.1）
 - **VPN**：OpenVPN、StrongSwan IPsec、PPTP、WireGuard
 - **SMB / 文件共享**：ksmbd、Samba4、luci-app-filetransfer、SFTP
 - **存储 / RAID / LUKS**：NTFS-3G、dosfstools、mdadm、LVM2、cryptsetup、FUSE
