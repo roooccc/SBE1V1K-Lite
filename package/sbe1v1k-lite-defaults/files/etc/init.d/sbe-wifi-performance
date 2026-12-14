@@ -1,0 +1,99 @@
+#!/bin/sh /etc/rc.common
+# SBE1V1K-Lite: optional Wi-Fi 7 performance mode.
+#
+# Default off. When enabled it adds a WPA3-SAE MLO SSID on 5G+6G
+# (wifi-mld + two MLD links). The existing open/OWE networks stay in place
+# for older clients, so enabling this does not lock them out. 2.4G stays
+# HE20 unless wifi_2g_he40 is explicitly enabled.
+START=99
+EXTRA_COMMANDS="apply clear"
+EXTRA_HELP="	apply	Apply Wi-Fi performance options now
+	clear	Disable Wi-Fi performance mode and restore 2.4G HE20"
+
+log() { logger -t sbe-wifi-performance "$*"; }
+
+get_bool() {
+	local v
+	v=$(uci -q get "sbe_tuning.tuning.$1")
+	[ "$v" = 1 ] && echo 1 || echo 0
+}
+
+apply() {
+	local perf he40 key ssid b s prev
+	perf=$(get_bool wifi_performance)
+	he40=$(get_bool wifi_2g_he40)
+
+	# 2.4G: remember the user's original width before switching to HE40.
+	if [ "$he40" = 1 ]; then
+		prev=$(uci -q get sbe_tuning.tuning.wifi_2g_prev_htmode)
+		if [ -z "$prev" ]; then
+			prev=$(uci -q get wireless.radio0_band0.htmode)
+			[ -n "$prev" ] && uci -q set sbe_tuning.tuning.wifi_2g_prev_htmode="$prev"
+		fi
+		uci -q set wireless.radio0_band0.htmode='HE40'
+	else
+		prev=$(uci -q get sbe_tuning.tuning.wifi_2g_prev_htmode)
+		if [ -n "$prev" ]; then
+			uci -q set wireless.radio0_band0.htmode="$prev"
+			uci -q delete sbe_tuning.tuning.wifi_2g_prev_htmode
+		else
+			uci -q set wireless.radio0_band0.htmode='HE20'
+		fi
+	fi
+	uci -q commit sbe_tuning
+
+	if [ "$perf" = 1 ]; then
+		key=$(uci -q get sbe_tuning.tuning.wifi_mlo_key)
+		case "$key" in
+			''|*[![:print:]]*) log "wifi_mlo_key missing or contains invalid characters"; return 1 ;;
+		esac
+		[ ${#key} -ge 8 ] || { log "wifi_mlo_key must be at least 8 characters"; return 1; }
+		ssid=$(uci -q get sbe_tuning.tuning.wifi_mlo_ssid)
+		[ -n "$ssid" ] || ssid='SBE1V1K_MLO'
+		for b in 1 2; do
+			[ "$(uci -q get wireless.radio0_band$b)" = wifi-device ] || {
+				log "radio0_band$b is missing; Wi-Fi performance mode not applied"
+				return 1
+			}
+		done
+
+		uci -q delete wireless.mld0
+		uci -q set wireless.mld0=wifi-mld
+		uci -q set wireless.mld0.ssid="$ssid"
+		uci -q set wireless.mld0.encryption='sae'
+		uci -q set wireless.mld0.key="$key"
+		for b in 1 2; do
+			s=mlo_radio0_band$b
+			uci -q delete wireless.$s
+			uci -q set wireless.$s=wifi-iface
+			uci -q set wireless.$s.device=radio0_band$b
+			uci -q set wireless.$s.mode='ap'
+			uci -q set wireless.$s.network='lan'
+			uci -q set wireless.$s.ssid="$ssid"
+			uci -q set wireless.$s.encryption='sae'
+			uci -q set wireless.$s.key="$key"
+			uci -q set wireless.$s.ieee80211w='2'
+			uci -q set wireless.$s.mld='mld0'
+			uci -q set wireless.$s.disabled='0'
+		done
+	else
+		uci -q delete wireless.mld0
+		uci -q delete wireless.mlo_radio0_band1
+		uci -q delete wireless.mlo_radio0_band2
+	fi
+
+	if [ -n "$(uci changes wireless)" ]; then
+		uci commit wireless
+		log "applying Wi-Fi settings (performance=$perf he40=$he40)"
+		wifi reload >/dev/null 2>&1 &
+	fi
+}
+
+start() { apply; }
+stop() { return 0; }
+apply_cmd() { apply; }
+clear() {
+	uci -q set sbe_tuning.tuning.wifi_performance='0'
+	uci -q commit sbe_tuning
+	apply
+}

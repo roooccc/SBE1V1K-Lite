@@ -1,0 +1,6 @@
+#!/bin/sh
+# Make the optional Wi-Fi performance applier available at boot. It is a
+# no-op while wifi_performance/wifi_2g_he40 are both 0.
+[ -x /etc/init.d/sbe-wifi-performance ] || exit 0
+/etc/init.d/sbe-wifi-performance enable 2>/dev/null || true
+exit 0

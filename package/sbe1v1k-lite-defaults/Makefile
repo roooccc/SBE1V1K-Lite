@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=sbe1v1k-lite-defaults
-PKG_VERSION:=1.1
+PKG_VERSION:=1.2
 PKG_RELEASE:=1
 include $(INCLUDE_DIR)/package.mk
 define Package/sbe1v1k-lite-defaults
@@ -23,6 +23,7 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-wifi-guard $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-leds $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-services $(1)/etc/init.d/
+	$(INSTALL_BIN) ./files/etc/init.d/sbe-wifi-performance $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-leds $(1)/usr/sbin/
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(CP) ./files/etc/uci-defaults/. $(1)/etc/uci-defaults/

@@ -18,3 +18,12 @@ config tuning 'tuning'
 	option tailscale_enabled '0'
 	option zerotier_enabled '0'
 	option haproxy_enabled '0'
+
+	# Wi-Fi 7 performance mode (optional, default off). Adds a WPA3-SAE
+	# MLO SSID on 5G+6G; the existing open/OWE networks stay for old
+	# clients. 2.4G stays HE20 unless wifi_2g_he40 is enabled.
+	option wifi_performance '0'
+	option wifi_mlo_ssid 'SBE1V1K_MLO'
+	option wifi_mlo_key ''
+	option wifi_2g_he40 '0'
+	option wifi_2g_prev_htmode ''

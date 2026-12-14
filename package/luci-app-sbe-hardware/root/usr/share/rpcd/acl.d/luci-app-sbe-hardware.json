@@ -1,21 +1,32 @@
 {
 	"luci-app-sbe-hardware": {
-		"description": "SBE1V1K hardware control (LED, fan, service switches)",
+		"description": "SBE1V1K hardware control (LED, fan, service switches, performance)",
 		"read": {
 			"uci": [
 				"sbe_leds",
 				"sbe_fan",
-				"sbe_tuning"
+				"sbe_tuning",
+				"turboacc"
 			]
 		},
 		"write": {
 			"uci": [
 				"sbe_leds",
 				"sbe_fan",
-				"sbe_tuning"
+				"sbe_tuning",
+				"turboacc"
 			],
 			"file": {
 				"/etc/init.d/sbe-services": [
+					"exec"
+				],
+				"/etc/init.d/sbe-wifi-performance": [
+					"exec"
+				],
+				"/etc/init.d/sbe-cpufreq": [
+					"exec"
+				],
+				"/etc/init.d/turboacc": [
 					"exec"
 				]
 			}
