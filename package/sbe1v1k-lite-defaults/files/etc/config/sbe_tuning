@@ -9,3 +9,12 @@ config tuning 'tuning'
 	option cpufreq_up_threshold '30'
 	# Floor for nf_conntrack_max; a larger kernel default is never lowered.
 	option conntrack_max '65536'
+
+	# Service switches (LuCI: System -> 服务开关).
+	# OpenClash is the default proxy. PassWall and the mesh VPNs are off.
+	option openclash_enabled '1'
+	option passwall_enabled '0'
+	option passwall_server_enabled '0'
+	option tailscale_enabled '0'
+	option zerotier_enabled '0'
+	option haproxy_enabled '0'

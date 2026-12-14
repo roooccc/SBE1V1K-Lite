@@ -1,11 +1,24 @@
 {
 	"luci-app-sbe-hardware": {
-		"description": "SBE1V1K hardware control (LED and fan)",
+		"description": "SBE1V1K hardware control (LED, fan, service switches)",
 		"read": {
-			"uci": [ "sbe_leds", "sbe_fan" ]
+			"uci": [
+				"sbe_leds",
+				"sbe_fan",
+				"sbe_tuning"
+			]
 		},
 		"write": {
-			"uci": [ "sbe_leds", "sbe_fan" ]
+			"uci": [
+				"sbe_leds",
+				"sbe_fan",
+				"sbe_tuning"
+			],
+			"file": {
+				"/etc/init.d/sbe-services": [
+					"exec"
+				]
+			}
 		}
 	}
 }

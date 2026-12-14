@@ -4,16 +4,17 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 > 本仓库是非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。
 
-## 当前发布（1.0）
+## 当前发布（1.1）
 
-- 版本：`1.0`，LuCI「状态 / 概览」显示 `SBE1V1K-Lite 1.0`
-- 固件：`SBE1V1K-Lite-1.0-sysupgrade.bin`
+- 版本：`1.1`，LuCI「状态 / 概览」显示 `SBE1V1K-Lite 1.1`
+- 固件：`SBE1V1K-Lite-1.1-sysupgrade.bin`
 - 大小：189,530,903 字节（约 181 MiB）
-- SHA-256：`49fbef78b987c12d3fe6ce2f5eb7aa124cba8552181e50ff9b3214503b3bbf35`
+- SHA-256：`1cbd8ad93061636903160c090dd3f7e2427036ef19b67c58890bd11c66c62785`
 - 安装包：450 个（旧版 630 个）
 - 构建校验：`release/verify.txt` 全部 PASS
+- 默认服务：OpenClash 开；PassWall / PassWall 服务端 / Tailscale / ZeroTier / HAProxy 默认关，可在 LuCI「系统 → 服务开关」按需开启
 
-旧版 `1.0-dev-b65803daf` 保留，仅用于回退。
+上一版 `1.0` 和旧全量版 `1.0-dev-b65803daf` 保留，仅用于回退。
 
 ## 保留的功能
 

@@ -6,7 +6,9 @@
 			"type": "firstchild"
 		},
 		"depends": {
-			"acl": [ "luci-app-sbe-hardware" ]
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
 		}
 	},
 	"admin/system/sbe-hardware/led": {
@@ -17,7 +19,9 @@
 			"path": "sbe-hardware/led"
 		},
 		"depends": {
-			"acl": [ "luci-app-sbe-hardware" ]
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
 		}
 	},
 	"admin/system/sbe-hardware/fan": {
@@ -28,7 +32,22 @@
 			"path": "sbe-hardware/fan"
 		},
 		"depends": {
-			"acl": [ "luci-app-sbe-hardware" ]
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
+	"admin/system/sbe-services": {
+		"title": "服务开关",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/services"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
 		}
 	}
 }
