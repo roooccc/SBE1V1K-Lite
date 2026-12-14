@@ -14,7 +14,6 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - 构建校验：`release/verify.txt` 全部 PASS（含 `C20 Qualcomm firmware notice present`）
 - 默认服务：OpenClash 开；PassWall / PassWall 服务端 / Tailscale / ZeroTier / HAProxy 默认关，可在 LuCI「系统 → 服务开关」按需开启
 - 性能选项：Wi-Fi 7 性能模式（可选，新增 WPA3-SAE MLO SSID，5G+6G 组成 MLD；原开放/OWE 网络保留）、2.4G HE40、CPU performance、Fullcone NAT 开关；默认关闭/保持稳定
-- `1.2.1` 为合规更新，功能与 `1.2` 相同；`1.2`、`1.1`、`1.0` 和旧全量版 `1.0-dev-b65803daf` 保留，仅用于回退
 
 ## 保留的功能
 
