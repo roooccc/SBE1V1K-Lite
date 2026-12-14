@@ -184,7 +184,6 @@ sed -i 's/istoreos-sbe1v1k-orangeyoo-/istoreos-sbe1v1k-lite-/g' release/mkreleas
 echo "== 6/6 installing Lite seed / docs / pins =="
 cp "$LITE/seed" release/config/sbe1v1k.seed
 cp "$LITE/README.md" README.md
-cp "$LITE/ATTRIBUTION.md" ATTRIBUTION.md
 cp "$LITE/dl.sha256" release/pins/dl.sha256
 cp "$LITE/binaries.sha256" release/pins/binaries.sha256
 cp "$LITE/allow.list" release/scan-rules/allow.list
