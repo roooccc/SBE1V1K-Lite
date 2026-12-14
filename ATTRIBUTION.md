@@ -35,6 +35,24 @@ SBE1V1K-Lite 是 **Spectrum SBE1V1K（Askey RTQ7300T）** 的裁剪版社区固�
 
 PassWall、sing-box 等 GPL-3.0 组件按 GPL-3.0 分发。射频板级数据（`package/firmware/sbe1v1k-lite-bdf`）由设备原厂 ART 数据生成，仅用于 SBE1V1K，运行时会优先读取本机 ART。
 
+## Qualcomm Wi-Fi 固件许可
+
+`package/firmware/sbe1v1k-lite-firmware-qcn9224` 中的 `amss.bin` / `m3.bin` 来自
+ASUS TUF-BE9400 GPL 源码包，版本 `WLAN.WBE.1.4-01734-QCAHKSWPL_SILICONZ-1`，为
+单 MAC QCN9224 构建，文件保持未修改。`regdb.bin`、`rxgainlut.bin` 和
+`qdss_trace_config.bin` 来自原厂 WIFIFW 分区。
+
+这些 Qualcomm Atheros 固件按 QCA Linux Firmware License 分发：
+
+- 仅允许以二进制形式、不修改地再分发；
+- 仅限与 Qualcomm Atheros 芯片组配合使用；
+- 必须保留版权声明和免责声明；
+- 不得用 Qualcomm Atheros 或其供应商名义背书；
+- 禁止逆向、反编译、反汇编。
+
+完整声明见 `package/firmware/sbe1v1k-lite-firmware-qcn9224/NOTICE`。该许可
+不覆盖 ART 校准数据或由 ART 派生的 BDF；这些数据应仅从设备本机 ART 读取。
+
 ## 致谢
 
 感谢 Orangeyoo 的 SBE1V1K 移植工作，感谢 [YYH2913](https://github.com/YYH2913)，感谢所有上游开源项目（OpenWrt、Qualcomm QSDK、Linux / ath12k、U-Boot、iStoreOS、PassWall、OpenClash 等）的作者。

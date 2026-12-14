@@ -49,8 +49,8 @@ include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/package.mk
 
 PKG_NAME:=sbe1v1k-lite-firmware-qcn9224
-PKG_VERSION:=2026-11-14
-PKG_RELEASE:=1
+PKG_VERSION:=2026-12-14
+PKG_RELEASE:=2
 
 define Package/sbe1v1k-lite-firmware-qcn9224
   SECTION:=firmware
@@ -99,6 +99,8 @@ define Package/sbe1v1k-lite-firmware-qcn9224/install
 		$(1)/lib/firmware/ath12k/QCN9274/hw1.0/rxgainlut.bin
 		$(INSTALL_DATA) $(PKG_BUILD_DIR)/qdss_trace_config.bin \
 		$(1)/lib/firmware/ath12k/QCN9274/hw1.0/qdss_trace_config.bin
+	$(INSTALL_DATA) ./NOTICE $(1)/lib/firmware/ath12k/QCN92XX/hw1.0/Notice.txt
+	$(INSTALL_DATA) ./NOTICE $(1)/lib/firmware/ath12k/QCN9274/hw1.0/Notice.txt
 endef
 
 $(eval $(call BuildPackage,sbe1v1k-lite-firmware-qcn9224))
