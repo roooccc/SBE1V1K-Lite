@@ -4,6 +4,8 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 > 本仓库是非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。
 
+> **刷机工具在哪里下载：** 固件、Windows 刷机工具 `SBE1V1K-Flasher.exe`、Chainloader、安装说明和校验文件都由 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases) 提供。本仓库的源码树只包含固件构建代码，不含刷机工具的可执行文件；请到 Releases 页面下载对应版本。
+
 ## 当前发布（1.3.0 精简版）
 
 - 版本：`1.3.0`，LuCI「状态 / 概览」显示 `SBE1V1K-Lite 1.3.0`
@@ -181,8 +183,6 @@ uci commit sbe_leds
 SBE1V1K-Lite 基于 Orangeyoo 的 SBE1V1K 开源移植以及 OpenWrt / Qualcomm QSDK 上游代码。本仓库不是 Spectrum、Charter、Askey、Qualcomm、LinkEase/iStoreOS 或 OpenWrt 的官方产品。
 
 各文件和二进制组件继续适用其上游许可证与版权声明。本仓库原创的移植代码、设备树、构建脚本和文档，在没有其他文件级声明时采用 `GPL-2.0-or-later`；该许可不覆盖、也不重新授权第三方组件。上游许可证全文见 `COPYING`、`LICENSES/`，以及各软件包与源码目录内的声明。
-
-本仓库不包含闭源刷机/救砖工具、激活密钥或会员服务。任何此类工具都不适用本仓库的开源许可证。
 
 ### 本项目基于的上游工作（Orangeyoo）
 
