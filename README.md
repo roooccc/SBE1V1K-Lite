@@ -8,7 +8,9 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 - 版本：`1.3.0`，LuCI「状态 / 概览」显示 `SBE1V1K-Lite 1.3.0`
 - 固件：`sbe1v1k-1.3.0-sysupgrade.bin`
-- 大小 / SHA-256：见 v1.3.0 Release 的 `SHA256SUMS.txt`
+- 大小：94,372,633 字节（约 90 MiB）
+- SHA-256：`24fa37581a4f64cc35b78cb1e4d6fe8945bcc3abf72fe531c7fa81143ca83182`
+- 安装包：390 个
 - 构建校验：`release/verify.txt` 全部 PASS（含 `C20` 固件声明和 `C21` 精简检查）
 - 本版移除：Docker 全套、PassWall、HAProxy、yq
 - 保留：OpenClash、Tailscale、ZeroTier、LXC、QuickStart、iStore
