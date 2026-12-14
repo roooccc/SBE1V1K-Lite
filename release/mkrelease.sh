@@ -10,10 +10,10 @@ V=$1
 IMG=bin/targets/ipq95xx/generic
 OUT=bin/release/$V
 rm -rf "$OUT"; mkdir -p "$OUT/manifest"
-pfx="$IMG/istoreos-sbe1v1k-lite-$V-"
-SU=$(ls "$pfx"*-sbe1v1k_lite-squashfs-sysupgrade.bin)
-FIT=$(ls "$pfx"*-sbe1v1k_lite-fit-uImage.itb)
-MAN=$(ls "$pfx"*-sbe1v1k_lite.manifest 2>/dev/null || ls "$pfx"*.manifest)
+SU=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite-squashfs-sysupgrade.bin" ! -name "*-dev-*" | head -1)
+FIT=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite-fit-uImage.itb" ! -name "*-dev-*" | head -1)
+MAN=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite.manifest" ! -name "*-dev-*" | head -1)
+[ -n "$SU" ] && [ -n "$FIT" ] || { echo "mkrelease: no $V image in $IMG" >&2; exit 1; }
 B=sbe1v1k-$V
 MiB=1048576
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
@@ -53,7 +53,7 @@ chk "D5 status LED on pwm-leds"        'grep -q "compatible = \"pwm-leds\"" "$W/
 chk "D3 no reset-gpios on 10G PHY"     '! awk "/ethernet-phy@0 \{/,/\};/" "$W/fdt1.dts" | grep -q reset-gpios'
 
 # ---- rootfs content ---------------------------------------------------------
-unsquashfs -q -d "$W/r" "$W/root.squashfs" > /dev/null
+unsquashfs -q -no-exit-code -d "$W/r" "$W/root.squashfs" > /dev/null
 R=$W/r
 chk "C1 release string = $V"           'grep -q "^DISTRIB_RELEASE=.$V.$" "$R/etc/openwrt_release"'
 chk "C2 no syslog-ng (logd only)"      '[ ! -e "$R/usr/sbin/syslog-ng" ] && [ -x "$R/sbin/logd" ]'

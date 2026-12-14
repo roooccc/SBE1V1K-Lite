@@ -312,6 +312,7 @@ define Image/Manifest
 		$(call apk,$(TARGET_DIR_ORIG)) list --quiet --manifest --no-network \
 			--repositories-file /dev/zero | sort | sed 's/ / - /'  > \
 			$(BIN_DIR)/$(IMG_PREFIX)$(if $(PROFILE_SANITIZED),-$(PROFILE_SANITIZED)).manifest, \
+		mkdir -p $(TARGET_DIR_ORIG)/tmp; \
 		$(call opkg,$(TARGET_DIR_ORIG)) list-installed > \
 			$(BIN_DIR)/$(IMG_PREFIX)$(if $(PROFILE_SANITIZED),-$(PROFILE_SANITIZED)).manifest \
 	)

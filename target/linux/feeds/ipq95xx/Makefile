@@ -41,9 +41,10 @@ endif
 
 include $(INCLUDE_DIR)/target.mk
 
+# SBE1V1K-Lite has no USB or ATA ports (the DTS disables the USB
+# controllers), so do not force the USB/ATA storage stack into every image.
+# The generic reference boards are not built by this repository.
 DEFAULT_PACKAGES += \
-	e2fsprogs uboot-envtools kmod-leds-gpio kmod-gpio-button-hotplug kmod-button-hotplug \
-	kmod-ata-core kmod-ata-ahci kmod-ata-ahci-platform kmod-usb3 \
-	kmod-usb-phy-ipq807x kmod-usb-dwc3-qcom-internal
+	e2fsprogs uboot-envtools kmod-leds-gpio kmod-gpio-button-hotplug kmod-button-hotplug
 
 $(eval $(call BuildTarget))

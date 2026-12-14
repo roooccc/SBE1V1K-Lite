@@ -88,7 +88,7 @@ for pass in 1 2 3; do
 		break
 	fi
 	say "parallel world failed (pass $pass): $(grep -c 'ERROR: ' "$LOG/world.log") package(s)"
-	grep 'ERROR: ' "$LOG/world.log" | sed 's/^ */[build]   /'
+	grep 'ERROR: ' "$LOG/world.log" | sed 's/^ */[build]   /' || true
 	cp "$LOG/world.log" "$LOG/world-pass$pass-failed.log"
 done
 if [ "$world" != 1 ]; then
