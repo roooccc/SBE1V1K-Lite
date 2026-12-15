@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-sbe-hardware
 PKG_VERSION:=1.3
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=GPL-2.0
 PKG_MAINTAINER:=SBE1V1K-Lite
 
@@ -12,15 +12,16 @@ define Package/luci-app-sbe-hardware
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=SBE1V1K hardware control (LED + fan + service switches)
+  TITLE:=SBE1V1K hardware control (LED + service switches + performance)
   DEPENDS:=+luci-base +sbe1v1k-lite-defaults
   PKGARCH:=all
 endef
 
 define Package/luci-app-sbe-hardware/description
   LuCI pages for the RGB status LED (on/off, brightness, colour, night mode),
-  the PWM fan (auto / quiet / balanced / performance / manual) and the
-  default service switches (OpenClash, Tailscale, ZeroTier).
+  the default service switches (OpenClash, Tailscale, ZeroTier) and tuning
+  options. The PWM fan stays under the kernel thermal governor (step_wise);
+  no user_space fan modes are provided.
 endef
 
 define Package/luci-app-sbe-hardware/install
@@ -30,16 +31,6 @@ define Package/luci-app-sbe-hardware/install
 	$(CP) ./root/usr/share/luci/menu.d/*.json $(1)/usr/share/luci/menu.d/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
 	$(CP) ./root/usr/share/rpcd/acl.d/*.json $(1)/usr/share/rpcd/acl.d/
-	$(INSTALL_DIR) $(1)/etc/config
-	$(CP) ./root/etc/config/sbe_fan $(1)/etc/config/
-	$(INSTALL_DIR) $(1)/etc/init.d
-	$(INSTALL_BIN) ./root/etc/init.d/sbe-fan $(1)/etc/init.d/
-	$(INSTALL_DIR) $(1)/usr/sbin
-	$(INSTALL_BIN) ./root/usr/sbin/sbe-fan $(1)/usr/sbin/
-	$(INSTALL_DIR) $(1)/etc/uci-defaults
-	$(INSTALL_BIN) ./root/etc/uci-defaults/99-sbe-fan $(1)/etc/uci-defaults/
-	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
-	$(INSTALL_DATA) ./root/lib/upgrade/keep.d/luci-app-sbe-hardware $(1)/lib/upgrade/keep.d/
 endef
 
 define Build/Compile

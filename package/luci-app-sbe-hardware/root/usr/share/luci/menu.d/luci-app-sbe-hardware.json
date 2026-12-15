@@ -24,19 +24,6 @@
 			]
 		}
 	},
-	"admin/system/sbe-hardware/fan": {
-		"title": "风扇",
-		"order": 20,
-		"action": {
-			"type": "view",
-			"path": "sbe-hardware/fan"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-sbe-hardware"
-			]
-		}
-	},
 	"admin/system/sbe-services": {
 		"title": "服务开关",
 		"order": 30,

@@ -1,4 +1,0 @@
-config fan 'fan'
-	option mode 'auto'
-	option level '0'
-	option interval '5'
