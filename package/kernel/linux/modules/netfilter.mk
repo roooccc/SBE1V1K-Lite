@@ -119,7 +119,7 @@ define KernelPackage/nf-conntrack
 # Netfilter GRE module depends on PPTP driver if PPTP is enabled
   DEPENDS:=+PACKAGE_kmod-pptp:kmod-pptp +PACKAGE_kmod-ipt-sctp:kmod-lib-crc32c
   AUTOLOAD:=$(call AutoProbe,$(notdir $(NF_CONNTRACK-m)))
-  DEPENDS:=+kmod-pptp +kmod-lib-crc32c
+  DEPENDS:=+PACKAGE_kmod-pptp:kmod-pptp +kmod-lib-crc32c
 endef
 
 define KernelPackage/nf-conntrack/install

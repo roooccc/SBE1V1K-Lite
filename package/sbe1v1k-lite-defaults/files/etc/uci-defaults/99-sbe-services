@@ -1,0 +1,18 @@
+#!/bin/sh
+# SBE1V1K-Lite: create the service-switch defaults once, then make the
+# boot-time switch script available. Services that are off by default must
+# be disabled before their S80/S90/S99 start links run on the first boot.
+set_default() {
+	uci -q get "sbe_tuning.tuning.$1" >/dev/null 2>&1 && return 0
+	uci -q set "sbe_tuning.tuning.$1=$2"
+}
+
+set_default openclash_enabled 1
+set_default tailscale_enabled 0
+set_default zerotier_enabled 0
+uci -q commit sbe_tuning
+
+[ -x /etc/init.d/sbe-services ] || exit 0
+/etc/init.d/sbe-services enable 2>/dev/null || true
+/etc/init.d/sbe-services sync 2>/dev/null || true
+exit 0

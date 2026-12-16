@@ -1,0 +1,9 @@
+#!/bin/sh
+# SBE1V1K: iStore package downloads are much faster over IPv4 on this
+# network (IPv6 mirrors often time out). Default the iStore IPv4 switch on
+# without overriding an explicit user choice.
+[ -f /etc/config/istore ] || exit 0
+[ -n "$(uci -q get istore.istore.ipv4)" ] && exit 0
+uci -q set istore.istore.ipv4='1'
+uci -q commit istore
+exit 0

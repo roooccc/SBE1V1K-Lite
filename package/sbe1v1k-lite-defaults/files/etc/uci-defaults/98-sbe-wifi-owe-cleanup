@@ -1,0 +1,17 @@
+#!/bin/sh
+# SBE1V1K: remove legacy hidden OWE-transition companions once (covers
+# sysupgrade units whose /etc/config/wireless already existed before boot).
+[ -s /etc/config/wireless ] || exit 0
+changed=
+for b in 0 1; do
+	if uci -q get "wireless.owe_radio0_band$b" >/dev/null 2>&1; then
+		uci -q delete "wireless.owe_radio0_band$b"
+		changed=1
+	fi
+	if uci -q get "wireless.default_radio0_band$b.owe_transition_ifname" >/dev/null 2>&1; then
+		uci -q delete "wireless.default_radio0_band$b.owe_transition_ifname"
+		changed=1
+	fi
+done
+[ -n "$changed" ] && uci -q commit wireless
+exit 0

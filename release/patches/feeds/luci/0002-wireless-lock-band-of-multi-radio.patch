@@ -4,7 +4,7 @@
  				);
  			});
  
-+			/* Orangeyoo: on a single-wiphy multi-radio device (QSDK ath12k, one
++			/* SBE1V1K-Lite: on a single-wiphy multi-radio device (QSDK ath12k, one
 +			 * phy for all three QCN9224 cards) iwinfo reports every band for
 +			 * every radio, so the 2.4 GHz radio offered 5/6 GHz and "AC" mode,
 +			 * and picking AC silently saved band=5g on 2.4 GHz hardware. The

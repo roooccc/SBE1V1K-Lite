@@ -119,23 +119,27 @@ endef
 TARGET_DEVICES += qcom_db-al01-c2
 
 
-define Device/orangeyoo_sbe1v1k
+# SBE1V1K (Askey RTQ7300T) port: Copyright (c) 2026 Orangeyoo <Orangeyoo@50848>
+define Device/sbe1v1k_lite
 	$(call Device/FitImageLzma)
-	DEVICE_VENDOR := Orangeyoo
+	DEVICE_VENDOR := SBE1V1K-Lite
 	DEVICE_MODEL := SBE1V1K
 	DEVICE_ALT0_VENDOR := Askey
 	DEVICE_ALT0_MODEL := RTQ7300T
 	DEVICE_ALT1_VENDOR := Spectrum
 	DEVICE_ALT1_MODEL := SBE1V1K
 	BOARD_NAME := sbe1v1k
+	# The device is named sbe1v1k_lite, so Device/Default would derive
+	# ipq9574-lite from the last "_" word; the board DTS is ipq9574-sbe1v1k.
+	DEVICE_DTS := ipq9574-sbe1v1k
 	SOC := ipq9574
 	# sysupgrade compares the image metadata with /tmp/sysinfo/board_name,
 	# which is the DT compatible "askey,sbe1v1k". The default
-	# ("orangeyoo,sbe1v1k", from the device id) made every in-OS upgrade
+	# ("askey,sbe1v1k", from the device id) made every in-OS upgrade
 	# fail with "Device askey,sbe1v1k not supported by this image".
-	SUPPORTED_DEVICES := askey,sbe1v1k orangeyoo,sbe1v1k
+	SUPPORTED_DEVICES := askey,sbe1v1k
 	# 1.x-verified FIT shape for the vendor APPSBL (see /work/fitwork
-	# orangeyoo-r16x.its): @-delimited image names and a "conf@1" default
+	# sbe1v1k-lite-r16x.its): @-delimited image names and a "conf@1" default
 	# configuration.  Both are consumed by include/image-commands.mk
 	# Build/fit (-l / -c) and scripts/mkits.sh, which with a single
 	# DEVICE_DTS produce kernel@1 / fdt@1 / configurations.default="conf@1".
@@ -153,22 +157,71 @@ define Device/orangeyoo_sbe1v1k
 	KERNEL_INSTALL := 1
 	KERNEL_SIZE := $(if $(CONFIG_DEBUG),34816k,32768k)
 	IMAGE_SIZE := 1g
-	DEVICE_PACKAGES := kmod-ath12k orangeyoo-sbe1v1k-firmware-qcn9224 \
-		luci-app-store luci-app-openclash luci-app-istorex orangeyoo-quickstart \
-		-dnsmasq-dhcpv6 dnsmasq-full orangeyoo-defaults sbe-pppoe-padt \
-		orangeyoo-sbe1v1k-bdf kmod-hwmon-pwmfan kmod-qca-nss-ecm-standard \
+	# P2 trim: debug/RF/telemetry, VPN-server and PON/MACsec extras.
+	# Several are absent from the Lite feed, so they must also be
+	# deselected here or the opkg rootfs assembly cannot resolve them.
+	DEVICE_PACKAGES := kmod-ath12k sbe1v1k-lite-firmware-qcn9224 \
+		luci-app-store luci-app-openclash luci-app-istorex sbe1v1k-lite-quickstart \
+		-dnsmasq-dhcpv6 dnsmasq-full sbe1v1k-lite-defaults sbe-pppoe-padt \
+		sbe1v1k-lite-bdf kmod-hwmon-pwmfan kmod-qca-nss-ecm-standard \
 		-kmod-qca-nss-eip -kmod-qca-nss-eip-crypto -kmod-qca-nss-eip-ipsec \
-		-mwan3 luci-app-adblock adblock luci-app-ksmbd ksmbd-server \
-		luci-app-openvpn openvpn-openssl luci-app-package-manager vsftpd \
-		luci-app-filetransfer luci-lib-fs luci-app-passwall chinadns-ng \
-		dns2socks ipt2socks microsocks tcping xray-core sing-box \
-		luci-app-dockerman cgroupfs-mount luci-app-turboacc \
-		yq orangeyoo-openclash-core -syslog-ng kmod-leds-pwm \
-		luci-app-ledfancontrol luci-i18n-ledfancontrol-zh-cn \
-		block-mount kmod-fs-exfat kmod-fs-xfs \
-		kmod-loop fdisk lsblk blkid parted kmod-dummy kmod-netlink-diag \
-		wget-ssl kmod-wireguard wireguard-tools luci-proto-wireguard \
-		kmod-usb-net-rndis kmod-usb-net-ipheth usbmuxd
+		-mwan3 luci-app-adblock adblock luci-app-package-manager \
+		luci-lib-fs luci-app-turboacc luci-app-sbe-hardware \
+		cgroupfs-mount sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
+		-haproxy -yq -docker -dockerd -containerd -docker-compose -runc \
+		-luci-app-dockerman -luci-lib-docker -luci-i18n-dockerman-zh-cn \
+		-luci-app-passwall -luci-i18n-passwall-zh-cn -xray-core -sing-box \
+		-v2ray-geoip -v2ray-geosite -chinadns-ng -microsocks -dns2socks \
+		-tcping -btrfs-progs -kmod-fs-btrfs \
+		block-mount blkid \
+		wget-ssl fstrim \
+		kmod-tun tailscale zerotier \
+		-control-app-open -sigma-dut-open -cnssdiag -myftm \
+		-athtestcmd-lith-nl -udtool -wifitelemetry -qca-rptr-mgr \
+		-qca-spectral -athstruct-parser -extmon -kmod-telemetry-agent \
+		-athdiag -ath11k-fwtest -ath11k-qdss -cfr_tools \
+		-perf -qsig -minidump -common-headers \
+		-profilerd -kmod-qca-mmap-telemetry -ftm -diag \
+		-qca-cfg80211tool -qca-cfg80211 -qca-acfg \
+		-strongswan -strongswan-default -strongswan-mod-ctr -strongswan-mod-gcm \
+		-strongswan-mod-kdf -strongswan-mod-openssl -strongswan-mod-uci \
+		-xl2tpd -ppp-mod-pptp -rp-pppoe-server -lacpd \
+		-quagga -quagga-ripd -quagga-zebra -quagga-watchquagga \
+		-quagga-vtysh -kmod-ipsec -kmod-ipsec4 -kmod-ipsec6 \
+		-iptables-mod-ipsec -map -464xlat -tayga \
+		-ds-lite -6rd -kmod-l2tp -kmod-l2tp-ip -kmod-l2tp-eth \
+		-kmod-pppol2tp -kmod-pptp \
+		-omci-pon -nss-pon-drv -kmod-rsrcmgr-netstandby-drv -fastrpc \
+		-kmod-qca-nss-macsec -wpad-macsec -qca-wpa-supplicant-macsec \
+		-qca-hostap-macsec -qca-hapd-supp-macsec \
+		-qca-sal-qos-test -qca-sal-rule-test -nss-udp-st \
+		-kmod-nss-udp-st-drv -kmod-qca-nss-ppe-tunipip6 \
+		-kmod-qca-nss-ppe-gre-mgr -kmod-qca-nss-ppe-vxlanmgr \
+		-kmod-qca-nss-ppe-mapt -kmod-qca-nss-ppe-l2tp \
+		-kmod-qca-nss-ppe-mirror-test -kmod-emesh-sp \
+		-kmod-qca-sdc-drv -kmod-qca-sac-drv \
+		-hmp_performance_governor -wififw_mount_script \
+		-qca-qmi-framework -qca-wlanfw-upgrade -qti-license-pfm \
+		-dashboard -qti-softsku-license-loader-libs \
+		-llcc-perfmon-scripts -qca-rfs-tftp -rproc-fw-mount \
+		-kmod-noc-dp-drv -kmod-llcc_perfmon \
+		-qca-wifi-hk-fw-hw1-10.4-asic -qca-nsm-app \
+		-udp-clf -kmod-sound-soc-ipq -kmod-bootconfig \
+		-kmod-ata-core -kmod-ata-ahci -kmod-ata-ahci-platform -kmod-scsi-core \
+		-kmod-usb-storage -kmod-usb-uas -kmod-nls-cp437 -kmod-nls-iso8859-1 \
+		-kmod-fs-msdos -kmod-fs-vfat -kmod-fs-ntfs -ntfs-3g \
+		-losetup -luci-app-samba4 -samba4-server -samba4-libs \
+		-samba4-utils -alsa -kmod-usb-net -kmod-usb-net-rtl8152 \
+		-kmod-input-evdev -kmod-gpio-pcf857x \
+		-kmod-bonding -vxlan -kmod-vxlan -kmod-gre6 \
+		-linuxptp -mcproxy -rp-pppoe-relay -isc-dhcp-relay-ipv6 \
+		-arptables -arptables-nft -arptables-legacy \
+		-kmod-ipt-sctp -iptables-mod-sctp \
+		-kmod-ipt-physdev -iptables-mod-physdev \
+		-ebtables-legacy -ebtables-legacy-utils \
+		-kmod-ebtables -kmod-ebtables-ipv4 -kmod-ebtables-ipv6 \
+		-zram-swap -sysstat -kmod-ath11k \
+		-kmod-usb3 -kmod-usb-phy-ipq807x -kmod-usb-dwc3-qcom-internal
 	# The inherited QSDK_Open profile selects the NSS EIP (EIP197 inline
 	# IPsec engine) chain, but its firmware package qca-nss-fw-eip-al has
 	# no provider in this tree, so the opkg rootfs assembly fails on the
@@ -177,4 +230,4 @@ define Device/orangeyoo_sbe1v1k
 	# explicit per-device deselect.
 	IMAGE/sysupgrade.bin := append-kernel | pad-to $$$$(KERNEL_SIZE) | append-rootfs | pad-rootfs | append-metadata
 endef
-TARGET_DEVICES += orangeyoo_sbe1v1k
+TARGET_DEVICES += sbe1v1k_lite

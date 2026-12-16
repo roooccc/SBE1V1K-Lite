@@ -1,202 +1,176 @@
-<p align="center">
-  <img src="docs/images/wiro-logo.png" width="260" alt="Wiro SBE1V1K 刷机">
-</p>
+# SBE1V1K-Lite
 
-<h1 align="center">SBE1V1K 刷机 · 免拆机免 TTL 一键刷 OpenWrt / iStoreOS</h1>
+SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9224，Wi-Fi 7）的裁剪版社区固件。它基于 Orangeyoo 的 SBE1V1K 开源移植，以及 OpenWrt / Qualcomm QSDK 14 上游代码。
 
-<p align="center">
-  <b>Spectrum SBE1V1K（Askey RTQ7300T）Wi-Fi 7 路由器 · 高通 IPQ9574 + 3× QCN9224</b><br>
-  不拆壳、不接线、不敲命令，按两次 Reset，10～15 分钟刷好 Wiro iStoreOS 固件
-</p>
+> 本仓库是非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。
 
-<p align="center">
-  <a href="https://wzyp.cn/shop/155QK568"><img src="docs/badges/buy-zh.svg" alt="购买刷机密钥"></a>
-  <a href="../../releases/latest"><img src="docs/badges/download-zh.svg" alt="下载一键刷机工具"></a>
-</p>
+## 保留的功能
 
-<p align="center">
-  <a href="../../releases/latest"><img src="docs/badges/release-zh.svg" alt="最新版"></a>
-  <a href="../../releases"><img src="docs/badges/downloads-zh.svg" alt="下载量"></a>
-  <a href="#会员群"><img src="docs/badges/group-zh.svg" alt="会员群"></a>
-  <img src="docs/badges/wifi7-zh.svg" alt="Wi-Fi 7">
-  <img src="docs/badges/soc-zh.svg" alt="SoC">
-  <img src="docs/badges/qsdk-zh.svg" alt="QSDK 14">
-  <img src="docs/badges/kernel-zh.svg" alt="kernel">
-  <img src="docs/badges/10g-zh.svg" alt="10G">
-  <img src="docs/badges/istoreos-zh.svg" alt="iStoreOS">
-  <a href="ATTRIBUTION.md"><img src="docs/badges/license-zh.svg" alt="许可证"></a>
-</p>
+- **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6 / 开源 ath12k
+- **Wi-Fi 7**：2.4G EHT40、5G EHT160、6G EHT320、MLO、OWE 过渡
+- **有线**：10G LAN + 2.5G WAN + 千兆 LAN
+- **加速**：NSS ECM/PPE 硬件转发；默认关闭 nft flowtable 与 TurboACC offload，避免和 ECM/PPE 抢加速
+- **界面**：iStoreOS 基座、OpenWrt 原生 Bootstrap 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
+- **代理/分流**：PassWall、OpenClash 软件包、v2ray geoip/geosite、transparent proxy
+- **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
+- **容器**：Docker 管理界面、LXC 组件（按离线源安装）
+- **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC/LED、PPPoE PADT 清理、LAN 192.168.30.1、RGB 状态灯开关/亮度/夜间模式
+- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
 
-<p align="center">
-  <a href="#一键刷机">一键刷机</a> ·
-  <a href="#三步刷好">三步刷好</a> ·
-  <a href="#wiro-203-更新亮点">2.03 更新</a> ·
-  <a href="#固件亮点">固件亮点</a> ·
-  <a href="#实测速度">实测速度</a> ·
-  <a href="#常见问题">常见问题</a> ·
-  <a href="../../releases/latest">下载</a> ·
-  <a href="https://orangeyoo.github.io/sbe1v1k/">官网介绍</a> ·
-  <a href="https://orangeyoo.github.io/compare/">三款机型对比</a> ·
-  <a href="README-EN.md">English</a>
-</p>
+## 已移除的功能
 
----
+- **VPN**：OpenVPN、StrongSwan IPsec、PPTP、WireGuard
+- **SMB / 文件共享**：ksmbd、Samba4、luci-app-filetransfer、SFTP
+- **存储 / RAID / LUKS**：NTFS-3G、dosfstools、mdadm、LVM2、cryptsetup、FUSE
+- **外设**：USB 打印机/p910nd、minicom/remserial/lrzsz、Bluetooth、USB 网卡、智能卡/PKI
+- **调试 / 跑分**：perf、gdb、valgrind、strace、coremark、iozone、内核 debug info、ATH_DEBUG、udebug
+- **主题**：Argon（改用 OpenWrt 原生 Bootstrap，减少约 0.6 MB 主题资源）
 
-> **30 秒参数速览（Spectrum SBE1V1K / Askey RTQ7300T · 最新版 Wiro 2.03 · 2026-12-16）**：美版 Charter Spectrum 定制万兆三频 Wi-Fi 7 路由器（亚旭代工型号 **Askey RTQ7300T**，四核 **Qualcomm IPQ9574（42,240 DMIPS）+ 3× QCN9224 + 2GB DDR4 + 8GB eMMC**，配备 **1×10G LAN + 1×2.5G WAN + 2×1G LAN** 及温控风扇）。使用 **Wiro 一键自动刷机 2.0**无需拆机、无需接 TTL，一根网线按两次 Reset 即可在 10～15 分钟刷入 **Wiro 2.03（高通 QSDK 14 / OpenWrt 24.10 / Linux 6.6 / 开源 ath12k + iStoreOS）**，自动备份原厂引导与独有射频校准救砖包；NSS 硬件加速下 10G 口实测 **7.72 Gbps**，6GHz 320MHz 无线 Mesh 回程实测 **1.17 Gbps**；**Wiro 2.03** 全面补齐 **eMMC 健康度监测、6GHz Mesh 一键组网向导、802.11k/v/r 无线漫游配置（含 2.4G 智能家居保护）、终端设备管理（40,465 条离线 OUI 中文品牌库 + 全屋 Mesh 设备名/IP 自动同步）**，并已彻底修复 **Wi-Fi 7 全 EHT 模式广播/组播丢包（AirPrint / Mopria 打印秒搜秒打）** 与 **2.5G 口无网线亮灯**，搭配统一单包 `sbe1v1k-2.03-wiro.bin` 与开源 **Wiro U-Boot `webfix2.0`**。
+> 说明：复位键（gpio-keys）、PWM 状态灯、PWM 风扇、I2C 温度/压力传感器、NSS/QCA 必需组件保留，避免裁剪后硬件不可用。
 
-## 一键刷机
+## 2.x 裁剪明细
 
-<p align="center"><img src="docs/images/autoflash-main.png" width="760" alt="SBE1V1K 一键刷机工具 Wiro 自动刷机"></p>
+2.x 的裁剪按“稳定性优先、保留 NSS/PPE 与 Wi-Fi 数据路径”的原则分批复核。下表是实际进入镜像的负选项，不是候选清单。
 
-SBE1V1K 原厂系统锁得很死，常规刷 OpenWrt 要拆壳、焊/夹 TTL、配 TFTP、在 U-Boot 里一行行敲命令，一步出错就可能变砖。
-
-**Wiro 自动刷机**把这些全部自动化了：
-
-| | 传统 TTL 刷机 | **Wiro 一键刷机** |
+| 组 | 移除 | 保留 / 说明 |
 |---|---|---|
-| 拆机 | 要拆壳找串口 | **不用拆** |
-| 工具 | USB-TTL 模块、杜邦线、TFTP 软件 | **一根网线** |
-| 操作 | 改 IP、敲十几条命令 | **按两次 Reset**，听到「哔」声松手 |
-| 时间 | 1～2 小时 | **10～15 分钟** |
-| 原厂备份 | 手动下载，约 1.5 小时 | **自动备份**引导区和射频校准数据，生成救砖包 |
-| 刷坏了 | 只能再拆机接 TTL | **Wiro 救砖**一键恢复 |
-| 售后 | 自己琢磨 | **会员群**答疑 + 后续固件更新 |
+| **R1 QSDK 调试 / RF / 遥测** | `control-app-open`、`sigma-dut-open`、`cnssdiag`、`myftm`、`athtestcmd-lith-nl`、`udtool`、`wifitelemetry`、`qca-rptr-mgr`、`qca-spectral`、`athstruct-parser`、`extmon`、`kmod-telemetry-agent`、`athdiag`、`ath11k-fwtest`/`ath11k-qdss`、`cfr_tools`、`perf`、`qsig`、`minidump`、`common-headers`、`profilerd`、`ftm`、`diag`、`qca-cfg80211tool`/`qca-acfg`、`kmod-qca-mmap-telemetry` | 保留 `qca-wifi-scripts`、`hostapd-utils`、`wpa-cli`、`ethtool` |
+| **R3 VPN 服务端 / 路由守护** | `strongswan*`、`xl2tpd`、`ppp-mod-pptp`、`rp-pppoe-server`、`quagga*`、`lacpd`、`kmod-ipsec*`、`iptables-mod-ipsec`、`map`/`464xlat`/`tayga`、`ds-lite`/`6rd`、`kmod-l2tp*`/`pppol2tp`/`pptp` | 保留 PassWall / OpenClash / Tailscale / ZeroTier 和 PPPoE 客户端 |
+| **R4 PON / MACsec / 隧道扩展** | `omci-pon`、`nss-pon-drv`、`kmod-rsrcmgr-netstandby-drv`、`fastrpc`、MACsec 全家、`qca-sal-*`、`nss-udp-st`、PPE 的 GRE/VXLAN/L2TP/MAPT/tunipip6/mirror-test 管理器、`kmod-emesh-sp`、SDC/SAC | 保留 NSS PPE 核心（vp/bridge/pppoe/lag/rule/qdisc/ds/dsa）、ECM、Wi-Fi offload |
+| **R5 存储 / 共享 / 音频 / USB 外设** | ATA/SCSI、USB storage/UAS、NLS/FAT/NTFS、`ntfs-3g`、`losetup`、`luci-app-samba4`/`samba4-server`/`samba4-libs`/`samba4-utils`、`alsa`、`kmod-usb-net`/`rtl8152`、`kmod-input-evdev`、`kmod-gpio-pcf857x` | 保留 `e2fsprogs`（overlay 自愈）、`block-mount`/`blkid`、UART/JTAG（TTL）；USB3 控制器/PHY 已禁用（O14）；loop 方式的 Docker 存储需手动加回 `losetup` |
+| **R6a 旧 L2/L3** | `kmod-bonding`、`vxlan`/`kmod-vxlan`、`kmod-gre6`、`linuxptp`、`mcproxy`、`rp-pppoe-relay`、`isc-dhcp-relay-ipv6`、`arptables`、SCTP、physdev、`ebtables` legacy | 保留 `iptables-zz-legacy`/`xtables-legacy`（PassWall 依赖）、`nftables`、tproxy/socket/iprange；Docker swarm overlay 不再支持 |
+| **R7 重复 / 死重** | `kmod-ath11k`（板子只用 ath12k） | 保留 ath12k + QCN9224 固件/BDF；无依赖时约省 1 MB |
+| **R8 无效启动服务** | `zram-swap`（内核无 swap）、`sysstat` 采集、RF/测试代理 | 已删除 `zram-swap`/`sysstat` 包；旧 overlay 的启动项由 `99-sbe-r8-services` 清理 |
+| **构建修复** | QSDK_Open 仍引用但 Lite 树中不存在的包：`hmp_performance_governor`、`udp-clf`、`kmod-sound-soc-ipq`、`kmod-bootconfig`、`qca-wifi-hk-fw-*`、`qca-nsm-app`、`dashboard`、`qca-qmi-framework`、`wififw_mount_script`、`qti-license-pfm`、`qti-softsku-*`、`llcc-perfmon-scripts`、`qca-rfs-tftp`、`rproc-fw-mount`、`kmod-noc-dp-drv`、`kmod-llcc_perfmon` | 不加负选项会导致 opkg rootfs 组装失败；这是构建修复，不是产品功能选择 |
+| **主题 / 界面** | Argon 主题（`www/luci-static/argon`、模板、branding、config、uci-defaults） | 只保留 OpenWrt 原生 Bootstrap；`98-sbe-bootstrap-theme` 在升级时强制切回 |
+| **LED 颜色** | 白 / 青 / 品红 / 黄 / 自定义 RGB（LuCI 与 CLI） | 只保留红/绿/蓝/关，对应原厂 `gpio-leds` 正常模式；PWM 混色不再暴露 |
 
-| 按 Reset 时有声音提示 | 全自动写入固件 |
-|---|---|
-| <img src="docs/images/autoflash-reset.png" width="400" alt="按 Reset 提示"> | <img src="docs/images/autoflash-writing.png" width="400" alt="自动写入固件"> |
+**保留的关键组件**：NSS/PPE 数据路径（`qca-nss-dp`、`nss-drv`、`ppe` 核心、`ecm-standard`、`sfe`、`qca-ssdk`、`wifi-plugins`、`ppe-ath-clients`）、ath12k + QCN9224 固件/BDF、`wpad-mesh-openssl`、GPIO/PWM/LED/风扇/温控、I2C、qseecom、UART/JTAG（TTL）、Docker/LXC、PassWall/OpenClash、AdBlock/DDNS/UPnP、Tailscale/ZeroTier、LuCI/Bootstrap/QuickStart。
 
-### 购买与会员
+R6b 的 `kmod-macvlan`、raw/filter/ipopt、nft netdev/offload 暂未裁剪：Docker macvlan、PassWall 透明代理和 OpenClash 仍可能使用；等 WSL2 构建 + 上机实测后再决定。
 
-- **[点这里购买刷机密钥](https://wzyp.cn/shop/155QK568)**：一个密钥绑定一台设备，可以在这台设备上刷 **2 次**，中途失败的不计次数
-- 购买后加入**会员群 1061612207**：刷机答疑、后续固件更新优先获取
-- 为什么收费：帮你省下拆机、接线、调试的时间；收入用于继续优化这个固件——Wi-Fi 7 和 NSS 硬件加速的移植调试烧掉了大量 AI 算力费用
+### 2.x 运行优化（O1–O7、O14）
 
-## 三步刷好
+- **O14**：板子无 USB 口；DTS 禁用 `&usb3`/`qusb_phy_0`/`ssphy_0`，并移除 `kmod-usb3`/`kmod-usb-phy-ipq807x`/`kmod-usb-dwc3-qcom-internal`。TTL/JTAG 走 UART，不受影响。
+- `sbe-10g-offload` 的 GSO 复查从 60/60/60/120 秒改为 +30/+90 秒。
+- `90-sbe-10g.conf` 已有 TCP 缓冲、MTU probing、port range；新增 `tcp_fastopen=3`。
+- `sbe-net-tune` 增加 `nf_conntrack_buckets` 32768（`nf_conntrack_max` 仍为 65536 下限）。
+- `sbe-cpufreq` 启动时调用 `update_smp_affinity.sh` 分配 Wi-Fi IRQ，并后台 `fstrim /overlay`。
+- `sbe-wan-txwatch` 重启前把 `dmesg` 最后 400 行写到 `/etc/sbe-wan-txwatch-last.log`。
+- 新增 `fstrim` 包；删除 `kmod-ath11k`、`zram-swap`、`sysstat` 包。
 
-1. **下载**：到 [Releases](../../releases/latest) 下载 `Wiro-AutoFlash` 压缩包，完整解压（固件已经附带）
-2. **连接**：网线接设备的 **LAN3 口（1G 口）**，右键程序「以管理员身份运行」，输入密钥，点「开始刷机」
-3. **按提示按两次 Reset**：剩下的全自动，完成后浏览器打开 `192.168.30.1`
+## 构建
 
-图文教程：[SBE1V1K 刷机与救砖教程（PDF）](docs/SBE1V1K-Flashing-Guide-ZH.pdf)
+真正的固件编译需要 Linux 环境（推荐 WSL2 + Ubuntu 22.04/24.04），不能在 Windows 原生环境完成。
 
-**救砖包自动保存**：刷原厂机时，原厂引导区和射频校准数据会备份到 `Wiro自动刷机\Backups\`。射频校准每台机器独一无二，请复制一份到 U 盘或网盘。
+```bash
+# 在 WSL2/Ubuntu 中
+sudo apt update
+sudo apt install -y build-essential clang flex bison g++ gawk \
+  gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
+  python3 python3-setuptools rsync swig unzip zlib1g-dev file wget
 
-<p align="center"><img src="docs/images/autoflash-done-backups.png" width="620" alt="刷机完成，显示救砖包保存位置"></p>
+# 拉取固定版本的 feeds，然后按 seed 构建
+./release/feeds.sh
+cp release/config/sbe1v1k.seed .config
+make defconfig
+make -j"$(nproc)"
+```
 
-## Wiro 2.03 更新亮点
+也可以使用仓库自带的发布脚本（未打 tag 时需要 `--allow-dirty`）：
 
-**最新版 [Wiro 2.03](../../releases/tag/v2.03)**（2026-12-16 发布，统一单包 `sbe1v1k-2.03-wiro.bin`，配套开源 **Wiro U-Boot `webfix2.0`**）：
+```bash
+./release/build.sh --allow-dirty -j"$(nproc)"
+```
 
-- **新增 4 套 Argon 原生可视化管理页（v2.03）**：
-  - **系统 → eMMC 健康度**：内核原生 sysfs 读取（零写入开销），直观展示 8GB 颗粒厂商/型号/生产日期、备用块与磨损度进度条、Overlay 可用空间与内存日志防磨损状态；
-  - **网络 → 6GHz Mesh 组网**：主路由 / 子路由 / 单机模式一键切换，子路由自动关闭 DHCP/IPv6 RA、错开 2.4G/5G 信道并联动 `sbe-mesh-accel` 硬件加速；
-  - **网络 → 无线漫游配置**：提供智能均衡（802.11k+v）、极速无缝切换（802.11k+v+r）与关闭三档一键切换，默认开启 **2.4G 智能家居保护**（不对 2.4G 开 802.11r 与弱信号踢除），附实时终端信号看板与弹窗中文改名；
-  - **网络 → 终端设备管理 + 40,465 条离线 OUI 中文品牌库 + 全屋 Mesh 同步**：支持断网/限速/无线访问控制与中文备注改名（独立存 `/etc/config/wiro_devices`，保留配置升级不丢失）；Mesh 子路由每分钟自动从主路由同步全屋设备真实名称、IP 与中文备注，首页「设备管理」、终端设备管理、无线漫游配置与状态概览全部同步显示。
-- **彻底修复 Wi-Fi 7 全 EHT 模式广播/组播丢包（v2.02）**：在 mac80211 802.3 硬件加密路径实现组播转单播（802.3 M2U），覆盖 EHT20/40/80/160/320，彻底解决 AirPrint / Mopria 打印机搜不到、ARP/mDNS 丢包问题，完整保留 PPE-DS 硬件加速。
-- **修复 2.5G WAN 口无网线亮灯（v2.01）**：内核补齐 QCA8081 设备树低电平有效 LED 极性，无网线彻底熄灭。
-- **底层稳定性与极致瘦身（v2.0+）**：根因修复 `qca-nss-ppe` IPv4/IPv6 流删除竞态与 `ath12k` debugfs 崩溃；NSS 热路径瘦身 5,351 处（驱动内存 -26.5%）；精简 26 个无硬件驱动；内置 `luci-app-ledfancontrol` 温控风扇与灯光管理；保留配置升级自动重建 `opkg` 数据库。
+产物在 `bin/targets/ipq95xx/generic/`。
 
-## 固件亮点
+## 默认登录
 
-Wiro 固件把 SBE1V1K 从原厂 Linux 5.4 + 闭源驱动，完整移植到 **高通 QSDK 14（OpenWrt 24.10 / Linux 6.6 / 开源 ath12k）**：
+- 管理地址：`http://192.168.30.1`
+- 用户名：`root`
+- 初始密码：`password`（登录后请立即修改）
 
-| | |
-|---|---|
-| **Wi-Fi 7 三频** | 2.4 GHz EHT40 · 5 GHz EHT160 · 6 GHz **EHT320**；OWE 过渡，老设备也能连 |
-| **两台 Mesh 组网** | 6 GHz 320 MHz 专用回程，实测 1.17 Gbps |
-| **10G 万兆口** | 实测 **7.72 Gbps**，接交换机 / NAS / 电脑都正常 |
-| **NSS 硬件加速** | ECM + PPE 硬件转发，Wi-Fi PPE-DS 直通 |
-| **更稳的无线** | WBE.1.4 无线固件：单个芯片出错约 8 秒原地恢复，不重启、不影响其它频段 |
-| **iStoreOS** | iStore 应用商店（离线源，开箱可装）、QuickStart 首页向导 |
-| **常用插件** | OpenClash、PassWall（Xray / sing-box）、Docker、AdBlock、WireGuard、OpenVPN、文件共享 |
-| **PPPoE 优化** | 开机自动清理残留会话，升级不丢拨号记录 |
-| **硬件全适配** | 风扇按温度调速、CPU 动态调压调频、状态灯、各网口原厂 MAC |
+## 调优（/etc/config/sbe_tuning）
 
-## 实测速度
+Lite 把与性能、稳定性相关的几个开关集中到一个 UCI 配置文件：
 
-2026-11-17 实测，两台 SBE1V1K 组网日常使用中（主路由 + Mesh 节点），iperf3 3.22，电脑为 HPE 10G 网卡 + Qualcomm FastConnect 7800 Wi-Fi 7 网卡。
+```uci
+config tuning 'tuning'
+	option mesh_fast_xmit 'auto'        # auto / 0 / 1
+	option cpufreq_governor 'ondemand'  # ondemand / performance
+	option cpufreq_sampling_rate '100000'
+	option cpufreq_up_threshold '30'
+	option conntrack_max '65536'
+```
 
-| 项目 | 结果 |
-|---|---|
-| 10G 口 电脑 → 路由 | **7.72 Gbps**（4 线程）· 4.70 Gbps（单线程） |
-| 10G 口 路由 → 电脑 | **6.96 Gbps**（8 线程）· 4.15 Gbps（4 线程） |
-| 10G 口 接交换机 | 正常；主路由 10G 口日常下带一台交换机、3 台设备 |
-| 6 GHz Mesh 回程 | 主 → 节点 **1.17 Gbps** · 节点 → 主 0.96 Gbps（320 MHz 802.11s，8 线程） |
-| 5 GHz 160 MHz | 上传 **0.82 Gbps** · 下载 0.61 Gbps（协商 2882 Mbps，-47 dBm，节点同时承载 Mesh 和其它终端） |
-| 无线崩溃恢复 | 注入 6 GHz 固件断言：该频段约 **8 秒**原地恢复，35 秒重回 Mesh，不重启 |
-| 连续运行 | 两台均 21 小时以上不重启，PPPoE 不掉线（21.5 GB 入 / 10.7 GB 出），无线零崩溃 |
-| 温度 | 日常 54～59 °C，风扇约 2150 rpm，温控调速 |
+- `mesh_fast_xmit`：`auto` 只在存在已启用的 802.11s mesh 接口时关闭 ECM fast_xmit；`0` 始终关闭；`1` 不修改。
+- `cpufreq_governor`：默认 `ondemand`，100 ms 采样、30% 负载上调；`performance` 让 CPU 常驻最高频。
+- `conntrack_max`：`nf_conntrack_max` 的下限；内核或板级默认更大时不会下调。
 
-注：各频段均为单链路 MLD（无跨频聚合）；加密使用高通 QCE 引擎，无 NSS EIP IPsec 卸载；2.5G WAN 满速 PPPoE 测试待补。
+改完 `uci commit sbe_tuning` 后，用对应服务应用（不会重启网络）：
 
-## 常见问题
+```bash
+/etc/init.d/sbe-cpufreq restart
+/etc/init.d/sbe-mesh-accel restart
+/etc/init.d/sbe-net-tune restart
+```
 
-**问：SBE1V1K 能刷 OpenWrt 吗？需要拆机接 TTL 吗？**
-答：能。用 Wiro 一键刷机不需要拆机，也不需要 TTL，一根网线即可。
+## 硬件控制（LuCI）
 
-**问：刷坏了怎么办？**
-答：用配套的 Wiro 救砖可以重装 U-Boot、还原原厂引导区和射频校准数据。刷机中途失败，用同一个密钥重新刷，不计次数。
+LuCI 入口：**系统 → 硬件**。
 
-<p align="center"><img src="docs/images/rescue-main.png" width="620" alt="Wiro 救砖工具"></p>
+- **LED 状态灯**：开关、亮度、颜色、夜间模式。
+- **风扇**：温度、转速、当前档位；自动 / 安静 / 均衡 / 性能 / 手动。
 
-**问：还能刷回原厂吗？**
-答：刷原厂机时会自动生成救砖包，原厂关键数据都在里面，可以用 Wiro 救砖写回。
+风扇自定义模式使用内核 `user_space` 温控策略；内核 110°C critical 仍然生效。建议先用“自动”观察温度，再决定是否切换。
 
-**问：刷完怎么登录？**
-答：浏览器打开 `http://192.168.30.1`，账号 `root`，初始密码 `password`。2.5G 口是 WAN 口，接光猫。
+## LED 状态灯（/etc/config/sbe_leds）
 
-**问：以后怎么升级？下载哪个固件文件？**
-答：v2.0 起全平台统一为单一固件 **`sbe1v1k-2.03-wiro.bin`**（一键刷机 2.0、Wiro U-Boot `webfix2.0` Web 恢复页、Wiro `2.0+` 后台「系统 → 备份/升级」全部使用这同一个文件，支持保留配置及中文设备名）。旧版 Wiro `1.x` 用户请先用一键刷机 2.0 或在恢复页刷入 `wiro-uboot-webfix2.0-sbe1v1k-chainloader.itb` 升级 U-Boot 后再刷入 `sbe1v1k-2.03-wiro.bin`。
+RGB 状态灯支持开关、亮度、颜色和夜间模式；前面板网口灯由 PHY 驱动，不在这个服务里。LuCI 页面：**系统 → 硬件 → LED 状态灯**。
 
-**问：国内手机用不了 6GHz，SBE1V1K 的第三颗无线芯片是不是浪费了？**
-答：完全不浪费。两台或三台 SBE1V1K 可通过内置「网络 → 6GHz Mesh 组网」向导，将 6GHz 频段设为 **320MHz 专属无线回程**（实测 1.17 Gbps），不占用 5GHz 手机上网带宽；单机用户也可按当地无线电规范关闭 6GHz。
+```uci
+config leds 'leds'
+	option enabled '1'
+	option brightness '60'
+	option color 'red'          # red/green/blue/off
+	option night '1'
+	option night_start '22:00'
+	option night_end '07:00'
+	option night_brightness '0'
+```
 
-**问：为什么我刷完原生 OpenWrt 手机搜不到 AirPrint/Mopria 打印机，Wiro 2.03 解决了吗？**
-答：已彻底解决。v2.02 起在 mac80211 802.3 硬件加密路径实现了全 EHT 模式（EHT20/40/80/160/320）的 802.3 M2U，实测 5G Wi-Fi 7 终端跨频段搜索 2.4G 打印机秒搜秒打，ARP 0% 丢包。
+颜色只保留原厂正常模式对应的 **红 / 绿 / 蓝 / 关**；白/青/品红/黄不是原厂状态色，LuCI 和命令行都不提供。
 
-**问：密钥能给别的设备用吗？**
-答：不能。一个密钥绑定一台设备，可刷 2 次。多台设备需要分别购买。
+常用命令：
 
-**问：Askey RTQ7300T 和 Spectrum SBE1V1K 是同一台路由器吗？**
-答：是的。Spectrum SBE1V1K 由亚旭（Askey）代工，硬件型号即为 **Askey RTQ7300T**（IPQ9574 + 3× QCN9224），本固件与一键刷机、救砖工具完全通用。
+```bash
+sbe-leds off
+sbe-leds brightness 30
+sbe-leds color red
+sbe-leds color off
+sbe-leds night on
+sbe-leds status
+```
 
-**问：SBE1V1K、XG2010G 万兆光猫和 XR1710G 怎么选？**
-答：需要免拆机直刷的**高通三频 Wi-Fi 7（6GHz 320MHz）万兆主路由 / Mesh** 选本机 **SBE1V1K**；需要光纤直插、替代高发热猫棒的 **10G PON 万兆光猫路由一体机（0% CPU 跑 9.0Gbps）** 选 **[Gemtek XG2010G](https://github.com/orangeyoo/XG2010G-AN7581-OpenWrt-iStoreOS-10G-PON)**；已有 **Gemtek XR1710G** 可看 **[XR1710G 社区固件](https://github.com/orangeyoo/XR1710G-OpenWrt-iStoreOS-Community)**。详细参数横评见 **[Wiro 万兆路由器与光猫选型指南](https://orangeyoo.github.io/compare/)**。
+`night='1'` 时，`night_start`–`night_end` 之间使用 `night_brightness`（0 就是关灯）；时间可以跨午夜，例如 22:00–07:00。改完配置后：
 
-## 下载
+```bash
+uci commit sbe_leds
+/etc/init.d/sbe-leds restart
+```
 
-| 文件 | 用途 |
-|---|---|
-| `sbe1v1k-2.03-wiro.bin` | **Wiro 2.03 唯一统一固件**：一键刷机 2.0、Wiro U-Boot `webfix2.0` 恢复页、Wiro `2.0+` 后台升级均用这一个文件（第三方 U-Boot 拒刷） |
-| `wiro-uboot-webfix2.0-sbe1v1k-chainloader.itb` | **Wiro U-Boot `webfix2.0` 升级包**：已装 `webfix1.9x` 的设备在恢复页「引导」页上传即可升级 |
-| `Wiro-AutoFlash-SBE1V1K-2.0.zip` | **一键刷机工具 2.0**（内置 `webfix2.0` U-Boot；在软件里选择 `sbe1v1k-2.03-wiro.bin`） |
-| `Wiro-Rescue-SBE1V1K-2.0.zip` | **一键救砖工具 2.0**（重装 U-Boot / 还原原厂引导区与射频校准） |
-| `SBE1V1K-Flashing-Guide-ZH.pdf` | 刷机与救砖图文教程 |
-| `SHA256SUMS.txt` | 校验值 |
+## 来源与许可证
 
-→ **[前往 Releases 下载](../../releases/latest)** · **[购买刷机密钥](https://wzyp.cn/shop/155QK568)**
+本仓库是 Orangeyoo SBE1V1K 社区固件的衍生版本，原项目及上游组件继续适用其原有版权与许可证。详细来源、版权和许可证见 [`ATTRIBUTION.md`](ATTRIBUTION.md)、[`COPYING`](COPYING) 与 [`LICENSES/`](LICENSES/)。
 
-## 同系列万兆硬件固件（Wiro 产品矩阵）
+主要上游项目：
 
-| 机型 | 硬件平台与形态 | 核心亮点 | 入口 |
-|---|---|---|---|
-| **Spectrum SBE1V1K（Askey RTQ7300T）** | 高通 IPQ9574 + 3×QCN9224 · 三频 Wi-Fi 7 路由 | **免拆机免 TTL 一键刷** · 6GHz 320MHz Mesh · 10G 实测 **7.72 Gbps** | 当前仓库 · [官网专页](https://orangeyoo.github.io/sbe1v1k/) |
-| **Gemtek XG2010G 万兆光猫** | 达发 Airoha AN7581 · 10G PON 光猫路由一体机 | **免拆机零按键全自动刷** · XG-PON 真实 OLT 通过 · 双 10G 实测 **9.0 Gbps（CPU 0%）** | [GitHub 仓库](https://github.com/orangeyoo/XG2010G-AN7581-OpenWrt-iStoreOS-10G-PON) · [官网专页](https://orangeyoo.github.io/xg2010g/) |
-| **Gemtek XR1710G** | 达发 AN7581 + MT7996 · 双 10G 三频 Wi-Fi 7 路由 | 双 10G 电口 + 6GHz 802.11s 专线 Mesh · PPE 实测最高 **9.835 Gbps** | [GitHub 仓库](https://github.com/orangeyoo/XR1710G-OpenWrt-iStoreOS-Community) · [官网专页](https://orangeyoo.github.io/xr1710g/) |
+- OpenWrt（GPL-2.0 等）
+- Qualcomm QSDK 14 / CodeLinaro（各组件许可证）
+- Linux / ath12k（GPL-2.0）
+- U-Boot（GPL-2.0+ 等）
+- iStoreOS / LinkEase（各包许可证）
+- PassWall、OpenClash、Xray-core、sing-box 等（各包许可证）
 
-→ 不确定自家网络选哪台？查看 **[三款万兆机型深度对比与组网方案](https://orangeyoo.github.io/compare/)**
-
-## 开源与致谢
-
-固件和 Wiro U-Boot 按 GPL 开源：固件源码见分支 [`source-1.0`](../../tree/source-1.0)，U-Boot `webfix2.0` 源码见分支 [`uboot-2.0`](../../tree/uboot-2.0)；动手能力强的用户也可以参考 [手动刷机说明](FLASHING-GUIDE.md)。一键刷机、救砖工具为闭源收费软件。许可证详见 [ATTRIBUTION.md](ATTRIBUTION.md)。
-
-固件和 U-Boot 由 **Orangeyoo** 移植和维护。感谢 [YYH2913](https://github.com/YYH2913)、所有上游开源项目（OpenWrt、Qualcomm QSDK、Linux / ath12k、U-Boot、iStoreOS 等）的作者，以及 AI 助手 GPT、Claude、GLM。
-
-## 会员群
-
-作者 **Orangeyoo** · QQ **50848** · 会员群 **1061612207**（[购买刷机密钥](https://wzyp.cn/shop/155QK568)后可加入）
-
-本项目为非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。刷机有风险，因刷机造成的损坏由使用者自行承担。
-
-<sub>SBE1V1K 刷机 · SBE1V1K Wiro 2.03 · SBE1V1K webfix2.0 · SBE1V1K OpenWrt · SBE1V1K iStoreOS · Spectrum SBE1V1K firmware · Spectrum Wi-Fi 7 router OpenWrt · Askey RTQ7300T 刷机 · RTQ7300T OpenWrt · IPQ9574 OpenWrt · IPQ9574 42240 DMIPS · QCN9224 ath12k · SBE1V1K eMMC 健康度 · SBE1V1K 6GHz Mesh 组网 · SBE1V1K 802.11k/v/r 无线漫游 · SBE1V1K AirPrint 打印机 · SBE1V1K 终端设备管理 OUI · Wi-Fi 7 路由器刷机 · 免拆机刷机 · 免 TTL 刷机 · 一键刷机 · 一键救砖</sub>
+本仓库不包含任何闭源付费刷机工具、激活密钥或会员服务。

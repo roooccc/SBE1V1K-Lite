@@ -1,0 +1,56 @@
+{
+	"luci-app-sbe-hardware": {
+		"description": "SBE1V1K hardware control (service switches, performance)",
+		"read": {
+			"uci": [
+				"sbe_tuning",
+				"turboacc",
+				"tailscale",
+				"zerotier"
+			]
+		},
+		"write": {
+			"uci": [
+				"sbe_tuning",
+				"turboacc",
+				"tailscale",
+				"zerotier"
+			],
+			"file": {
+				"/etc/init.d/sbe-services": [
+					"exec"
+				],
+				"/etc/init.d/sbe-wifi-performance": [
+					"exec"
+				],
+				"/etc/init.d/sbe-cpufreq": [
+					"exec"
+				],
+				"/etc/init.d/turboacc": [
+					"exec"
+				],
+				"/usr/sbin/tailscale": [
+					"exec"
+				],
+				"/usr/sbin/tailscaled": [
+					"exec"
+				],
+				"/etc/init.d/tailscale": [
+					"exec"
+				],
+				"/etc/init.d/zerotier": [
+					"exec"
+				],
+				"/usr/bin/zerotier-cli": [
+					"exec"
+				],
+				"/usr/bin/zerotier-one": [
+					"exec"
+				],
+				"/usr/sbin/sbe-wireless-relay": [
+					"exec"
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,40 @@
+#!/bin/sh /etc/rc.common
+# SBE1V1K: keep wireless config free of hidden OWE-transition companions.
+# Those companions were created by older images to get Wi-Fi 7 rates on the
+# open 2.4G/5G default networks, but when a user assigns a password to the
+# visible SSID the stale companion can keep hostapd from coming up with the
+# new encryption. New images never create them; this only cleans upgrades.
+START=98
+USE_PROCD=1
+
+sync_companions() {
+	local b o w changed=
+	for b in 0 1; do
+		o=default_radio0_band$b
+		w=owe_radio0_band$b
+		if uci -q get wireless.$w >/dev/null; then
+			uci -q delete wireless.$w
+			changed=1
+		fi
+		if uci -q get wireless.$o.owe_transition_ifname >/dev/null; then
+			uci -q delete wireless.$o.owe_transition_ifname
+			changed=1
+		fi
+	done
+	[ -n "$changed" ] || return 0
+	uci commit wireless
+	logger -t sbe-wifi-guard "removed legacy OWE-transition companion"
+	/sbin/wifi reload >/dev/null 2>&1 &
+}
+
+start_service() {
+	sync_companions
+}
+
+reload_service() {
+	sync_companions
+}
+
+service_triggers() {
+	procd_add_reload_trigger wireless
+}

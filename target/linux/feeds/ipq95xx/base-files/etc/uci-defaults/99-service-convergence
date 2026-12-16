@@ -1,5 +1,5 @@
 #!/bin/sh
-# Wiro SBE1V1K: default service convergence (adapted from Orangeyoo 1.0).
+# SBE1V1K-Lite: default service convergence (adapted from SBE1V1K-Lite 1.0).
 # 1.0 shipped a curated service set: in-scope daemons stay on, raw
 # engineering/test/broker daemons that 1.0 never shipped stay off.
 # On the 2.0 QSDK open profile the following are shipped enabled but are

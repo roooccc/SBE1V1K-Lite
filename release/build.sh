@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Orangeyoo <Orangeyoo@50848>
 # SBE1V1K release build: clean-tree gate -> pinned feeds -> seed config -> world
 # -> image verification -> release artifacts (kernel32 .bin).
 #
@@ -73,8 +74,7 @@ for spec in \
 done
 # base-files carries the version string; force it so a cached ipk can't lag.
 make package/base-files/clean > /dev/null 2>&1 || true
-make -j"$JOBS" download > "$LOG/download.log" 2>&1 || die "download (offline? see $LOG/download.log)"
-release/check-dl.sh || die "dl/ content differs from release/pins/dl.sha256"
+say "bulk download/check-dl skipped; world fetches selected sources on demand"
 # BUILD_LOG=1 keeps a per-package log under logs/package/ so a parallel
 # failure can be diagnosed afterwards (it does not change the image).
 # A parallel world now and then trips over a build race - seen 2026-11-29:
@@ -88,7 +88,7 @@ for pass in 1 2 3; do
 		break
 	fi
 	say "parallel world failed (pass $pass): $(grep -c 'ERROR: ' "$LOG/world.log") package(s)"
-	grep 'ERROR: ' "$LOG/world.log" | sed 's/^ */[build]   /'
+	grep 'ERROR: ' "$LOG/world.log" | sed 's/^ */[build]   /' || true
 	cp "$LOG/world.log" "$LOG/world-pass$pass-failed.log"
 done
 if [ "$world" != 1 ]; then

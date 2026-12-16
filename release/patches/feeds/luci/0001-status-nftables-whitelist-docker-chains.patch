@@ -6,7 +6,7 @@ index 0013a3a..3546a3b 100644
  	},
  
  	checkLegacyRules: function(ipt4save, ipt6save) {
-+		/* Orangeyoo: docker (iptables-nft backend) keeps its DOCKER, DOCKER-USER
++		/* SBE1V1K-Lite: docker (iptables-nft backend) keeps its DOCKER, DOCKER-USER
 +		 * and DOCKER-ISOLATION chains, the bridge forwards and its MASQUERADE
 +		 * rules in iptables. Those are not user firewall rules, so they are
 +		 * left out of the legacy-rules detection. They are matched by their

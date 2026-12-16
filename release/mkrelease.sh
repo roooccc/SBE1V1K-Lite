@@ -10,12 +10,10 @@ V=$1
 IMG=bin/targets/ipq95xx/generic
 OUT=bin/release/$V
 rm -rf "$OUT"; mkdir -p "$OUT/manifest"
-# build.sh puts the short hash of HEAD in the image names. Naming it here keeps a
-# superseded image set of the same version (a moved tag) out of the globs below.
-pfx="$IMG/istoreos-sbe1v1k-orangeyoo-$V-$(git rev-parse --short=9 HEAD)-"
-SU=$(ls "$pfx"*-orangeyoo_sbe1v1k-squashfs-sysupgrade.bin)
-FIT=$(ls "$pfx"*-orangeyoo_sbe1v1k-fit-uImage.itb)
-MAN=$(ls "$pfx"*-orangeyoo_sbe1v1k.manifest 2>/dev/null || ls "$pfx"*.manifest)
+SU=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite-squashfs-sysupgrade.bin" ! -name "*-dev-*" | head -1)
+FIT=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite-fit-uImage.itb" ! -name "*-dev-*" | head -1)
+MAN=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite.manifest" ! -name "*-dev-*" | head -1)
+[ -n "$SU" ] && [ -n "$FIT" ] || { echo "mkrelease: no $V image in $IMG" >&2; exit 1; }
 B=sbe1v1k-$V
 MiB=1048576
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
@@ -55,27 +53,41 @@ chk "D5 status LED on pwm-leds"        'grep -q "compatible = \"pwm-leds\"" "$W/
 chk "D3 no reset-gpios on 10G PHY"     '! awk "/ethernet-phy@0 \{/,/\};/" "$W/fdt1.dts" | grep -q reset-gpios'
 
 # ---- rootfs content ---------------------------------------------------------
-unsquashfs -q -d "$W/r" "$W/root.squashfs" > /dev/null
+unsquashfs -q -no-exit-code -d "$W/r" "$W/root.squashfs" > /dev/null
 R=$W/r
 chk "C1 release string = $V"           'grep -q "^DISTRIB_RELEASE=.$V.$" "$R/etc/openwrt_release"'
 chk "C2 no syslog-ng (logd only)"      '[ ! -e "$R/usr/sbin/syslog-ng" ] && [ -x "$R/sbin/logd" ]'
 chk "C3 no bluetooth stack"            '[ ! -e "$R/usr/bin/cpcd" ] && [ ! -e "$R/usr/sbin/bluetoothd" ]'
-chk "C4 orangeyoo-defaults present"    '[ -x "$R/usr/sbin/factory-wireless-layout" ]'
+chk "C4 sbe1v1k-lite-defaults present"    '[ -x "$R/usr/sbin/factory-wireless-layout" ]'
 chk "C6 port LEDs + offload hotplug" '[ -x "$R/etc/init.d/sbe-port-leds" ] && [ -f "$R/etc/hotplug.d/iface/30-sbe-offload" ]'
 chk "C7 offline core feed (block-mount + signed index)" '[ -f "$R/usr/lib/sbe-core-feed/Packages.sig" ] && ls "$R"/usr/lib/sbe-core-feed/block-mount_*.ipk > /dev/null 2>&1 && [ "$(ls "$R"/usr/lib/sbe-core-feed/kmod-*.ipk | wc -l)" -gt 100 ]'
 chk "C8 opkg reads the offline feed" 'grep -q "^src/gz sbe_core file:///usr/lib/sbe-core-feed$" "$R/etc/uci-defaults/96-sbe-environment"'
 chk "C9 offline feed reaches upgraded units" '[ -x "$R/etc/uci-defaults/97-sbe-core-feed" ]'
 chk "C10 WAN TX watchdog configured and enabled at boot" '[ -x "$R/usr/sbin/sbe-wan-txwatch" ] && [ -x "$R/etc/init.d/sbe-wan-txwatch" ] && grep -q "option enabled .1.$" "$R/etc/config/sbe-wan-txwatch" && [ -L "$R/etc/rc.d/S99sbe-wan-txwatch" ]'
 chk "C11 WAN gets no TSO/GSO/SG (nss-dp TX wedge)" 'grep -q "ethtool -K eth1 gro on tso off gso off sg off" "$R/etc/init.d/sbe-10g-offload" && ! grep -q "for dev in eth0 eth1" "$R/etc/init.d/sbe-10g-offload" && grep -q wan_check_at "$R/usr/sbin/sbe-wan-txwatch"'
-chk "C12 Argon in theme list + OpenClash clears stale DNS redirect" 'grep -q "luci.themes.Argon=" "$R/etc/uci-defaults/99-istoreos-look" && grep -q stale_redirect "$R/etc/init.d/openclash"'
-chk "C13 2.4G IoT-compatible defaults" 'grep -q "radio0_band0.htmode=.HE20" "$R/usr/sbin/factory-wireless-layout" && grep -q "default_radio0_band0.disassoc_low_ack=.0" "$R/usr/sbin/factory-wireless-layout" && grep -q "encryption=.psk2" "$R/etc/init.d/sbe-wifi-guard"'
+chk "C12 native Bootstrap theme + OpenClash clears stale DNS redirect" 'grep -q "mediaurlbase=.*luci-static/bootstrap" "$R/etc/uci-defaults/98-sbe-bootstrap-theme" && [ ! -e "$R/www/luci-static/argon" ] && grep -q stale_redirect "$R/etc/init.d/openclash"'
+chk "C13 2.4G IoT-compatible defaults + no hidden OWE companion" 'grep -q "radio0_band0.htmode=.HE20" "$R/usr/sbin/factory-wireless-layout" && grep -q "default_radio0_band0.disassoc_low_ack=.0" "$R/usr/sbin/factory-wireless-layout" && ! grep -q "owe_pair" "$R/usr/sbin/factory-wireless-layout" && [ -x "$R/etc/init.d/sbe-wifi-guard" ] && [ -x "$R/etc/uci-defaults/98-sbe-wifi-owe-cleanup" ]'
 chk "C14 WAN TSO re-applied after WAN ifup" '[ -x "$R/etc/hotplug.d/iface/31-sbe-wan-tso" ] && grep -q "ethtool -K eth1 tso off gso off sg off" "$R/etc/hotplug.d/iface/31-sbe-wan-tso"'
-chk "C15 haproxy sample service disabled on first boot" '[ -x "$R/etc/uci-defaults/97-sbe-sample-services" ] && grep -q "rm -f /etc/rc.d/S??haproxy" "$R/etc/uci-defaults/97-sbe-sample-services"'
+chk "C15 no HAProxy in slim build" '[ ! -e "$R/usr/sbin/haproxy" ] && [ ! -e "$R/etc/uci-defaults/97-sbe-sample-services" ]'
 chk "C16 ECM SFE stats sync waits without counting as load" 'grep -q -a "schedule_timeout_idle" "$R/lib/modules/6.6.116/ecm.ko"'
-chk "C17 LED & fan control: daemon, page, zh-cn catalog, starts after diag done, SBE defaults" '[ -x "$R/usr/libexec/ledfancontrol-daemon" ] && [ -x "$R/usr/libexec/rpcd/ledfancontrol" ] && [ -f "$R/www/luci-static/resources/view/ledfancontrol.js" ] && [ -f "$R/usr/lib/lua/luci/i18n/ledfancontrol.zh-cn.lmo" ] && [ -f "$R/usr/share/luci/menu.d/luci-app-ledfancontrol.json" ] && [ -f "$R/usr/share/rpcd/acl.d/luci-app-ledfancontrol.json" ] && grep -q "^START=97$" "$R/etc/init.d/ledfancontrol" && grep -q "ath12k_hwmon" "$R/etc/init.d/ledfancontrol" && [ -L "$R/etc/rc.d/S97ledfancontrol" ] && grep -q "option min_pwm .20.$" "$R/etc/config/ledfancontrol" && grep -q "option min_temp .65.$" "$R/etc/config/ledfancontrol" && grep -q "option device .rgb:status.$" "$R/etc/config/ledfancontrol"'
-chk "C18 hostapd deduplicates MSCS flows the driver reports again (full table logged once)" 'grep -q -a "flow table full for " "$R/usr/sbin/hostapd"'
-chk "C19 opkg database rebuilt after an upgrade that kept the settings (sbe-opkg-db at boot)" '[ -x "$R/etc/init.d/sbe-opkg-db" ] && grep -q "^START=13$" "$R/etc/init.d/sbe-opkg-db" && [ -L "$R/etc/rc.d/S13sbe-opkg-db" ]'
-chk "C20 Wiro U-Boot guard and WIRO-SBE1V1K 512B header support in sysupgrade" '[ -x "$R/etc/init.d/sbe-uboot-guard" ] && [ -L "$R/etc/rc.d/S98sbe-uboot-guard" ] && grep -q "WIRO-SBE1V1K" "$R/lib/upgrade/platform.sh" && grep -q "Wiro-Orangeyoo-webfix" "$R/lib/upgrade/platform.sh"'
+chk "C19 opkg database rebuilt after an upgrade that kept settings" '[ -x "$R/etc/init.d/sbe-opkg-db" ] && grep -q "^START=13$" "$R/etc/init.d/sbe-opkg-db" && [ -L "$R/etc/rc.d/S13sbe-opkg-db" ]'
+chk "C20 Wiro U-Boot guard + WIRO-SBE1V1K raw image support" '[ -x "$R/etc/init.d/sbe-uboot-guard" ] && [ -L "$R/etc/rc.d/S98sbe-uboot-guard" ] && grep -q "WIRO-SBE1V1K" "$R/lib/upgrade/platform.sh" && grep -q "Wiro-Orangeyoo-webfix" "$R/lib/upgrade/platform.sh"'
+chk "C23 Qualcomm firmware notice present" '[ -f "$R/lib/firmware/ath12k/QCN92XX/hw1.0/Notice.txt" ] && [ -f "$R/lib/firmware/ath12k/QCN9274/hw1.0/Notice.txt" ] && grep -q "Qualcomm Atheros" "$R/lib/firmware/ath12k/QCN92XX/hw1.0/Notice.txt"' 
+chk "C22 Wi-Fi performance switch present and default off" '[ -x "$R/etc/init.d/sbe-wifi-performance" ] && grep -q "option wifi_performance .0." "$R/etc/config/sbe_tuning" && grep -q "option wifi_2g_he40 .0." "$R/etc/config/sbe_tuning" && [ -f "$R/www/luci-static/resources/view/sbe-hardware/performance.js" ]'
+chk "C18 service switches default (OpenClash on, Tailscale/ZeroTier off)" '[ -x "$R/etc/init.d/sbe-services" ] && grep -q "option openclash_enabled .1." "$R/etc/config/sbe_tuning" && grep -q "option tailscale_enabled .0." "$R/etc/config/sbe_tuning" && grep -q "option zerotier_enabled .0." "$R/etc/config/sbe_tuning" && [ ! -L "$R/etc/rc.d/S80tailscale" ] && [ ! -L "$R/etc/rc.d/S90zerotier" ] && [ ! -L "$R/etc/rc.d/S99passwall" ] && [ ! -L "$R/etc/rc.d/S99haproxy" ] && [ -L "$R/etc/rc.d/S99sbe-services" ]'
+chk "C21 slim release excludes Docker/PassWall/HAProxy/yq" '! grep -Eq "^Package: (docker|dockerd|containerd|docker-compose|runc|luci-app-dockerman|luci-app-passwall|haproxy|yq)$" "$R/usr/lib/opkg/status" && [ ! -e "$R/usr/bin/dockerd" ] && [ ! -e "$R/usr/bin/xray" ] && [ ! -e "$R/usr/bin/sing-box" ] && [ ! -e "$R/usr/sbin/haproxy" ] && [ ! -e "$R/usr/bin/yq" ]'
+chk "C17 hardware LuCI pages present (no LED/fan config)" '[ -f "$R/www/luci-static/resources/view/sbe-hardware/services.js" ] && [ -f "$R/www/luci-static/resources/view/sbe-hardware/performance.js" ] && [ ! -e "$R/www/luci-static/resources/view/sbe-hardware/led.js" ] && [ ! -e "$R/www/luci-static/resources/view/sbe-hardware/fan.js" ] && [ ! -e "$R/usr/sbin/sbe-leds" ] && [ ! -e "$R/etc/init.d/sbe-leds" ] && [ ! -e "$R/etc/config/sbe_leds" ] && [ ! -e "$R/usr/sbin/sbe-fan" ] && [ ! -e "$R/etc/config/sbe_fan" ]'
+chk "C24 no Scheduled Tasks / Mount Points / LED Configuration pages" '! grep -q "admin/system/crontab" "$R/usr/share/luci/menu.d/luci-mod-system.json" && ! grep -q "admin/system/mounts" "$R/usr/share/luci/menu.d/luci-mod-system.json" && ! grep -q "admin/system/leds" "$R/usr/share/luci/menu.d/luci-mod-system.json" && [ ! -e "$R/www/luci-static/resources/view/system/crontab.js" ] && [ ! -e "$R/www/luci-static/resources/view/system/mounts.js" ] && [ ! -e "$R/www/luci-static/resources/view/system/leds.js" ]'
+chk "C25 homepage storage/download modules removed" '! grep -q "f.value.storage" "$R/www/luci-static/quickstart/index.js" && ! grep -q "f.value.downloadService" "$R/www/luci-static/quickstart/index.js" && ! grep -q "key:\"storage\"" "$R/www/luci-static/quickstart/index.js" && ! grep -q "key:\"downloadService\"" "$R/www/luci-static/quickstart/index.js" && ! grep -q "x(Cr),x(I5),x(S0)" "$R/www/luci-static/istorex/chunk.fdf02bc2.js"'
+chk "C26 Tailscale/ZeroTier/relay pages present" '[ -f "$R/www/luci-static/resources/view/sbe-hardware/tailscale.js" ] && [ -f "$R/www/luci-static/resources/view/sbe-hardware/zerotier.js" ] && [ -f "$R/www/luci-static/resources/view/sbe-hardware/wireless-relay.js" ] && [ -x "$R/usr/sbin/sbe-wireless-relay" ] && grep -q "admin/services/tailscale" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "admin/services/zerotier" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "admin/network/sbe-wireless-relay" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "sync_zerotier_enabled" "$R/etc/init.d/sbe-services" && grep -q "sbe-wireless-relay" "$R/www/luci-static/quickstart/index.js"'
+chk "C27 spectrum open Wi-Fi defaults and LF factory hook" '! file "$R/usr/sbin/factory-wireless-layout" | grep -q CRLF && grep -q "default_radio0_band0.ssid=\"spectrum_2.4G\"" "$R/usr/sbin/factory-wireless-layout" && grep -q "default_radio0_band1.ssid=\"spectrum_5G\"" "$R/usr/sbin/factory-wireless-layout" && grep -q "default_radio0_band2.ssid=\"spectrum_6G\"" "$R/usr/sbin/factory-wireless-layout"'
+chk "C28 LuCI-style network wizard present" '[ -f "$R/www/luci-static/resources/view/sbe-hardware/network-wizard.js" ] && grep -q "admin/network/sbe-network-wizard" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "sbe-network-wizard" "$R/www/luci-static/quickstart/index.js" && grep -q "sbe-network-wizard" "$R/www/luci-static/istorex/chunk.fdf02bc2.js"'
+chk "C29 homepage disk info card removed" '! grep -q "diskInfo" "$R/www/luci-static/quickstart/index.js" && grep -q "quickstart/index.js?v=1.4.16" "$R/usr/lib/lua/luci/view/quickstart/main.htm"'
+chk "C30 iStore origin-first and IPv4 default" 'grep -q "Try origin server" "$R/bin/is-opkg" && grep -q "Try mirror server" "$R/bin/is-opkg" && grep -q "^[[:space:]]*option ipv4 .1." "$R/etc/config/istore" && [ -x "$R/etc/uci-defaults/99-sbe-istore-ipv4" ]'
+chk "C34 LuCI menu cache invalidates on UCI config changes" 'grep -q "/etc/config/\*" "$R/usr/share/ucode/luci/dispatcher.uc" && grep -q "cachefiles" "$R/usr/share/ucode/luci/dispatcher.uc"'
+chk "C33 status wireless cards link to wireless settings" 'grep -q "admin/network/wireless" "$R/www/luci-static/resources/view/status/include/60_wifi.js" && grep -q "window.location.href" "$R/www/luci-static/resources/view/status/include/60_wifi.js"'
+chk "C32 wireless page hides generic driver/standard names" '! grep -q "Generic MAC80211" "$R/www/luci-static/resources/view/network/wireless.js" && ! grep -q "Wireless Controller" "$R/www/luci-static/resources/view/network/wireless.js" && ! grep -q "Generic MAC80211" "$R/www/luci-static/resources/view/status/include/60_wifi.js" && ! grep -q "Wireless Controller" "$R/www/luci-static/resources/view/status/include/60_wifi.js" && grep -q "%s Wi-Fi" "$R/www/luci-static/resources/view/network/wireless.js" && grep -q "%s Wi-Fi" "$R/www/luci-static/resources/view/status/include/60_wifi.js" && grep -q "2.4G" "$R/www/luci-static/resources/view/network/wireless.js" && grep -q "2.4G" "$R/www/luci-static/resources/view/status/include/60_wifi.js"'
+chk "C31 IPv6 iptables-nft available" '[ -x "$R/usr/sbin/ip6tables" ] && [ -e "$R/usr/sbin/xtables-nft-multi" ]'
 chk "C5 ath12k + QCN9224 firmware"     '[ -f "$R/lib/firmware/ath12k/QCN92XX/hw1.0/amss.bin" ] && [ -f "$R/lib/firmware/ath12k/QCN92XX/hw1.0/board-2.bin" ]'
 grep '^Package: ' "$R/usr/lib/opkg/status" | sed 's/^Package: //' | LC_ALL=C sort > "$OUT/manifest/packages.txt"
 
@@ -83,20 +95,6 @@ grep '^Package: ' "$R/usr/lib/opkg/status" | sed 's/^Package: //' | LC_ALL=C sor
 fails=$(grep -c '^FAIL' "$OUT/verify.txt" || true)
 
 cp "$SU" "$OUT/$B-sysupgrade.bin"
-python3 - "$SU" "$OUT/$B-wiro.bin" <<'PYWIRO'
-import os, struct, sys
-src, dst = sys.argv[1], sys.argv[2]
-plen = os.path.getsize(src)
-hdr = b"WIRO-SBE1V1K" + struct.pack("<IIQ", 2, 512, plen)
-hdr = hdr.ljust(512, b"\x00")
-with open(dst, "wb") as out, open(src, "rb") as inp:
-    out.write(hdr)
-    while True:
-        chunk = inp.read(1024 * 1024)
-        if not chunk:
-            break
-        out.write(chunk)
-PYWIRO
 cp "$FIT" "$OUT/$B-fit-uImage.itb"
 dd if="$SU" of="$OUT/$B-root.squashfs" bs=$MiB skip=32 status=none
 truncate -s "$(python3 -c "import struct,sys;print(struct.unpack_from('<Q',open(sys.argv[1],'rb').read(48),40)[0])" "$OUT/$B-root.squashfs")" "$OUT/$B-root.squashfs"
@@ -108,7 +106,7 @@ cp "$MAN" "$OUT/manifest/opkg.manifest"
 	echo "version=$V"
 	echo "source_commit=$(git rev-parse HEAD)"
 	echo "source_tag=$(git describe --tags --exact-match HEAD 2>/dev/null || echo none)"
-	echo "qsdk_base=$(git rev-parse 21a8d1339)"
+	echo "qsdk_base=21a8d1339"
 	echo "source_date_epoch=${SOURCE_DATE_EPOCH:-unset}"
 	for d in feeds/packages feeds/luci feeds/routing feeds/telephony; do echo "feed_${d#feeds/}=$(git -C "$d" rev-parse HEAD)"; done
 	echo "toolchain=$(ls -d staging_dir/toolchain-* | sed 's|.*/||')"

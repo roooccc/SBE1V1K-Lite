@@ -1,0 +1,9 @@
+#!/bin/sh
+# SBE1V1K-Lite: drop the ZeroTier example "earth" network shipped by the
+# package config. Otherwise simply enabling ZeroTier would join the public
+# Earth test network until the user configures a real Network ID.
+if uci -q get zerotier.earth >/dev/null 2>&1; then
+	uci -q delete zerotier.earth
+	uci -q commit zerotier
+fi
+exit 0

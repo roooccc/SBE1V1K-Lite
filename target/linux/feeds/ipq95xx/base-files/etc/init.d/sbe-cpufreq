@@ -3,18 +3,60 @@
 # ipq9574_power_auto for ap-al* boards): ondemand, 1 s sampling, hold the
 # raised frequency for 10 samples, scale up above 50% load. The kernel
 # default governor stays performance so boot runs at full speed.
+#
+# Lite: the policy is tunable in /etc/config/sbe_tuning:
+#   cpufreq_governor        ondemand (default) or performance
+#   cpufreq_sampling_rate   ondemand sample interval in us (default 100000)
+#   cpufreq_up_threshold    ondemand scale-up load in % (default 30)
+# The defaults scale up faster than the OEM 1 s/50% policy, which is slow
+# for Wi-Fi IRQs, OpenClash and Tailscale bursts.
 START=98
 
+num() {
+	case "$1" in
+		''|*[!0-9]*) echo "$2" ;;
+		*) echo "$1" ;;
+	esac
+}
+
 start() {
-	local p g
+	local p g gov rate up cur
+	gov=$(uci -q get sbe_tuning.tuning.cpufreq_governor)
+	rate=$(num "$(uci -q get sbe_tuning.tuning.cpufreq_sampling_rate)" 100000)
+	up=$(num "$(uci -q get sbe_tuning.tuning.cpufreq_up_threshold)" 30)
+	case "$gov" in
+		ondemand|performance|conservative|powersave|userspace) ;;
+		*) gov=ondemand ;;
+	esac
 	for p in /sys/devices/system/cpu/cpufreq/policy*; do
-		[ -w "$p/scaling_governor" ] && echo ondemand > "$p/scaling_governor"
+		[ -w "$p/scaling_governor" ] || continue
+		case " $(cat "$p/scaling_available_governors" 2>/dev/null) " in
+			*" $gov "*) echo "$gov" > "$p/scaling_governor" ;;
+			*) echo ondemand > "$p/scaling_governor" ;;
+		esac
 	done
-	for g in /sys/devices/system/cpu/cpufreq/ondemand /sys/devices/system/cpu/cpufreq/policy*/ondemand; do
-		[ -d "$g" ] || continue
-		echo 1000000 > "$g/sampling_rate"
-		echo 10 > "$g/sampling_down_factor"
-		echo 50 > "$g/up_threshold"
+	# only tune ondemand if it is the governor that actually got applied
+	cur=$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null)
+	if [ "$cur" = ondemand ]; then
+		for g in /sys/devices/system/cpu/cpufreq/ondemand /sys/devices/system/cpu/cpufreq/policy*/ondemand; do
+			[ -d "$g" ] || continue
+			echo "$rate" > "$g/sampling_rate"
+			echo 10 > "$g/sampling_down_factor"
+			echo "$up" > "$g/up_threshold"
+		done
+	fi
+	# Wi-Fi IRQ affinity: qca-wifi-scripts installs a helper library and the
+	# QSDK init normally calls it; the ath12k path does not.
+	if [ -f /lib/update_smp_affinity.sh ] && grep -Eq 'reo2host|wbm2host' /proc/interrupts 2>/dev/null; then
+		. /lib/update_smp_affinity.sh
+		if type enable_smp_affinity_wifi >/dev/null 2>&1; then
+			enable_smp_affinity_wifi
+			logger -t sbe-cpufreq "Wi-Fi IRQ affinity applied"
+		fi
+	fi
+	# eMMC TRIM at boot, in the background.  fstrim comes from util-linux.
+	for t in /usr/sbin/fstrim /sbin/fstrim; do
+		[ -x "$t" ] && { "$t" /overlay >/dev/null 2>&1 & break; }
 	done
-	logger -t sbe-cpufreq "governor $(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null)"
+	logger -t sbe-cpufreq "governor $cur"
 }

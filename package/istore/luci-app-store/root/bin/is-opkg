@@ -96,16 +96,22 @@ simple_apk_opkg() {
 
 do_in_mirrors() {
     local server
-    if ! $DISABLE_MIRROR; then
-        local newpath="/usr/libexec/istore/mirror-bin:$PATH"
-        for server in $FEEDS_SERVER_MIRRORS ; do
-            echo "Try mirror server $server"
-            PATH="$newpath" IS_ORIG_SERVER=$FEEDS_SERVER IS_MIRROR_SERVER=$server "$@" && return 0
-        done
-        DISABLE_MIRROR=true
+    # SBE1V1K: the origin CDN (istore.istoreos.com) is much faster than the
+    # fallback mirror from mainland networks. Try origin first, then mirrors.
+    if $DISABLE_MIRROR; then
+        echo "Try origin server $FEEDS_SERVER"
+        "$@"
+        return $?
     fi
     echo "Try origin server $FEEDS_SERVER"
-    "$@"
+    "$@" && return 0
+    local newpath="/usr/libexec/istore/mirror-bin:$PATH"
+    for server in $FEEDS_SERVER_MIRRORS ; do
+        echo "Try mirror server $server"
+        PATH="$newpath" IS_ORIG_SERVER=$FEEDS_SERVER IS_MIRROR_SERVER=$server "$@" && return 0
+    done
+    DISABLE_MIRROR=true
+    return 1
 }
 
 apk_wrap_mirrors() {

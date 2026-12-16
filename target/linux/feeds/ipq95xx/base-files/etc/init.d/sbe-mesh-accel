@@ -10,13 +10,34 @@
 # The knob is a module variable: it is back at 1 whenever ecm is loaded
 # again. /etc/init.d/qca-nss-ecm therefore calls this script on every start
 # as well (a manual ecm restart used to stall the mesh until the next
-# reboot). The script is idempotent: nothing to do while the knob reads 0,
-# and one waiter at a time (boot: S26 through ecm, then S99 here).
+# reboot).
+#
+# Lite: fast_xmit only has to be off while an 802.11s mesh iface exists.
+# /etc/config/sbe_tuning option mesh_fast_xmit selects the policy:
+#   auto    - off only for an enabled mesh iface (default)
+#   off/0   - always off (pre-Lite behaviour)
+#   on/1    - never touch the knob
+# The script is idempotent and allows one waiter at a time (boot: S26
+# through ecm, then S99 here).
 START=99
 
+want_fast_xmit() {
+	local mode s
+	mode=$(uci -q get sbe_tuning.tuning.mesh_fast_xmit)
+	case "$mode" in
+		1|on|yes|true) echo 1; return ;;
+		0|off|no|false) echo 0; return ;;
+	esac
+	for s in $(uci -q show wireless 2>/dev/null | sed -n "s/^wireless\.\([^.=]*\)\.mode='mesh'$/\1/p"); do
+		[ "$(uci -q get "wireless.$s.disabled")" = 1 ] || { echo 0; return; }
+	done
+	echo 1
+}
+
 start() {
-	local lock=/var/run/sbe-mesh-accel.lock knob=/proc/sys/net/ecm/sfe_fast_xmit_enable
-	[ "$(cat "$knob" 2>/dev/null)" = 0 ] && return 0
+	local lock=/var/run/sbe-mesh-accel.lock knob=/proc/sys/net/ecm/sfe_fast_xmit_enable want
+	want=$(want_fast_xmit)
+	[ "$(cat "$knob" 2>/dev/null)" = "$want" ] && return 0
 	# a lock older than the wait window is what a killed waiter left behind
 	if [ -d "$lock" ]; then
 		[ $(( $(date +%s) - $(date -r "$lock" +%s 2>/dev/null || echo 0) )) -lt 130 ] && return 0
@@ -30,8 +51,10 @@ start() {
 		done
 		rmdir "$lock"
 		[ -w "$knob" ] || exit 0
-		[ "$(cat "$knob" 2>/dev/null)" = 0 ] && exit 0
-		echo 0 > "$knob"
-		logger -t sbe-mesh-accel "SFE fast_xmit off (802.11s mesh backhaul)"
+		# the policy may have changed while we waited for ecm to load
+		want=$(want_fast_xmit)
+		[ "$(cat "$knob" 2>/dev/null)" = "$want" ] && exit 0
+		echo "$want" > "$knob"
+		logger -t sbe-mesh-accel "SFE fast_xmit $want"
 	) &
 }

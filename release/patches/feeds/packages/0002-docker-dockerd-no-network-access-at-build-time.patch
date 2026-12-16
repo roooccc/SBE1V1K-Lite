@@ -1,4 +1,4 @@
-From: Orangeyoo <orangeyoo@wiro.local>
+From: SBE1V1K-Lite <sbe1v1k-lite@sbe1v1k-lite.local>
 Subject: [PATCH] docker, dockerd: no network access at build time
 
 Build/Prepare ran git-short-commit.sh, which fetches the release tag from

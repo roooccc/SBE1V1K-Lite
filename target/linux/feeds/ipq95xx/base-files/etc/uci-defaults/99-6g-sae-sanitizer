@@ -1,6 +1,6 @@
 #!/bin/sh
-# Wiro SBE1V1K: 6 GHz (band 6g) factory-default check, first-boot layer.
-# (Ported from Orangeyoo 1.0 99-6g-sae-sanitizer; adapted to the 2.0
+# SBE1V1K-Lite: 6 GHz (band 6g) factory-default check, first-boot layer.
+# (Ported from SBE1V1K-Lite 1.0 99-6g-sae-sanitizer; adapted to the 2.0
 # mac80211/ath12k stack.)
 #
 # Runs once, on the config /sbin/wifi config has just generated: on this

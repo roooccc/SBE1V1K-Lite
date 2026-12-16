@@ -1,0 +1,51 @@
+#!/bin/sh /etc/rc.common
+# SBE1V1K-Lite: raise nf_conntrack_max when the kernel default is lower.
+# nf_conntrack is a module: kmodloader loads it at S10 and firewall at S19,
+# so this S21 script normally sees the sysctl already. If it is still
+# missing, retry in the background instead of delaying boot.
+# The limit is a floor: a larger kernel/board default is never lowered.
+START=21
+
+tune_buckets() {
+	local want=32768 cur
+	cur=$(cat /proc/sys/net/netfilter/nf_conntrack_buckets 2>/dev/null)
+	case "$cur" in ''|*[!0-9]*) return 0 ;; esac
+	[ "$cur" -ge "$want" ] && return 0
+	echo "$want" > /proc/sys/net/netfilter/nf_conntrack_buckets 2>/dev/null && \
+		logger -t sbe-net-tune "nf_conntrack_buckets $cur -> $want"
+}
+
+
+start() {
+	local want cur n
+	want=$(uci -q get sbe_tuning.tuning.conntrack_max)
+	case "$want" in
+		''|*[!0-9]*) want=65536 ;;
+	esac
+	cur=$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)
+	case "$cur" in
+		''|*[!0-9]*) ;;
+		*)
+			[ "$cur" -ge "$want" ] && { tune_buckets; return 0; }
+			echo "$want" > /proc/sys/net/netfilter/nf_conntrack_max
+			tune_buckets
+			logger -t sbe-net-tune "nf_conntrack_max $cur -> $want"
+			return 0
+			;;
+	esac
+	(
+		n=0
+		while [ $n -lt 10 ]; do
+			sleep 1
+			cur=$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)
+			case "$cur" in
+				''|*[!0-9]*) n=$((n + 1)); continue ;;
+			esac
+			[ "$cur" -ge "$want" ] && { tune_buckets; exit 0; }
+			echo "$want" > /proc/sys/net/netfilter/nf_conntrack_max
+			tune_buckets
+			logger -t sbe-net-tune "nf_conntrack_max $cur -> $want"
+			exit 0
+		done
+	) &
+}

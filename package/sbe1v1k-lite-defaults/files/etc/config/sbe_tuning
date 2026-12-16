@@ -1,0 +1,38 @@
+config tuning 'tuning'
+	# auto = disable ECM fast_xmit only when an enabled 802.11s mesh iface
+	# exists; off/0 = always disable; on/1 = never touch it.
+	option mesh_fast_xmit 'auto'
+	# ondemand (default) or performance. The kernel has no schedutil.
+	option cpufreq_governor 'ondemand'
+	# ondemand: sample every 100 ms and scale up above 30% load.
+	option cpufreq_sampling_rate '100000'
+	option cpufreq_up_threshold '30'
+	# Floor for nf_conntrack_max; a larger kernel default is never lowered.
+	option conntrack_max '65536'
+
+	# Service switches (LuCI: System -> 服务开关).
+	# OpenClash is the default proxy. The mesh VPNs are off.
+	option openclash_enabled '1'
+	option tailscale_enabled '0'
+	option zerotier_enabled '0'
+
+	# Wi-Fi 7 performance mode (optional, default off). Adds a WPA3-SAE
+	# MLO SSID on 5G+6G; the existing open/OWE networks stay for old
+	# clients. 2.4G stays HE20 unless wifi_2g_he40 is enabled.
+	option wifi_performance '0'
+	option wifi_mlo_ssid 'SBE1V1K_MLO'
+	option wifi_mlo_key ''
+	option wifi_2g_he40 '0'
+	option wifi_2g_prev_htmode ''
+
+# Wireless relay (WISP/NAT extender). Disabled by default; configured from
+# LuCI Network -> 无线中继 or the QuickStart network wizard.
+config relay 'relay'
+	option enabled '0'
+	option upstream_select ''
+	option upstream_band '1'
+	option upstream_ssid ''
+	option upstream_encryption 'psk2'
+	option upstream_key ''
+	option ext_ssid ''
+	option ext_key ''

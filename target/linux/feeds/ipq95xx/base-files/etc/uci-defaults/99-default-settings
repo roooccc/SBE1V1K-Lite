@@ -1,5 +1,5 @@
 #!/bin/sh
-# Wiro SBE1V1K safe defaults (ported from Orangeyoo 1.0 99-default-settings,
+# SBE1V1K-Lite safe defaults (ported from SBE1V1K-Lite 1.0 99-default-settings,
 # adapted: no iStore channel argon theme on the 2.0 tree - bootstrap only).
 uci -q set system.@system[0].hostname='SBE1V1K'
 uci -q set system.ntp.enable_server='1'

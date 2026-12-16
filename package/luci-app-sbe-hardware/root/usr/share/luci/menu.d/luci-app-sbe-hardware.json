@@ -1,0 +1,79 @@
+{
+	"admin/system/sbe-services": {
+		"title": "服务开关",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/services"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
+	"admin/system/sbe-performance": {
+		"title": "性能选项",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/performance"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
+	"admin/services/tailscale": {
+		"title": "Tailscale",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/tailscale"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
+	"admin/services/zerotier": {
+		"title": "ZeroTier",
+		"order": 61,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/zerotier"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
+	"admin/network/sbe-wireless-relay": {
+		"title": "无线中继",
+		"order": 95,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/wireless-relay"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
+	"admin/network/sbe-network-wizard": {
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/network-wizard"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	}
+}

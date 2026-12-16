@@ -1,6 +1,6 @@
 #!/bin/sh /etc/rc.common
-# Wiro SBE1V1K: endpoint offload feature defaults (ported verbatim from
-# Orangeyoo 1.0 /etc/init.d/sbe-10g-offload).
+# SBE1V1K-Lite: endpoint offload feature defaults (ported verbatim from
+# SBE1V1K-Lite 1.0 /etc/init.d/sbe-10g-offload).
 # Only enable features explicitly supported by the running driver.
 # All four ports: the 1.0 original listed eth0/eth3 only, so the 2.5G WAN
 # (eth1) and the second 1G port (eth2) ran without GSO.
@@ -23,11 +23,11 @@ apply() {
     [ -e /sys/class/net/eth1 ] && ethtool -K eth1 gro on tso off gso off sg off 2>/dev/null || true
 }
 
-# LAN GSO may need a late re-check. Run it as a one-shot procd instance.
+# LAN GSO may need a late re-check. Two rechecks at +30/+90 s from a one-shot procd instance.
 # The WAN is never touched here (see apply).
 recheck() {
     local delay dev
-    for delay in 60 60 60 120; do
+    for delay in 30 60; do
         sleep $delay
         for dev in eth0 eth2 eth3; do
             [ -e "/sys/class/net/$dev" ] || continue

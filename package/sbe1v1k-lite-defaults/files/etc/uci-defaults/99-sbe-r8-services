@@ -1,0 +1,15 @@
+#!/bin/sh
+# SBE1V1K-Lite P2 (R8): stop boot services that have no working role.
+#
+# zram-swap cannot work: the kernel is built with CONFIG_KERNEL_SWAP=n, so
+# its swapon always fails; the package would only add a failed boot step.
+# sysstat is diagnostic only (sar sampling via cron) and writes to the
+# overlay; no product feature uses it. The RF/test agents are removed from
+# new images (R1); disabling them here also covers units upgraded over an
+# older overlay that still carries them.
+for svc in zram-swap sysstat cnssdiag diag ftm sigma-dut; do
+	[ -x /etc/init.d/$svc ] || continue
+	/etc/init.d/$svc disable 2>/dev/null || true
+done
+rm -f /etc/cron.d/sysstat
+exit 0

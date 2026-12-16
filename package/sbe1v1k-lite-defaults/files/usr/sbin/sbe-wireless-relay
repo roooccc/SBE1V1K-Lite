@@ -1,0 +1,256 @@
+#!/bin/sh
+# SBE1V1K-Lite wireless relay (WISP/NAT extender) helper.
+# Connects one radio band as STA to an upstream Wi-Fi and uses the remaining
+# bands as APs for the extended network. NAT/forwarding reuses the wan zone.
+
+log() { logger -t sbe-wireless-relay "$*"; }
+die() { echo "$*" >&2; exit 1; }
+
+find_wan_zone() {
+	for sec in $(uci -q show firewall 2>/dev/null | sed -n "s/^firewall\.\([^.]*\)\.name='wan'$/\1/p"); do
+		echo "$sec"
+		return 0
+	done
+}
+
+add_wan_zone() {
+	sec="$1"
+	case " $(uci -q get "firewall.$sec.network" 2>/dev/null) " in
+		*" wwan "*) ;;
+		*) uci -q add_list "firewall.$sec.network=wwan" && uci -q commit firewall ;;
+	esac
+}
+
+del_wan_zone() {
+	sec="$1"
+	case " $(uci -q get "firewall.$sec.network" 2>/dev/null) " in
+		*" wwan "*) uci -q del_list "firewall.$sec.network=wwan" && uci -q commit firewall ;;
+	esac
+}
+
+reload_all() {
+	/etc/init.d/network reload >/dev/null 2>&1 || true
+	/sbin/wifi reload >/dev/null 2>&1 || true
+	/etc/init.d/firewall reload >/dev/null 2>&1 || true
+	/etc/init.d/dnsmasq reload >/dev/null 2>&1 || true
+}
+
+apply() {
+	sel=$(uci -q get sbe_tuning.relay.upstream_select)
+	if [ -n "$sel" ] && [ "${sel#*|}" != "$sel" ]; then
+		band=${sel%%|*}
+		rest=${sel#*|}
+		enc=${rest%%|*}
+		ssid=${rest#*|}
+	else
+		band=$(uci -q get sbe_tuning.relay.upstream_band)
+		[ -n "$band" ] || band=1
+		ssid=$(uci -q get sbe_tuning.relay.upstream_ssid)
+		enc=$(uci -q get sbe_tuning.relay.upstream_encryption)
+	fi
+	case "$band" in
+		0|1) ;;
+		*) die "上游频段只支持 2.4G 或 5G" ;;
+	esac
+	uci -q get "wireless.radio0_band$band" >/dev/null || die "未找到无线设备 radio0_band$band"
+
+	[ -n "$ssid" ] || die "请选择一个上游 Wi-Fi"
+
+	[ -n "$enc" ] || enc=psk2
+	case "$enc" in
+		psk2|sae|sae-mixed|none) ;;
+		*) die "上游加密方式无效" ;;
+	esac
+
+	key=$(uci -q get sbe_tuning.relay.upstream_key)
+	if [ "$enc" != none ] && [ -z "$key" ]; then
+		die "加密方式不是开放时必须填写上游 Wi-Fi 密码"
+	fi
+
+	ext_ssid=$(uci -q get sbe_tuning.relay.ext_ssid)
+	[ -n "$ext_ssid" ] || ext_ssid="$ssid"
+	ext_key=$(uci -q get sbe_tuning.relay.ext_key)
+	[ -n "$ext_key" ] || ext_key="$key"
+	[ ${#ext_key} -ge 8 ] || die "扩展 Wi-Fi 密码至少需要 8 位"
+
+	# Keep the pre-relay wireless config so "disable" can restore router mode.
+	[ -f /etc/sbe-wireless-relay.bak ] || cp /etc/config/wireless /etc/sbe-wireless-relay.bak
+
+	# MLO performance mode conflicts with STA+AP relay; disable it.
+	uci -q set sbe_tuning.tuning.wifi_performance='0'
+	uci -q delete wireless.mld0
+	uci -q delete wireless.mlo_radio0_band1
+	uci -q delete wireless.mlo_radio0_band2
+
+	for b in 0 1 2; do
+		uci -q get "wireless.radio0_band$b" >/dev/null || continue
+		if [ "$b" = "$band" ]; then
+			uci -q get "wireless.default_radio0_band$b" >/dev/null && {
+				uci -q set "wireless.default_radio0_band$b.disabled=1"
+				uci -q delete "wireless.default_radio0_band$b.owe_transition_ifname"
+			}
+			uci -q delete "wireless.owe_radio0_band$b"
+			uci -q set "wireless.radio0_band$b.disabled=0"
+			uci -q set "wireless.radio0_band$b.channel=auto"
+			uci -q set "wireless.radio0_band$b.noscan=0"
+
+			uci -q delete wireless.relay_sta
+			uci -q set wireless.relay_sta=wifi-iface
+			uci -q set "wireless.relay_sta.device=radio0_band$b"
+			uci -q set wireless.relay_sta.network=wwan
+			uci -q set wireless.relay_sta.mode=sta
+			uci -q set "wireless.relay_sta.ssid=$ssid"
+			uci -q set "wireless.relay_sta.encryption=$enc"
+			if [ "$enc" != none ]; then
+				uci -q set "wireless.relay_sta.key=$key"
+			fi
+			case "$enc" in
+				sae|sae-mixed) uci -q set wireless.relay_sta.ieee80211w=2 ;;
+				*) uci -q set wireless.relay_sta.ieee80211w=0 ;;
+			esac
+			uci -q set wireless.relay_sta.disabled=0
+		else
+			uci -q set "wireless.radio0_band$b.disabled=0"
+			if ! uci -q get "wireless.default_radio0_band$b" >/dev/null; then
+				uci -q set "wireless.default_radio0_band$b=wifi-iface"
+				uci -q set "wireless.default_radio0_band$b.device=radio0_band$b"
+				uci -q set "wireless.default_radio0_band$b.network=lan"
+				uci -q set "wireless.default_radio0_band$b.mode=ap"
+			fi
+			uci -q set "wireless.default_radio0_band$b.disabled=0"
+			uci -q set "wireless.default_radio0_band$b.ssid=$ext_ssid"
+			if [ "$b" = 2 ]; then
+				uci -q set "wireless.default_radio0_band$b.encryption=sae"
+				uci -q set "wireless.default_radio0_band$b.ieee80211w=2"
+			else
+				uci -q set "wireless.default_radio0_band$b.encryption=psk2"
+				uci -q set "wireless.default_radio0_band$b.ieee80211w=0"
+			fi
+			uci -q set "wireless.default_radio0_band$b.key=$ext_key"
+			uci -q delete "wireless.default_radio0_band$b.owe_transition_ifname"
+			uci -q delete "wireless.owe_radio0_band$b"
+		fi
+	done
+
+	uci -q set sbe_tuning.relay.enabled=1
+	uci -q set sbe_tuning.relay.upstream_band="$band"
+	uci -q set sbe_tuning.relay.upstream_ssid="$ssid"
+	uci -q set sbe_tuning.relay.upstream_encryption="$enc"
+	uci -q commit wireless || die "保存 wireless 配置失败"
+	uci -q commit sbe_tuning || die "保存 sbe_tuning 配置失败"
+
+	uci -q set network.wwan=interface
+	uci -q set network.wwan.proto=dhcp
+	uci -q commit network || die "保存 network 配置失败"
+
+	if ! uci -q get dhcp.wwan >/dev/null; then
+		uci -q set dhcp.wwan=dhcp
+		uci -q set dhcp.wwan.interface=wwan
+		uci -q set dhcp.wwan.ignore=1
+		uci -q commit dhcp
+	fi
+
+	z=$(find_wan_zone)
+	[ -n "$z" ] && add_wan_zone "$z"
+
+	log "wireless relay enabled: band=$band upstream=$ssid ext=$ext_ssid"
+	reload_all
+	return 0
+}
+
+disable() {
+	if [ -f /etc/sbe-wireless-relay.bak ]; then
+		cp /etc/sbe-wireless-relay.bak /etc/config/wireless
+		rm -f /etc/sbe-wireless-relay.bak
+	else
+		uci -q delete wireless.relay_sta
+		uci -q delete wireless.mld0
+		uci -q delete wireless.mlo_radio0_band1
+		uci -q delete wireless.mlo_radio0_band2
+		for b in 0 1 2; do
+			uci -q get "wireless.default_radio0_band$b" >/dev/null && \
+				uci -q set "wireless.default_radio0_band$b.disabled=0"
+		done
+		uci -q commit wireless
+	fi
+
+	uci -q set sbe_tuning.relay.enabled=0
+	uci -q commit sbe_tuning
+
+	uci -q delete network.wwan
+	uci -q commit network
+	uci -q delete dhcp.wwan
+	uci -q commit dhcp
+
+	z=$(find_wan_zone)
+	[ -n "$z" ] && del_wan_zone "$z"
+
+	log "wireless relay disabled; restored router mode"
+	reload_all
+	return 0
+}
+
+scan() {
+	tmpbase="/tmp/sbe-relay-scan.$$"
+	/usr/sbin/iw dev 2>/dev/null | awk '
+		/^[[:space:]]*Interface / { print $2 }
+	' | sort -u > "$tmpbase.ifaces"
+
+	i=0
+	while read -r ifname; do
+		[ -n "$ifname" ] || continue
+		i=$((i + 1))
+		/usr/bin/iwinfo "$ifname" scan 2>/dev/null > "$tmpbase.out.$i" &
+	done < "$tmpbase.ifaces"
+	wait
+
+	# Band is derived from each BSS Frequency field (not the scanning iface):
+	# 2.4G = 2400-2500 MHz, 5G = 4900-5925 MHz; 6G and unknown results are
+	# intentionally omitted (mainland China Wi-Fi scan list only 2.4G/5G).
+	for f in "$tmpbase".out.*; do
+		[ -f "$f" ] || continue
+		awk '
+			function flush() {
+				if (ssid != "" && freq > 0 && enc !~ /802\.1X|EAP/) {
+					b = -1
+					if (freq >= 2400 && freq < 2500) b = 0
+					else if (freq >= 4900 && freq < 5925) b = 1
+					if (b >= 0) print b "\t" ssid "\t" enc "\t" sig
+				}
+				ssid = ""; enc = ""; sig = ""; freq = 0
+			}
+			/^Cell / { flush(); next }
+			/ESSID:/ {
+				line=$0
+				sub(/^.*ESSID:[[:space:]]*/, "", line)
+				if (line ~ /^".*"$/) {
+					sub(/^"/, "", line)
+					sub(/"$/, "", line)
+					ssid=line
+				} else {
+					# Hidden / unknown ESSID (unquoted \"unknown\") cannot be joined by name.
+					ssid=""
+				}
+				next
+			}
+			/Encryption:/ { enc=$0; sub(/^.*Encryption: /, "", enc); next }
+			/Signal:/ { sig=$0; sub(/^.*Signal: /, "", sig); sub(/ dBm.*/, "", sig); next }
+			/Frequency:/ {
+				freq=$0
+				sub(/^.*Frequency: /, "", freq)
+				sub(/ GHz.*/, "", freq)
+				freq = int(freq * 1000 + 0.5)
+				next
+			}
+			END { flush() }
+		' "$f"
+	done
+	rm -f "$tmpbase".*
+}
+
+case "${1:-}" in
+	apply) apply ;;
+	disable) disable ;;
+	scan) scan ;;
+	*) echo "usage: $0 apply|disable|scan" >&2; exit 2 ;;
+esac
