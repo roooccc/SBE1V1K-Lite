@@ -16,9 +16,12 @@ fi
 IMG=bin/targets/ipq95xx/generic
 OUT=bin/release/$V
 rm -rf "$OUT"; mkdir -p "$OUT/manifest"
-SU=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite-squashfs-sysupgrade.bin" ! -name "*-dev-*" | head -1)
-FIT=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite-fit-uImage.itb" ! -name "*-dev-*" | head -1)
-MAN=$(find "$IMG" -maxdepth 1 -name "*-$V-*-sbe1v1k_lite.manifest" ! -name "*-dev-*" | head -1)
+CODE=$(sed -n 's/^CONFIG_VERSION_CODE="\([^"]*\)"$/\1/p' .config | head -n1)
+[ -n "$CODE" ] || CODE=$(git rev-parse --short=9 HEAD)
+PAT="*-$V-$CODE-*-sbe1v1k_lite"
+SU=$(find "$IMG" -maxdepth 1 -name "$PAT-squashfs-sysupgrade.bin" ! -name "*-dev-*" | head -1)
+FIT=$(find "$IMG" -maxdepth 1 -name "$PAT-fit-uImage.itb" ! -name "*-dev-*" | head -1)
+MAN=$(find "$IMG" -maxdepth 1 -name "$PAT.manifest" ! -name "*-dev-*" | head -1)
 [ -n "$SU" ] && [ -n "$FIT" ] || { echo "mkrelease: no $V image in $IMG" >&2; exit 1; }
 B=sbe1v1k-$V
 MiB=1048576
