@@ -11,6 +11,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **加速**：NSS ECM/PPE 硬件转发；默认关闭 nft flowtable 与 TurboACC offload，避免和 ECM/PPE 抢加速
 - **界面**：iStoreOS 基座、OpenWrt 原生 Bootstrap 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
+- **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 漫游
 - **代理/分流**：PassWall、OpenClash 软件包、v2ray geoip/geosite、transparent proxy
 - **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
 - **容器**：Docker 管理界面、LXC 组件（按离线源安装）

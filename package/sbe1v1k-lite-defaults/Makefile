@@ -22,13 +22,10 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_BIN) ./files/www/cgi-bin/wiro-mesh-sync $(1)/www/cgi-bin/
 	$(INSTALL_DIR) $(1)/usr/libexec/rpcd
 	$(INSTALL_BIN) ./files/usr/libexec/rpcd/sbe-toolbox $(1)/usr/libexec/rpcd/
-	$(INSTALL_BIN) ./files/usr/libexec/rpcd/luci.clientmanager $(1)/usr/libexec/rpcd/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
 	$(INSTALL_DATA) ./files/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json $(1)/usr/share/rpcd/acl.d/
-	$(INSTALL_DATA) ./files/usr/share/rpcd/acl.d/luci-app-client-manager.json $(1)/usr/share/rpcd/acl.d/
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(INSTALL_DATA) ./files/usr/share/luci/menu.d/luci-app-sbe-toolbox.json $(1)/usr/share/luci/menu.d/
-	$(INSTALL_DATA) ./files/usr/share/luci/menu.d/luci-app-client-manager.json $(1)/usr/share/luci/menu.d/
 	$(INSTALL_DIR) $(1)/usr/share/wiro
 	$(INSTALL_DATA) ./files/usr/share/wiro/oui.txt $(1)/usr/share/wiro/
 	$(INSTALL_BIN) ./files/usr/share/wiro/enrich_clients.uc $(1)/usr/share/wiro/

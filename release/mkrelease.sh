@@ -7,6 +7,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 V=$1
+# Locate host dumpimage built under build_dir for FIT verification
+UBOOT_TOOLS=$(ls -d build_dir/host/u-boot-*/tools 2>/dev/null | head -n 1 || true)
+if [ -n "$UBOOT_TOOLS" ] && [ -x "$UBOOT_TOOLS/dumpimage" ]; then
+	PATH="$PWD/$UBOOT_TOOLS:$PATH"
+	export PATH
+fi
 IMG=bin/targets/ipq95xx/generic
 OUT=bin/release/$V
 rm -rf "$OUT"; mkdir -p "$OUT/manifest"
@@ -82,7 +88,11 @@ chk "C25 homepage storage/download modules removed" '! grep -q "f.value.storage"
 chk "C26 Tailscale/ZeroTier/relay pages present" '[ -f "$R/www/luci-static/resources/view/sbe-hardware/tailscale.js" ] && [ -f "$R/www/luci-static/resources/view/sbe-hardware/zerotier.js" ] && [ -f "$R/www/luci-static/resources/view/sbe-hardware/wireless-relay.js" ] && [ -x "$R/usr/sbin/sbe-wireless-relay" ] && grep -q "admin/services/tailscale" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "admin/services/zerotier" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "admin/network/sbe-wireless-relay" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "sync_zerotier_enabled" "$R/etc/init.d/sbe-services" && grep -q "sbe-wireless-relay" "$R/www/luci-static/quickstart/index.js"'
 chk "C27 spectrum open Wi-Fi defaults and LF factory hook" '! file "$R/usr/sbin/factory-wireless-layout" | grep -q CRLF && grep -q "default_radio0_band0.ssid=\"spectrum_2.4G\"" "$R/usr/sbin/factory-wireless-layout" && grep -q "default_radio0_band1.ssid=\"spectrum_5G\"" "$R/usr/sbin/factory-wireless-layout" && grep -q "default_radio0_band2.ssid=\"spectrum_6G\"" "$R/usr/sbin/factory-wireless-layout"'
 chk "C28 LuCI-style network wizard present" '[ -f "$R/www/luci-static/resources/view/sbe-hardware/network-wizard.js" ] && grep -q "admin/network/sbe-network-wizard" "$R/usr/share/luci/menu.d/luci-app-sbe-hardware.json" && grep -q "sbe-network-wizard" "$R/www/luci-static/quickstart/index.js" && grep -q "sbe-network-wizard" "$R/www/luci-static/istorex/chunk.fdf02bc2.js"'
-chk "C29 homepage disk info card removed" '! grep -q "diskInfo" "$R/www/luci-static/quickstart/index.js" && grep -q "quickstart/index.js?v=1.4.16" "$R/usr/lib/lua/luci/view/quickstart/main.htm"'
+chk "C29 homepage disk info card removed" '! grep -q "diskInfo" "$R/www/luci-static/quickstart/index.js" && grep -q "quickstart/index.js?v=1.5.0" "$R/usr/lib/lua/luci/view/quickstart/main.htm"'
+chk "C35 Wiro client manager intentionally removed (Lite slim)" '[ ! -e "$R/usr/libexec/rpcd/luci.clientmanager" ] && [ ! -e "$R/usr/share/luci/menu.d/luci-app-client-manager.json" ] && [ ! -e "$R/usr/share/rpcd/acl.d/luci-app-client-manager.json" ] && [ ! -e "$R/www/luci-static/resources/view/clientmanager/dashboard.js" ]'
+chk "C36 Wiro toolbox + eMMC/Mesh/roaming pages present" '[ -x "$R/usr/libexec/rpcd/sbe-toolbox" ] && [ -f "$R/usr/share/luci/menu.d/luci-app-sbe-toolbox.json" ] && [ -f "$R/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" ] && [ -f "$R/www/luci-static/resources/view/wiro/emmc.js" ] && [ -f "$R/www/luci-static/resources/view/wiro/mesh.js" ] && [ -f "$R/www/luci-static/resources/view/wiro/roaming.js" ] && [ -f "$R/www/luci-static/resources/wiro/ui.js" ]'
+chk "C37 Wiro mesh sync helpers + OUI DB + cron present" '[ -x "$R/www/cgi-bin/wiro-mesh-sync" ] && [ -x "$R/usr/share/wiro/enrich_clients.uc" ] && [ -x "$R/usr/share/wiro/sync_leases.uc" ] && [ -s "$R/usr/share/wiro/oui.txt" ] && [ -x "$R/etc/uci-defaults/99-wiro-mesh-sync-cron" ] && grep -q "/etc/config/wiro_devices" "$R/lib/upgrade/keep.d/sbe1v1k-lite-defaults"'
+chk "C38 quickstart Wiro client enrichment present" 'grep -q "enrich_clients.uc" "$R/usr/lib/lua/luci/controller/istore_backend.lua"'
 chk "C30 iStore origin-first and IPv4 default" 'grep -q "Try origin server" "$R/bin/is-opkg" && grep -q "Try mirror server" "$R/bin/is-opkg" && grep -q "^[[:space:]]*option ipv4 .1." "$R/etc/config/istore" && [ -x "$R/etc/uci-defaults/99-sbe-istore-ipv4" ]'
 chk "C34 LuCI menu cache invalidates on UCI config changes" 'grep -q "/etc/config/\*" "$R/usr/share/ucode/luci/dispatcher.uc" && grep -q "cachefiles" "$R/usr/share/ucode/luci/dispatcher.uc"'
 chk "C33 status wireless cards link to wireless settings" 'grep -q "admin/network/wireless" "$R/www/luci-static/resources/view/status/include/60_wifi.js" && grep -q "window.location.href" "$R/www/luci-static/resources/view/status/include/60_wifi.js"'

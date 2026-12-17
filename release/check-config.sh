@@ -12,7 +12,7 @@ need 'CONFIG_TARGET_ipq95xx_generic_SBE1V1K_Lite=y'
 need '# CONFIG_DEBUG is not set'
 need '# CONFIG_DEVEL is not set'
 need '# CONFIG_PACKAGE_syslog-ng is not set'
-need '# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs is not set'
+# luci-app-passwall is intentionally disabled; defconfig does not emit its sub-menu options.
 need '# CONFIG_PACKAGE_kmod-qca-nss-eip is not set'
 need 'CONFIG_PACKAGE_logd=y'
 need 'CONFIG_PACKAGE_sbe1v1k-lite-defaults=y'
