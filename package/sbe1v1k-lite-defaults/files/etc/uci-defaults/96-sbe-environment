@@ -31,10 +31,9 @@ src/gz openwrt_routing $OWRT/routing
 src/gz openwrt_telephony $OWRT/telephony
 EOF
 
-# No "planb" fallback interface: quickstart's DHNS took a DHCP lease from an
-# upstream network plugged into a LAN port and joined the two networks
-# (planb + dheth0 in br-lan). It confused users and leaked DHCP/RA.
-uci -q set quickstart.main.disable_dhns='1' && uci -q commit quickstart
+# Clean up the legacy "planb" fallback interface and dheth0 bridge port that
+# older QuickStart-based images could leave behind (it joined an upstream LAN
+# to br-lan and leaked DHCP/RA).
 uci -q delete network.planb
 for d in $(uci -q show network | sed -n "s/^\(network\.@device\[[0-9]*\]\)\.name='br-lan'$/\1/p"); do
 	uci -q del_list "$d.ports=dheth0"

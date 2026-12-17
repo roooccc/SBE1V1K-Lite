@@ -1,0 +1,251 @@
+#!/bin/sh
+# SBE1V1K-Lite per-device internet time limit and speed limit enforcement.
+# Called after lanctrl config changes and once per minute via cron
+# (to apply time schedules). Idempotent: only rewrites nftables/tc when the
+# effective state changed or the kernel rules disappeared.
+
+CONF=sbe_lanctrl
+STATE_BLOCK=/tmp/sbe_lanctrl_blocked
+STATE_TC_HASH=/tmp/sbe_lanctrl_tc_hash
+STATE_TC_LAN=/tmp/sbe_lanctrl_tc_lan
+STATE_TC_WAN=/tmp/sbe_lanctrl_tc_wan
+TC_ENTRIES=/tmp/sbe_lanctrl_tc_entries
+NFT_INIT=/tmp/sbe_lanctrl_init.nft
+NFT_SET=/tmp/sbe_lanctrl_set.nft
+
+TC=/sbin/tc
+[ -x "$TC" ] || TC=$(command -v tc 2>/dev/null)
+IP=/sbin/ip
+[ -x "$IP" ] || IP=$(command -v ip 2>/dev/null)
+NFT=/usr/sbin/nft
+[ -x "$NFT" ] || NFT=$(command -v nft 2>/dev/null)
+CONNTRACK=/usr/sbin/conntrack
+[ -x "$CONNTRACK" ] || CONNTRACK=$(command -v conntrack 2>/dev/null)
+
+to_min() {
+	hm=$1
+	h=${hm%%:*}
+	m=${hm#*:}
+	case "$h" in ''|*[!0-9]*) return 1;; esac
+	case "$m" in ''|*[!0-9]*) return 1;; esac
+	h=${h#0}
+	[ -n "$h" ] || h=0
+	m=${m#0}
+	[ -n "$m" ] || m=0
+	echo $((h * 60 + m))
+}
+
+slot_hit() {
+	now=$1
+	slot=$2
+	st=${slot%%-*}
+	en=${slot#*-}
+	s=$(to_min "$st") || return 1
+	e=$(to_min "$en") || return 1
+	if [ "$s" -eq "$e" ]; then
+		return 1
+	fi
+	if [ "$s" -lt "$e" ]; then
+		if [ "$now" -ge "$s" ] && [ "$now" -lt "$e" ]; then
+			return 0
+		fi
+	else
+		if [ "$now" -ge "$s" ] || [ "$now" -lt "$e" ]; then
+			return 0
+		fi
+	fi
+	return 1
+}
+
+resolve_ip() {
+	rmac=$1
+	rip=$2
+	case "$rip" in
+		*[!0-9.]*|'') rip='';;
+	esac
+	if [ -z "$rip" ] && [ -r /tmp/dhcp.leases ]; then
+		lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
+		rip=$(awk -v m="$lm" '{ if (tolower($2)==m && $3 != "") { print $3; exit } }' /tmp/dhcp.leases 2>/dev/null)
+	fi
+	if [ -z "$rip" ] && [ -r /proc/net/arp ]; then
+		lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
+		rip=$(awk -v m="$lm" 'tolower($4)==m { print $1; exit }' /proc/net/arp 2>/dev/null)
+	fi
+	echo "$rip"
+}
+
+process_speed() {
+	local sec="$1"
+	local mac enabled download upload ip blocked time_enabled days slots slot rip
+	config_get mac "$sec" mac
+	[ -n "$mac" ] || return 0
+	mac=$(echo "$mac" | tr 'a-z' 'A-Z')
+	config_get enabled "$sec" enabled
+	config_get download "$sec" download
+	config_get upload "$sec" upload
+	config_get ip "$sec" ip
+	config_get blocked "$sec" blocked
+	config_get time_enabled "$sec" time_enabled
+
+	local should_block=0
+	[ "$blocked" = "1" ] && should_block=1
+	if [ "$time_enabled" = "1" ]; then
+		config_get days "$sec" days
+		case ",$days," in
+			*",$now_dow,"*)
+				config_get slots "$sec" slot
+				for slot in $slots; do
+					if slot_hit "$now_min" "$slot"; then
+						should_block=1
+						break
+					fi
+				done
+				;;
+		esac
+	fi
+	if [ "$should_block" = "1" ]; then
+		blocked_list="$blocked_list $mac"
+	fi
+
+	if [ "$enabled" = "1" ]; then
+		case "$download" in ''|*[!0-9]*) download=0;; esac
+		case "$upload" in ''|*[!0-9]*) upload=0;; esac
+		rip=$(resolve_ip "$mac" "$ip")
+		if [ -n "$rip" ] && { [ "$download" -gt 0 ] || [ "$upload" -gt 0 ]; }; then
+			echo "$rip $download $upload" >> "$TC_ENTRIES"
+		fi
+	fi
+}
+
+now_dow=$(date +%u 2>/dev/null | tr -d ' ')
+now_hm=$(date +%H:%M 2>/dev/null)
+now_min=$(to_min "$now_hm") || now_min=0
+
+: > "$TC_ENTRIES"
+blocked_list=""
+
+if [ -f "/etc/config/$CONF" ] && [ -f /lib/functions.sh ]; then
+	. /lib/functions.sh
+	config_load "$CONF"
+	config_foreach process_speed speed
+fi
+
+# ---- nftables: block internet access (always-blocked or active time slot) ----
+new_blocked=$(for m in $blocked_list; do echo "$m"; done | sort)
+old_blocked=$(cat "$STATE_BLOCK" 2>/dev/null || true)
+
+if [ -n "$NFT" ]; then
+	if ! $NFT list table inet sbe_lanctrl >/dev/null 2>&1; then
+		cat > "$NFT_INIT" <<'EOF'
+table inet sbe_lanctrl {
+	set blocked_macs {
+		type ether_addr
+	}
+	chain forward {
+		type filter hook forward priority -150; policy accept;
+		ether saddr @blocked_macs drop
+	}
+}
+EOF
+		$NFT -f "$NFT_INIT" >/dev/null 2>&1 || true
+	fi
+	if [ "$new_blocked" != "$old_blocked" ]; then
+		{
+			echo "flush set inet sbe_lanctrl blocked_macs"
+			for m in $blocked_list; do
+				echo "add element inet sbe_lanctrl blocked_macs { $m }"
+			done
+		} > "$NFT_SET"
+		if $NFT -f "$NFT_SET" >/dev/null 2>&1; then
+			old_flat=" $(echo "$old_blocked" | tr '\n' ' ') "
+			for m in $blocked_list; do
+				case "$old_flat" in
+					*" $m "*) continue;;
+				esac
+				cip=$(resolve_ip "$m" "")
+				[ -n "$cip" ] || continue
+				if [ -n "$CONNTRACK" ]; then
+					$CONNTRACK -D -s "$cip" >/dev/null 2>&1 || true
+					$CONNTRACK -D -d "$cip" >/dev/null 2>&1 || true
+				fi
+			done
+			printf '%s\n' "$new_blocked" | sed '/^$/d' > "$STATE_BLOCK"
+		fi
+	fi
+fi
+
+# ---- tc/htb: per-device download (LAN egress) and upload (WAN/default egress) ----
+tc_hash=$(md5sum "$TC_ENTRIES" 2>/dev/null | awk '{print $1}')
+old_tc_hash=$(cat "$STATE_TC_HASH" 2>/dev/null || true)
+
+if [ -s "$TC_ENTRIES" ]; then
+	lang=$(uci -q get network.lan.device 2>/dev/null)
+	[ -n "$lang" ] || lang=br-lan
+	wand=""
+	if [ -n "$IP" ]; then
+		wand=$($IP route show default 2>/dev/null | awk '{for (i=1;i<=NF;i++) if ($i=="dev") { print $(i+1); exit }}')
+	fi
+	[ -n "$wand" ] || wand=$(uci -q get network.wan.device 2>/dev/null)
+	[ -n "$wand" ] || wand=eth1
+
+	need_tc=0
+	if [ "$tc_hash" != "$old_tc_hash" ]; then
+		need_tc=1
+	elif [ -z "$TC" ]; then
+		need_tc=0
+	else
+		$TC qdisc show dev "$lang" 2>/dev/null | grep -q 'qdisc htb' || need_tc=1
+		if [ -n "$wand" ] && [ "$wand" != "$lang" ]; then
+			$TC qdisc show dev "$wand" 2>/dev/null | grep -q 'qdisc htb' || need_tc=1
+		fi
+	fi
+
+	if [ "$need_tc" = "1" ] && [ -n "$TC" ]; then
+		for dev in "$lang" "$wand"; do
+			[ -n "$dev" ] && $TC qdisc del dev "$dev" root >/dev/null 2>&1 || true
+		done
+		if [ -n "$IP" ] && $IP link show "$lang" >/dev/null 2>&1; then
+			$TC qdisc add dev "$lang" root handle 1: htb default 1 >/dev/null 2>&1 || true
+			$TC class add dev "$lang" parent 1: classid 1:1 htb rate 100000mbit ceil 100000mbit >/dev/null 2>&1 || true
+		fi
+		wan_ok=0
+		if [ -n "$wand" ] && [ "$wand" != "$lang" ] && [ -n "$IP" ] && $IP link show "$wand" >/dev/null 2>&1; then
+			wan_ok=1
+			$TC qdisc add dev "$wand" root handle 1: htb default 1 >/dev/null 2>&1 || true
+			$TC class add dev "$wand" parent 1: classid 1:1 htb rate 100000mbit ceil 100000mbit >/dev/null 2>&1 || true
+		fi
+		cid=10
+		while read -r tip tdown tup; do
+			[ -n "$tip" ] || continue
+			cid=$((cid + 1))
+			if [ "$tdown" -gt 0 ]; then
+				dkbit=$((tdown * 1000))
+				$TC class replace dev "$lang" parent 1: classid "1:$cid" htb rate "${dkbit}kbit" ceil "${dkbit}kbit" >/dev/null 2>&1 || true
+				$TC filter add dev "$lang" protocol ip parent 1: prio 1 u32 match ip dst "$tip/32" flowid "1:$cid" >/dev/null 2>&1 || true
+			fi
+			if [ "$tup" -gt 0 ] && [ "$wan_ok" = "1" ]; then
+				ukbit=$((tup * 1000))
+				$TC class replace dev "$wand" parent 1: classid "1:$cid" htb rate "${ukbit}kbit" ceil "${ukbit}kbit" >/dev/null 2>&1 || true
+				$TC filter add dev "$wand" protocol ip parent 1: prio 1 u32 match ip src "$tip/32" flowid "1:$cid" >/dev/null 2>&1 || true
+			fi
+		done < "$TC_ENTRIES"
+		echo "$tc_hash" > "$STATE_TC_HASH"
+		echo "$lang" > "$STATE_TC_LAN"
+		echo "$wand" > "$STATE_TC_WAN"
+	fi
+else
+	if [ -n "$old_tc_hash" ] && [ -n "$TC" ]; then
+		old_lan=$(cat "$STATE_TC_LAN" 2>/dev/null || true)
+		old_wan=$(cat "$STATE_TC_WAN" 2>/dev/null || true)
+		if [ -n "$old_lan" ]; then
+			$TC qdisc del dev "$old_lan" root >/dev/null 2>&1 || true
+		fi
+		if [ -n "$old_wan" ] && [ "$old_wan" != "$old_lan" ]; then
+			$TC qdisc del dev "$old_wan" root >/dev/null 2>&1 || true
+		fi
+		rm -f "$STATE_TC_HASH" "$STATE_TC_LAN" "$STATE_TC_WAN"
+	fi
+fi
+
+rm -f "$TC_ENTRIES" "$NFT_INIT" "$NFT_SET"
+exit 0

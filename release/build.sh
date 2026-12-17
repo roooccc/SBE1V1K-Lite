@@ -52,6 +52,11 @@ printf 'CONFIG_VERSION_NUMBER="%s"\nCONFIG_VERSION_CODE="%s"\n' "$VERSION" "$(gi
 make defconfig > "$LOG/defconfig.log" 2>&1 || die defconfig
 release/check-config.sh .config || die "config drift after defconfig"
 
+# ---- 3b. host-side tests ----------------------------------------------------
+# Shell/ucode/JS syntax, sbelite unit tests and mock API contract tests.
+say "running host-side tests"
+release/tests/run.sh > "$LOG/tests.log" 2>&1 || die "tests failed (see $LOG/tests.log)"
+
 # ---- 4. build --------------------------------------------------------------
 # Packages built from a pre-patched tree under qca/src (LOCAL_SRC copied in
 # Build/Prepare) are not rebuilt when only that tree changes: a hostapd

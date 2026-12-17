@@ -1,0 +1,57 @@
+diff --git a/modules/luci-base/htdocs/luci-static/resources/form.js b/modules/luci-base/htdocs/luci-static/resources/form.js
+index 88b00745..73c7429b 100644
+--- a/modules/luci-base/htdocs/luci-static/resources/form.js
++++ b/modules/luci-base/htdocs/luci-static/resources/form.js
+@@ -3363,7 +3363,7 @@ const CBITableSection = CBITypedSection.extend(/** @lends LuCI.form.TableSection
+ 		let resetTasks = Promise.resolve();
+ 
+ 		if (prevNode) {
+-			const heading = prevNode.parentNode.querySelector('h4');
++			const heading = prevNode.parentNode.querySelector('h2');
+ 			let prevMap = dom.findClassInstance(prevNode);
+ 
+ 			while (prevMap) {
+@@ -3632,7 +3632,7 @@ const CBITableSection = CBITypedSection.extend(/** @lends LuCI.form.TableSection
+ 
+ 				if (stackedMap) {
+ 					mapNode.parentNode
+-						.querySelector('h4')
++						.querySelector('h2')
+ 						.appendChild(E('span', title ? ` » ${title}` : ''));
+ 
+ 					mapNode.parentNode
+diff --git a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js
+index 03c1f391..75d258e3 100644
+--- a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js
++++ b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js
+@@ -358,7 +358,7 @@ return view.extend({
+ 
+ 			return Promise.resolve(renderTask).then(function(nodes) {
+ 				if (sections.length < 2) {
+-					nodes.querySelector('#cbi-dhcp-dnsmasq > h3').remove();
++					nodes.querySelector('#cbi-dhcp-dnsmasq > h2').remove();
+ 					nodes.querySelector('#cbi-dhcp-dnsmasq > .cbi-section-remove').remove();
+ 				}
+ 				else {
+diff --git a/protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js b/protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js
+index b461b1df..e362caef 100644
+--- a/protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js
++++ b/protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js
+@@ -411,7 +411,7 @@ return network.registerProtocol('wireguard', {
+ 
+ 		ss.handleConfigImport = function(mode) {
+ 			var mapNode = ss.getActiveModalMap(),
+-			    headNode = mapNode.parentNode.querySelector('h4'),
++			    headNode = mapNode.parentNode.querySelector('h2'),
+ 			    parent = this.map;
+ 
+ 			var nodes = E('div', {
+@@ -708,7 +708,7 @@ return network.registerProtocol('wireguard', {
+ 
+ 		o.handleGenerateQR = function(section_id, ev) {
+ 			var mapNode = ss.getActiveModalMap(),
+-			    headNode = mapNode.parentNode.querySelector('h4'),
++			    headNode = mapNode.parentNode.querySelector('h2'),
+ 			    configGenerator = this.createPeerConfig.bind(this, section_id),
+ 			    parent = this.map,
+ 				eips = this.section.formvalue(section_id, 'allowed_ips');

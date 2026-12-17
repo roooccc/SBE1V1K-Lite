@@ -1,0 +1,43 @@
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=luci-app-sbe-toolbox
+PKG_VERSION:=1.0
+PKG_RELEASE:=1
+PKG_LICENSE:=GPL-2.0
+PKG_MAINTAINER:=SBE1V1K-Lite
+
+include $(INCLUDE_DIR)/package.mk
+
+define Package/luci-app-sbe-toolbox
+  SECTION:=luci
+  CATEGORY:=LuCI
+  SUBMENU:=3. Applications
+  TITLE:=SBE1V1K-Lite toolbox (eMMC health, 6GHz Mesh, Wi-Fi roaming)
+  DEPENDS:=+luci-base +sbe1v1k-lite-defaults
+  PKGARCH:=all
+endef
+
+define Package/luci-app-sbe-toolbox/description
+  Native LuCI views, rpcd backend and mesh-sync CGI for the SBE1V1K-Lite
+  toolbox: eMMC health, 6GHz Mesh wizard and 802.11k/v/r roaming settings.
+endef
+
+define Package/luci-app-sbe-toolbox/install
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/wiro
+	$(CP) ./htdocs/luci-static/resources/view/wiro/*.js $(1)/www/luci-static/resources/view/wiro/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/wiro
+	$(CP) ./htdocs/luci-static/resources/wiro/* $(1)/www/luci-static/resources/wiro/
+	$(INSTALL_DIR) $(1)/www/cgi-bin
+	$(INSTALL_BIN) ./root/www/cgi-bin/wiro-mesh-sync $(1)/www/cgi-bin/wiro-mesh-sync
+	$(INSTALL_DIR) $(1)/usr/libexec/rpcd
+	$(INSTALL_BIN) ./root/usr/libexec/rpcd/sbe-toolbox $(1)/usr/libexec/rpcd/sbe-toolbox
+	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
+	$(CP) ./root/usr/share/luci/menu.d/*.json $(1)/usr/share/luci/menu.d/
+	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
+	$(CP) ./root/usr/share/rpcd/acl.d/*.json $(1)/usr/share/rpcd/acl.d/
+endef
+
+define Build/Compile
+endef
+
+$(eval $(call BuildPackage,luci-app-sbe-toolbox))

@@ -12,14 +12,15 @@ define Package/luci-app-sbe-hardware
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=SBE1V1K hardware control (services + VPN + relay + performance)
+  TITLE:=SBE1V1K hardware control (home + services + VPN + relay + device management)
   DEPENDS:=+luci-base +sbe1v1k-lite-defaults
   PKGARCH:=all
 endef
 
 define Package/luci-app-sbe-hardware/description
-  LuCI pages for the default service switches, Tailscale/ZeroTier
-  graphical configuration, wireless relay (WISP) and tuning options.
+  Native LuCI homepage, LAN device management (DHCP tags, per-device speed
+  limit and internet time schedules), service switches, Tailscale/ZeroTier
+  configuration, wireless relay (WISP) and tuning options.
   The PWM fan stays under the kernel thermal governor (step_wise);
   no user_space fan modes are provided.
 endef
@@ -27,10 +28,24 @@ endef
 define Package/luci-app-sbe-hardware/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/sbe-hardware
 	$(CP) ./htdocs/luci-static/resources/view/sbe-hardware/*.js $(1)/www/luci-static/resources/view/sbe-hardware/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/sbelite
+	$(CP) ./htdocs/luci-static/resources/sbelite/* $(1)/www/luci-static/resources/sbelite/
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/sbelite.css $(1)/www/luci-static/resources/sbelite.css
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(CP) ./root/usr/share/luci/menu.d/*.json $(1)/usr/share/luci/menu.d/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
 	$(CP) ./root/usr/share/rpcd/acl.d/*.json $(1)/usr/share/rpcd/acl.d/
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) ./root/usr/libexec/sbe-home.uc $(1)/usr/libexec/sbe-home.uc
+	$(INSTALL_BIN) ./root/usr/libexec/sbe-lanctrl.uc $(1)/usr/libexec/sbe-lanctrl.uc
+	$(INSTALL_DIR) $(1)/usr/sbin
+	$(INSTALL_BIN) ./root/usr/sbin/sbe-lanctrl-apply $(1)/usr/sbin/sbe-lanctrl-apply
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./root/etc/init.d/sbe-lanctrl $(1)/etc/init.d/sbe-lanctrl
+	$(INSTALL_DIR) $(1)/etc/rc.d
+	ln -sf ../init.d/sbe-lanctrl $(1)/etc/rc.d/S99sbe-lanctrl
+	$(INSTALL_DIR) $(1)/etc/uci-defaults
+	$(INSTALL_BIN) ./root/etc/uci-defaults/99-sbe-lanctrl-cron $(1)/etc/uci-defaults/99-sbe-lanctrl-cron
 endef
 
 define Build/Compile

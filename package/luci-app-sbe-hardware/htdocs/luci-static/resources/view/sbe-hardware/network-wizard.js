@@ -1,38 +1,40 @@
 ﻿'use strict';
 'require view';
+'require fs';
+'require sbelite.common as S';
 'require ui';
 
-var ISTORE = '/cgi-bin/luci/istore';
+var HOME_CMD = '/usr/libexec/sbe-home.uc';
 var WIZARD_URL = '/cgi-bin/luci/admin/network/sbe-network-wizard';
 var RELAY_URL = '/cgi-bin/luci/admin/network/sbe-wireless-relay';
 var ADVANCED_URL = '/cgi-bin/luci/admin/network/network';
 
+var CMD_GET = {
+	'/guide/pppoe/': 'pppoe-get',
+	'/guide/lan/': 'lan-get',
+	'/guide/client-mode/': 'client-get',
+	'/u/network/status/': 'wizard-status'
+};
+
+var CMD_POST = {
+	'/guide/pppoe/': 'pppoe-set',
+	'/guide/client-mode/': 'client-set',
+	'/guide/gateway-router/': 'gateway-set'
+};
+
+
 function apiGet(path) {
-	return fetch(ISTORE + path, {
-		method: 'GET',
-		credentials: 'same-origin',
-		headers: { 'Accept': 'application/json' }
-	}).then(function(res) {
-		if (!res.ok)
-			throw new Error(res.status + ' ' + res.statusText);
-		return res.json();
-	});
+	var cmd = CMD_GET[path] || '';
+	if (!cmd)
+		return Promise.reject(new Error(_('未知接口：') + path));
+	return S.callHomeRaw(cmd);
 }
 
 function apiPost(path, data) {
-	return fetch(ISTORE + path, {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'Accept': 'application/json',
-			'Content-Type': 'application/json;charset=utf-8'
-		},
-		body: JSON.stringify(data || {})
-	}).then(function(res) {
-		if (!res.ok)
-			throw new Error(res.status + ' ' + res.statusText);
-		return res.json();
-	});
+	var cmd = CMD_POST[path] || '';
+	if (!cmd)
+		return Promise.reject(new Error(_('未知接口：') + path));
+	return S.callHomeRaw(cmd, data || {});
 }
 
 function unwrap(res) {
@@ -43,9 +45,6 @@ function unwrap(res) {
 	return res.result || {};
 }
 
-function errorText(e) {
-	return (e && (e.message || e)) || _('未知错误');
-}
 
 function page(title, descr, children) {
 	var nodes = [ E('h2', {}, title) ];
@@ -157,10 +156,6 @@ function successPage(title, descr, buttons) {
 	]);
 }
 
-function isIPv4(v) {
-	return /^(\d{1,3}\.){3}\d{1,3}$/.test(v || '') &&
-		v.split('.').every(function(n) { n = parseInt(n, 10); return n >= 0 && n <= 255; });
-}
 
 /* ---------------- selection page ---------------- */
 
@@ -256,13 +251,14 @@ function renderPppoe(data, host) {
 			return apiPost('/guide/pppoe/', payload).then(function(res) {
 				if (res && res.success != null && res.success != 0)
 					throw new Error(res.error || String(res.success));
+				S.confirmNetSoon();
 				ui.addNotification(null, E('p', {}, _('配置成功')), 'info');
 				while (root.firstChild)
 					root.removeChild(root.firstChild);
 				removeFooter();
 				root.appendChild(successPage(_('配置成功'), _('宽带拨号配置已保存。')));
 			}).catch(function(e) {
-				showError(errBox, _('配置失败：') + errorText(e));
+				showError(errBox, _('配置失败：') + S.errorText(e));
 			});
 		}
 
@@ -381,9 +377,9 @@ function renderDhcp(data, host) {
 				var sip = (state.staticIp || '').trim();
 				var smask = (state.subnetMask || '').trim();
 				var sgw = (state.gateway || '').trim();
-				if (!isIPv4(sip)) { showError(errBox, _('请输入合法的 IP 地址')); return Promise.resolve(); }
-				if (!isIPv4(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
-				if (sgw && !isIPv4(sgw)) { showError(errBox, _('请输入合法的网关地址')); return Promise.resolve(); }
+				if (!S.isIPv4(sip)) { showError(errBox, _('请输入合法的 IP 地址')); return Promise.resolve(); }
+				if (!S.isIPv4(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
+				if (sgw && !S.isIPv4(sgw)) { showError(errBox, _('请输入合法的网关地址')); return Promise.resolve(); }
 				payload.staticIp = sip;
 				payload.subnetMask = smask;
 				payload.gateway = sgw;
@@ -392,8 +388,8 @@ function renderDhcp(data, host) {
 				var dnsList = [];
 				var x1 = (state.dns1 || '').trim();
 				var x2 = (state.dns2 || '').trim();
-				if (!x1 || !isIPv4(x1)) { showError(errBox, _('请输入合法的 DNS 服务器地址')); return Promise.resolve(); }
-				if (x2 && !isIPv4(x2)) { showError(errBox, _('请输入合法的备用 DNS 服务器地址')); return Promise.resolve(); }
+				if (!x1 || !S.isIPv4(x1)) { showError(errBox, _('请输入合法的 DNS 服务器地址')); return Promise.resolve(); }
+				if (x2 && !S.isIPv4(x2)) { showError(errBox, _('请输入合法的备用 DNS 服务器地址')); return Promise.resolve(); }
 				dnsList.push(x1);
 				if (x2) dnsList.push(x2);
 				payload.manualDnsIp = dnsList;
@@ -401,13 +397,14 @@ function renderDhcp(data, host) {
 			return apiPost('/guide/client-mode/', payload).then(function(res) {
 				if (res && res.success != null && res.success != 0)
 					throw new Error(res.error || String(res.success));
+				S.confirmNetSoon();
 				ui.addNotification(null, E('p', {}, _('配置成功')), 'info');
 				while (root.firstChild)
 					root.removeChild(root.firstChild);
 				removeFooter();
 				root.appendChild(successPage(_('配置成功'), _('路由器连接配置已保存。')));
 			}).catch(function(e) {
-				showError(errBox, _('配置失败：') + errorText(e));
+				showError(errBox, _('配置失败：') + S.errorText(e));
 			});
 		}
 
@@ -497,7 +494,7 @@ function renderGateway(host) {
 				renderInfo();
 				ui.addNotification(null, E('p', {}, _('已获取当前 IPv4 上游信息')), 'info');
 			}).catch(function(e) {
-				showError(errBox, _('获取上游信息失败：') + errorText(e));
+				showError(errBox, _('获取上游信息失败：') + S.errorText(e));
 			}).then(function() { fetchBtn.disabled = false; });
 		});
 		var fillBtn = button(_('自动填写...'), 'cbi-button-apply', function() {
@@ -594,10 +591,10 @@ function renderGateway(host) {
 			var smask = (state.subnetMask || '').trim();
 			var sgw = (state.gateway || '').trim();
 			var sdns = (state.staticDnsIp || '').trim();
-			if (!isIPv4(sip)) { showError(errBox, _('请输入合法的 IP 地址')); return Promise.resolve(); }
-			if (!isIPv4(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
-			if (!isIPv4(sgw)) { showError(errBox, _('请输入合法的网关地址')); return Promise.resolve(); }
-			if (!isIPv4(sdns)) { showError(errBox, _('请输入合法的 DNS 服务器地址')); return Promise.resolve(); }
+			if (!S.isIPv4(sip)) { showError(errBox, _('请输入合法的 IP 地址')); return Promise.resolve(); }
+			if (!S.isIPv4(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
+			if (!S.isIPv4(sgw)) { showError(errBox, _('请输入合法的网关地址')); return Promise.resolve(); }
+			if (!S.isIPv4(sdns)) { showError(errBox, _('请输入合法的 DNS 服务器地址')); return Promise.resolve(); }
 			var payload = {
 				subnetMask: smask,
 				staticDnsIp: sdns,
@@ -610,6 +607,7 @@ function renderGateway(host) {
 			return apiPost('/guide/gateway-router/', payload).then(function(res) {
 				if (res && res.success != null && res.success != 0)
 					throw new Error(res.error || String(res.success));
+				S.confirmNetSoon();
 				ui.addNotification(null, E('p', {}, _('配置成功')), 'info');
 				var target = window.location.protocol + '//' + sip + (window.location.port ? ':' + window.location.port : '');
 				clear();
@@ -618,7 +616,7 @@ function renderGateway(host) {
 					E('a', { 'href': target, 'class': 'cbi-button cbi-button-apply' }, _('进入控制台'))
 				]));
 			}).catch(function(e) {
-				showError(errBox, _('配置失败：') + errorText(e));
+				showError(errBox, _('配置失败：') + S.errorText(e));
 			});
 		}
 
@@ -641,6 +639,8 @@ function renderGateway(host) {
 
 return view.extend({
 	load: function() {
+		/* Page is reachable: acknowledge any pending network rollback. */
+		S.callHome('net-confirm').catch(function() {});
 		var params = new URLSearchParams(window.location.search || '');
 		var mode = (params.get('mode') || '').toString();
 		if (mode == 'pppoe') {
@@ -662,7 +662,7 @@ return view.extend({
 					error: ''
 				};
 			}).catch(function(e) {
-				return { mode: mode, error: errorText(e), pppoe: { account: '', password: '', enableLanDhcp: false, showLan: false } };
+				return { mode: mode, error: S.errorText(e), pppoe: { account: '', password: '', enableLanDhcp: false, showLan: false } };
 			});
 		}
 		if (mode == 'dhcp') {
@@ -682,7 +682,7 @@ return view.extend({
 					error: ''
 				};
 			}).catch(function(e) {
-				return { mode: mode, error: errorText(e), dhcp: { client: {}, showLan: false } };
+				return { mode: mode, error: S.errorText(e), dhcp: { client: {}, showLan: false } };
 			});
 		}
 		return Promise.resolve({ mode: mode, error: '' });

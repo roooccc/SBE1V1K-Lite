@@ -26,7 +26,7 @@ config tuning 'tuning'
 	option wifi_2g_prev_htmode ''
 
 # Wireless relay (WISP/NAT extender). Disabled by default; configured from
-# LuCI Network -> 无线中继 or the QuickStart network wizard.
+# LuCI Network -> 无线中继 or the network wizard.
 config relay 'relay'
 	option enabled '0'
 	option upstream_select ''

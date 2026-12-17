@@ -1,4 +1,17 @@
 {
+	"admin/home": {
+		"title": "首页",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/home"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
 	"admin/system/sbe-services": {
 		"title": "服务开关",
 		"order": 30,
@@ -69,6 +82,18 @@
 		"action": {
 			"type": "view",
 			"path": "sbe-hardware/network-wizard"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sbe-hardware"
+			]
+		}
+	},
+	"admin/network/sbe-device-management": {
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "sbe-hardware/device-management"
 		},
 		"depends": {
 			"acl": [

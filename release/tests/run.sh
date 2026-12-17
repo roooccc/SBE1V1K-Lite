@@ -1,0 +1,111 @@
+#!/bin/sh
+# SBE1V1K-Lite host-side test suite: shell syntax, ucode syntax, JS syntax,
+# pure ucode library unit tests and mock-based API contract tests.
+set -u
+
+TOP=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$TOP" || exit 1
+FAIL=0
+
+say() { echo "[tests] $*"; }
+fail() { echo "FAIL $*"; FAIL=$((FAIL + 1)); }
+
+# ---- locate host ucode (build if necessary) --------------------------------
+UCODE=${UCODE:-}
+if [ -z "$UCODE" ]; then
+	for c in staging_dir/hostpkg/bin/ucode staging_dir/host/bin/ucode; do
+		if [ -x "$c" ]; then UCODE="$TOP/$c"; break; fi
+	done
+fi
+if [ -z "$UCODE" ] && command -v ucode >/dev/null 2>&1; then
+	UCODE=$(command -v ucode)
+fi
+if [ -z "$UCODE" ] && [ -f Makefile ] && [ -d package/utils/ucode ]; then
+	say "building host ucode for tests"
+	make package/utils/ucode/host/compile -j"${JOBS:-4}" >/tmp/sbe-ucode-host-build.log 2>&1 || true
+	[ -x "$TOP/staging_dir/hostpkg/bin/ucode" ] && UCODE="$TOP/staging_dir/hostpkg/bin/ucode"
+fi
+if [ -z "$UCODE" ]; then
+	echo "FAIL host ucode not available (set UCODE=/path/to/ucode)" >&2
+	exit 1
+fi
+export LD_LIBRARY_PATH="$TOP/staging_dir/hostpkg/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+MOCK="$TOP/release/tests/mock"
+LIBDIR="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/ucode"
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+
+# ---- 1. shell syntax (sh -n / bash -n) -------------------------------------
+say "shell syntax"
+bash -n release/mkrelease.sh release/build.sh release/tests/run.sh || fail "bash -n release scripts"
+for f in \
+	package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply \
+	package/luci-app-sbe-hardware/root/etc/init.d/sbe-lanctrl \
+	package/luci-app-sbe-hardware/root/etc/uci-defaults/99-sbe-lanctrl-cron \
+	package/sbe1v1k-lite-defaults/files/etc/init.d/* \
+	package/sbe1v1k-lite-defaults/files/usr/sbin/* \
+	package/sbe1v1k-lite-defaults/files/etc/uci-defaults/* \
+	package/sbe-pppoe-padt/files/ip-up \
+	package/sbe-pppoe-padt/files/ip-down \
+	package/sbe-pppoe-padt/files/sbe-pppoe-padt.init; do
+	[ -f "$f" ] || continue
+	head -n1 "$f" 2>/dev/null | grep -qE '^#!.*/(sh|ash|bash)' || continue
+	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
+done
+
+# ---- 2. ucode syntax (compile with mock uci + shared lib) ------------------
+say "ucode syntax"
+for f in \
+	package/luci-app-sbe-hardware/root/usr/libexec/sbe-home.uc \
+	package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc \
+	package/sbe1v1k-lite-defaults/files/usr/share/wiro/enrich_clients.uc \
+	package/sbe1v1k-lite-defaults/files/usr/share/wiro/sync_leases.uc \
+	package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox \
+	package/luci-app-sbe-toolbox/root/www/cgi-bin/wiro-mesh-sync; do
+	[ -f "$f" ] || continue
+	if ! "$UCODE" -L "$MOCK" -L "$LIBDIR" -c -o "$W/out.uc" "$f" >"$W/ucerr" 2>&1; then
+		fail "ucode syntax $f: $(head -n 5 "$W/ucerr" | tr '\n' ' ')"
+	fi
+done
+
+# ---- 3. JS syntax (optional: needs node) -----------------------------------
+if command -v node >/dev/null 2>&1; then
+	say "JS syntax"
+	for f in \
+		package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware/*.js \
+		package/luci-app-sbe-hardware/htdocs/luci-static/resources/sbelite/common.js \
+		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/wiro/*.js \
+		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js; do
+		[ -f "$f" ] || continue
+		if ! node -e "const fs=require('fs'); const s=fs.readFileSync(process.argv[1],'utf8'); try { new Function(s); } catch (e) { console.error(e.message); process.exit(1); }" "$f" >"$W/jserr" 2>&1; then
+			fail "JS syntax $f: $(head -n 3 "$W/jserr" | tr '\n' ' ')"
+		fi
+	done
+else
+	say "JS syntax skipped (node not found)"
+fi
+
+# ---- 4. ucode unit tests ---------------------------------------------------
+say "sbelite unit tests"
+if ! "$UCODE" -L "$LIBDIR" release/tests/test_sbelite.uc; then
+	fail "test_sbelite.uc"
+fi
+
+# ---- 5. mock API tests -----------------------------------------------------
+say "sbe-home / sbe-lanctrl mock API tests"
+rm -f "$W/uci-state.json"
+if ! TEST_UCI_STATE="$W/uci-state.json" \
+     TEST_UCODE="$UCODE" TEST_MOCK="$MOCK" TEST_LIB="$LIBDIR" \
+     TEST_HOME="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-home.uc" \
+     TEST_LAN="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc" \
+     "$UCODE" -L "$MOCK" -L "$LIBDIR" release/tests/test_api_mock.uc; then
+	fail "test_api_mock.uc"
+fi
+
+if [ "$FAIL" = 0 ]; then
+	say "ALL TESTS PASSED"
+	exit 0
+fi
+say "$FAIL TEST GROUP(S) FAILED"
+exit 1

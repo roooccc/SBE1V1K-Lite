@@ -1,6 +1,6 @@
 {
 	"luci-app-sbe-hardware": {
-		"description": "SBE1V1K hardware control (service switches, performance)",
+		"description": "SBE1V1K hardware control (home, services, device management)",
 		"read": {
 			"uci": [
 				"sbe_tuning",
@@ -17,6 +17,12 @@
 				"zerotier"
 			],
 			"file": {
+				"/usr/libexec/sbe-home.uc": [
+					"exec"
+				],
+				"/usr/libexec/sbe-lanctrl.uc": [
+					"exec"
+				],
 				"/etc/init.d/sbe-services": [
 					"exec"
 				],

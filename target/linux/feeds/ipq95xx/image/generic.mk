@@ -161,7 +161,7 @@ define Device/sbe1v1k_lite
 	# Several are absent from the Lite feed, so they must also be
 	# deselected here or the opkg rootfs assembly cannot resolve them.
 	DEVICE_PACKAGES := kmod-ath12k sbe1v1k-lite-firmware-qcn9224 \
-		luci-app-store luci-app-openclash luci-app-istorex sbe1v1k-lite-quickstart \
+		luci-app-store luci-app-openclash luci-app-sbe-toolbox \
 		-dnsmasq-dhcpv6 dnsmasq-full sbe1v1k-lite-defaults sbe-pppoe-padt \
 		sbe1v1k-lite-bdf kmod-hwmon-pwmfan kmod-qca-nss-ecm-standard \
 		-kmod-qca-nss-eip -kmod-qca-nss-eip-crypto -kmod-qca-nss-eip-ipsec \
