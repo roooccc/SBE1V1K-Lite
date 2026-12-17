@@ -195,6 +195,27 @@ local function stub_disk_status()
   return table.concat(parts)
 end
 
+
+-- SBE1V1K-Lite: local lanctrl backend (device list, DHCP tags/gateway,
+-- per-device speed limit and internet-time schedule) handled by ucode
+-- instead of the iStoreOS quickstart daemon, which depends on eqos/floatip.
+local function lanctrl_api_call(ep, body)
+  local tmp = "/tmp/sbe_lanctrl_in_" .. tostring(nixio.getpid())
+  local wf = io.open(tmp, "w")
+  if not wf then
+    return nil
+  end
+  wf:write(body or "")
+  wf:close()
+  local p = io.popen("/usr/libexec/sbe-lanctrl.uc '" .. ep .. "' < " .. tmp .. " 2>/dev/null")
+  local out = p and p:read("*a") or nil
+  if p then
+    p:close()
+  end
+  os.remove(tmp)
+  return out
+end
+
 function istore_backend()
   local pre_uri = http.getenv("REQUEST_URI") or ""
   local disk_status = string.find(pre_uri, "nas/disk/status", 1, true)
@@ -215,6 +236,27 @@ function istore_backend()
     else
       http.write(stub_docker_status())
     end
+    return
+  end
+
+  local lc_ep = string.match(pre_uri, "/lanctrl/([A-Za-z0-9_]+)")
+  if lc_ep then
+    if not get_session() then
+      http.status(401, "Unauthorized")
+      return
+    end
+    local method = http.getenv("REQUEST_METHOD") or "GET"
+    local body = ""
+    if method == "POST" then
+      body = http.content(true) or ""
+    end
+    local out = lanctrl_api_call(lc_ep, body)
+    if not out or out == "" then
+      out = '{"error":"lanctrl backend failed"}'
+    end
+    http.status(200, "OK")
+    http.header("Content-Type", "application/json")
+    http.write(out)
     return
   end
 

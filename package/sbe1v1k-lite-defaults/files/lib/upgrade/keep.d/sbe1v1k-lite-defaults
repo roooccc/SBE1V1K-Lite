@@ -4,3 +4,4 @@
 /etc/sbe-wifi-stability-v3
 /etc/config/sbe_tuning
 /etc/config/wiro_devices
+/etc/config/sbe_lanctrl

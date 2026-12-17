@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run the time-schedule / speed-limit enforcer once per minute.
+mkdir -p /etc/crontabs
+touch /etc/crontabs/root
+if ! grep -q "sbe-lanctrl-apply" /etc/crontabs/root 2>/dev/null; then
+	echo "* * * * * /usr/sbin/sbe-lanctrl-apply >/dev/null 2>&1" >> /etc/crontabs/root
+fi
+/etc/init.d/cron enable >/dev/null 2>&1 || true
+/etc/init.d/cron reload >/dev/null 2>&1 || true
+exit 0

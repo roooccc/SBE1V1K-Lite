@@ -1,0 +1,20 @@
+#!/bin/sh /etc/rc.common
+# SBE1V1K-Lite: apply per-device internet time and speed limits on boot.
+START=99
+STOP=10
+
+start() {
+	/usr/sbin/sbe-lanctrl-apply >/dev/null 2>&1 &
+}
+
+restart() {
+	/usr/sbin/sbe-lanctrl-apply >/dev/null 2>&1 &
+}
+
+boot() {
+	/usr/sbin/sbe-lanctrl-apply >/dev/null 2>&1 &
+}
+
+stop() {
+	return 0
+}
