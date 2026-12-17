@@ -58,7 +58,7 @@ function renderMeshPage(mesh, onRefresh) {
 	}))) : E('div', { 'style': 'font-size:13px;opacity:0.72;padding:6px 0;' }, '暂无已连接的 6GHz Mesh 节点。');
 
 	var secStatus = E('div', { 'class': 'cbi-section' }, [
-		E('h3', {}, '当前组网状态'),
+		E('h2', {}, '当前组网状态'),
 		E('div', { 'class': 'wiro-pad' }, [
 			E('div', { 'class': 'wiro-banner', 'data-tone': bannerTone }, [
 				E('div', {}, [
@@ -211,7 +211,7 @@ function renderMeshPage(mesh, onRefresh) {
 	}, '保存并应用');
 
 	var secConfig = E('div', { 'class': 'cbi-section' }, [
-		E('h3', {}, '组网向导'),
+		E('h2', {}, '组网向导'),
 		E('div', { 'class': 'cbi-section-descr' }, '第 1 步：点选这台路由器的身份；第 2 步：核对下方参数并保存。'),
 		E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, '本机角色'),
@@ -228,7 +228,7 @@ function renderMeshPage(mesh, onRefresh) {
 	]);
 
 	var secTips = E('div', { 'class': 'cbi-section' }, [
-		E('h3', {}, '新手组网 3 步说明'),
+		E('h2', {}, '新手组网 3 步说明'),
 		E('div', { 'class': 'wiro-pad' }, [
 			E('ol', { 'class': 'wiro-tips' }, [
 				E('li', {}, '先登录接光猫的那台主路由，在此页面选择「主路由」，设置好组网名称和密码后保存。'),

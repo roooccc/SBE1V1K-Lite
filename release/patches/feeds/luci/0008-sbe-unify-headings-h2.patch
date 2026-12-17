@@ -1,0 +1,438 @@
+diff --git a/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js b/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js
+index 4080f6c..1352fac 100644
+--- a/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js
++++ b/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js
+@@ -94,7 +94,7 @@ function handleAction(ev) {
+ 			]),
+ 			E('div', { 'class': 'left', 'style': 'display:flex; flex-direction:column' }, [
+ 				'\xa0',
+-				E('h5', _('Result')),
++				E('h2', _('Result')),
+ 				E('textarea', {
+ 					'id': 'result',
+ 					'style': 'width: 100% !important; padding: 5px; font-family: monospace',
+@@ -372,14 +372,14 @@ return view.extend({
+ 			]),
+ 			E('div', { 'class': 'cbi-section' }, [
+ 				E('div', { 'class': 'left' }, [
+-					E('h3', _('Top Statistics')),
++					E('h2', _('Top Statistics')),
+ 					tbl_top
+ 				])
+ 			]),
+ 			E('br'),
+ 			E('div', { 'class': 'cbi-section' }, [
+ 				E('div', { 'class': 'left' }, [
+-					E('h3', _('Latest DNS Requests')),
++					E('h2', _('Latest DNS Requests')),
+ 					tbl_requests
+ 				])
+ 			]),
+diff --git a/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js b/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js
+index 044ad9b..5e5cc01 100644
+--- a/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js
++++ b/applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js
+@@ -157,7 +157,7 @@ return view.extend({
+ 		s = m.section(form.NamedSection, 'global');
+ 		s.render = L.bind(function (view, section_id) {
+ 			return E('div', { 'class': 'cbi-section' }, [
+-				E('h3', _('Information')),
++				E('h2', _('Information')),
+ 				E('div', { 'class': 'cbi-value' }, [
+ 					E('label', { 'class': 'cbi-value-title', 'style': 'margin-bottom:-5px;padding-top:0rem;' }, _('Status / Version')),
+ 					E('div', { 'class': 'cbi-value-field spinning', 'id': 'status', 'style': 'margin-bottom:-5px;color:#37c;' }, '\xa0')
+diff --git a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
+index 8a70b4b..c015ff0 100644
+--- a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
++++ b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
+@@ -751,7 +751,7 @@ function handleInstall(ev)
+ 
+ 	if (pkg.description) {
+ 		desc = E('div', {}, [
+-			E('h5', {}, _('Description')),
++			E('h2', {}, _('Description')),
+ 			E('p', {}, pkg.description)
+ 		]);
+ 	}
+@@ -901,7 +901,7 @@ function handleConfig(ev)
+ 		];
+ 
+ 		Object.keys(conf).sort().forEach(function(file) {
+-			body.push(E('h5', {}, '%h'.format(file)));
++			body.push(E('h2', {}, '%h'.format(file)));
+ 			body.push(E('textarea', {
+ 				'name': file,
+ 				'rows': Math.max(Math.min(L.toArray(conf[file].match(/\n/g)).length, 10), 3)
+@@ -957,7 +957,7 @@ function handleRemove(ev)
+ 
+ 	if (avail.description) {
+ 		desc = E('div', {}, [
+-			E('h5', {}, _('Description')),
++			E('h2', {}, _('Description')),
+ 			E('p', {}, avail.description)
+ 		]);
+ 	}
+@@ -1033,7 +1033,7 @@ function handlePkg(ev)
+ 				dlg.appendChild(E('pre', [ res.stdout ]));
+ 
+ 			if (res.stderr) {
+-				dlg.appendChild(E('h5', _('Errors')));
++				dlg.appendChild(E('h2', _('Errors')));
+ 				dlg.appendChild(E('pre', { 'class': 'errors' }, [ res.stderr ]));
+ 			}
+ 
+diff --git a/applications/luci-app-upnp/htdocs/luci-static/resources/view/upnp/upnp.js b/applications/luci-app-upnp/htdocs/luci-static/resources/view/upnp/upnp.js
+index c8f01cc..c42d422 100644
+--- a/applications/luci-app-upnp/htdocs/luci-static/resources/view/upnp/upnp.js
++++ b/applications/luci-app-upnp/htdocs/luci-static/resources/view/upnp/upnp.js
+@@ -126,7 +126,7 @@ return view.extend({
+ 			cbi_update_table(table, rows, E('em', _('There are no active port maps.')));
+ 
+ 			return E('div', { 'class': 'cbi-section cbi-tblsection' }, [
+-					E('h3', _('Active Service Port Maps')), table ]);
++					E('h2', _('Active Service Port Maps')), table ]);
+ 		}, o, this);
+ 
+ 		s = m.section(form.NamedSection, 'config', 'upnpd', _('Service Settings'));
+diff --git a/modules/luci-base/htdocs/luci-static/resources/form.js b/modules/luci-base/htdocs/luci-static/resources/form.js
+index 1a2f003..88b0074 100644
+--- a/modules/luci-base/htdocs/luci-static/resources/form.js
++++ b/modules/luci-base/htdocs/luci-static/resources/form.js
+@@ -2363,7 +2363,7 @@ const CBITypedSection = CBIAbstractSection.extend(/** @lends LuCI.form.TypedSect
+ 		});
+ 
+ 		if (this.title != null && this.title != '' && !this.hidetitle)
+-			sectionEl.appendChild(E('h3', {}, this.title));
++			sectionEl.appendChild(E('h2', {}, this.title));
+ 
+ 		if (this.description != null && this.description != '')
+ 			sectionEl.appendChild(E('div', { 'class': 'cbi-section-descr' }, this.description));
+@@ -2383,7 +2383,7 @@ const CBITypedSection = CBIAbstractSection.extend(/** @lends LuCI.form.TypedSect
+ 			}
+ 
+ 			if (!this.anonymous)
+-				sectionEl.appendChild(E('h3', cfgsections[i].toUpperCase()));
++				sectionEl.appendChild(E('h2', cfgsections[i].toUpperCase()));
+ 
+ 			sectionEl.appendChild(E('div', {
+ 				'id': 'cbi-%s-%s'.format(config_name, cfgsections[i]),
+@@ -2667,7 +2667,7 @@ const CBITableSection = CBITypedSection.extend(/** @lends LuCI.form.TableSection
+ 		});
+ 
+ 		if (this.title != null && this.title != '' && !this.hidetitle)
+-			sectionEl.appendChild(E('h3', {}, this.title));
++			sectionEl.appendChild(E('h2', {}, this.title));
+ 
+ 		if (this.description != null && this.description != '')
+ 			sectionEl.appendChild(E('div', { 'class': 'cbi-section-descr' }, this.description));
+@@ -3954,7 +3954,7 @@ const CBINamedSection = CBIAbstractSection.extend(/** @lends LuCI.form.NamedSect
+ 		});
+ 
+ 		if (typeof(this.title) === 'string' && this.title !== '' && !this.hidetitle)
+-			sectionEl.appendChild(E('h3', {}, this.title));
++			sectionEl.appendChild(E('h2', {}, this.title));
+ 
+ 		if (typeof(this.description) === 'string' && this.description !== '')
+ 			sectionEl.appendChild(E('div', { 'class': 'cbi-section-descr' }, this.description));
+diff --git a/modules/luci-base/htdocs/luci-static/resources/ui.js b/modules/luci-base/htdocs/luci-static/resources/ui.js
+index b6237c4..e3acd14 100644
+--- a/modules/luci-base/htdocs/luci-static/resources/ui.js
++++ b/modules/luci-base/htdocs/luci-static/resources/ui.js
+@@ -4113,7 +4113,7 @@ const UI = baseclass.extend(/** @lends LuCI.ui.prototype */ {
+ 		]);
+ 
+ 		if (title != null)
+-			dom.append(msg.firstElementChild, E('h4', {}, title));
++			dom.append(msg.firstElementChild, E('h2', {}, title));
+ 
+ 		dom.append(msg.firstElementChild, children);
+ 
+@@ -4929,7 +4929,7 @@ const UI = baseclass.extend(/** @lends LuCI.ui.prototype */ {
+ 				if (!this.changes.hasOwnProperty(config))
+ 					continue;
+ 
+-				list.appendChild(E('h5', '# /etc/config/%s'.format(config)));
++				list.appendChild(E('h2', '# /etc/config/%s'.format(config)));
+ 
+ 				for (let i = 0, added = null; i < this.changes[config].length; i++) {
+ 					const chg = this.changes[config][i];
+@@ -5018,7 +5018,7 @@ const UI = baseclass.extend(/** @lends LuCI.ui.prototype */ {
+ 				const call = (r, data, duration) => {
+ 					if (r.status === 204) {
+ 						UI.prototype.changes.displayStatus('warning', [
+-							E('h4', _('Configuration changes have been rolled back!')),
++							E('h2', _('Configuration changes have been rolled back!')),
+ 							E('p', _('The device could not be reached within %d seconds after applying the pending changes, which caused the configuration to be rolled back for safety reasons. If you believe that the configuration changes are correct nonetheless, perform an unchecked configuration apply. Alternatively, you can dismiss this warning and edit changes before attempting to apply again, or revert all pending changes to keep the currently working configuration state.').format(L.env.apply_rollback)),
+ 							E('div', { 'class': 'button-row' }, [
+ 								E('button', {
+@@ -5053,7 +5053,7 @@ const UI = baseclass.extend(/** @lends LuCI.ui.prototype */ {
+ 			}
+ 			else {
+ 				this.displayStatus('warning', [
+-					E('h4', _('Device unreachable!')),
++					E('h2', _('Device unreachable!')),
+ 					E('p', _('Could not regain access to the device after applying the configuration changes. You might need to reconnect if you modified network related settings such as the IP address or wireless security credentials.'))
+ 				]);
+ 			}
+@@ -5154,7 +5154,7 @@ const UI = baseclass.extend(/** @lends LuCI.ui.prototype */ {
+ 						return resolveFn(true);
+ 
+ 					UI.prototype.changes.displayStatus('warning', [
+-						E('h4', _('Connectivity change')),
++						E('h2', _('Connectivity change')),
+ 						E('p', _('Changes have been made to the existing connection via "%h". This could inhibit access to this device. Any IP change requires <strong>connecting to the new IP</strong> within %d seconds to retain the changes.').format(affected, L.env.apply_rollback)),
+ 						E('div', { 'class': 'button-row' }, [
+ 							E('button', {
+diff --git a/modules/luci-base/ucode/template/error500.ut b/modules/luci-base/ucode/template/error500.ut
+index e0d4d48..c58ab86 100644
+--- a/modules/luci-base/ucode/template/error500.ut
++++ b/modules/luci-base/ucode/template/error500.ut
+@@ -55,7 +55,7 @@
+ </style>
+ 
+ <div class="error500">
+-	<h1>{{ title }}</h1>
++	<h2>{{ title }}</h2>
+ 	<div class="message">{{ message }}</div>
+ 
+ 	{% if (exception): %}
+diff --git a/modules/luci-compat/luasrc/view/cbi/nsection.htm b/modules/luci-compat/luasrc/view/cbi/nsection.htm
+index 511a59b..600cf00 100644
+--- a/modules/luci-compat/luasrc/view/cbi/nsection.htm
++++ b/modules/luci-compat/luasrc/view/cbi/nsection.htm
+@@ -1,7 +1,7 @@
+ <% if self:cfgvalue(self.section) then section = self.section %>
+ 	<div class="cbi-section">
+ 		<% if self.title and #self.title > 0 then -%>
+-			<h3><%=self.title%></h3>
++			<h2><%=self.title%></h2>
+ 		<%- end %>
+ 		<% if self.description and #self.description > 0 then -%>
+ 			<div class="cbi-section-descr"><%=self.description%></div>
+@@ -19,7 +19,7 @@
+ 	<% if self.template_addremove then include(self.template_addremove) else -%>
+ 	<div class="cbi-section" id="cbi-<%=self.config%>-<%=self.section%>">
+ 		<% if self.title and #self.title > 0 then -%>
+-			<h3><%=self.title%></h3>
++			<h2><%=self.title%></h2>
+ 		<%- end %>
+ 		<div class="cbi-section-descr"><%=self.description%></div>
+ 		<input type="submit" class="btn cbi-button cbi-button-add" name="cbi.cns.<%=self.config%>.<%=self.section%>" value="<%:Add%>" />
+diff --git a/modules/luci-compat/luasrc/view/cbi/nullsection.htm b/modules/luci-compat/luasrc/view/cbi/nullsection.htm
+index 156f29d..2f87a05 100644
+--- a/modules/luci-compat/luasrc/view/cbi/nullsection.htm
++++ b/modules/luci-compat/luasrc/view/cbi/nullsection.htm
+@@ -1,6 +1,6 @@
+ <div class="cbi-section">
+ 	<% if self.title and #self.title > 0 then -%>
+-		<h3><%=self.title%></h3>
++		<h2><%=self.title%></h2>
+ 	<%- end %>
+ 	<% if self.description and #self.description > 0 then -%>
+ 		<div class="cbi-section-descr"><%=self.description%></div>
+diff --git a/modules/luci-compat/luasrc/view/cbi/tblsection.htm b/modules/luci-compat/luasrc/view/cbi/tblsection.htm
+index 1cba660..832d9c8 100644
+--- a/modules/luci-compat/luasrc/view/cbi/tblsection.htm
++++ b/modules/luci-compat/luasrc/view/cbi/tblsection.htm
+@@ -110,7 +110,7 @@ end
+ <!-- tblsection -->
+ <div class="cbi-section cbi-tblsection" id="cbi-<%=self.config%>-<%=self.sectiontype%>">
+ 	<% if self.title and #self.title > 0 then -%>
+-		<h3><%=self.title%></h3>
++		<h2><%=self.title%></h2>
+ 	<%- end %>
+ 	<%- if self.sortable then -%>
+ 		<input type="hidden" id="cbi.sts.<%=self.config%>.<%=self.sectiontype%>" name="cbi.sts.<%=self.config%>.<%=self.sectiontype%>" value="" />
+diff --git a/modules/luci-compat/luasrc/view/cbi/tsection.htm b/modules/luci-compat/luasrc/view/cbi/tsection.htm
+index 703e1ff..e44d2d4 100644
+--- a/modules/luci-compat/luasrc/view/cbi/tsection.htm
++++ b/modules/luci-compat/luasrc/view/cbi/tsection.htm
+@@ -1,6 +1,6 @@
+ <div class="cbi-section" id="cbi-<%=self.config%>-<%=self.sectiontype%>">
+ 	<% if self.title and #self.title > 0 then -%>
+-		<h3><%=self.title%></h3>
++		<h2><%=self.title%></h2>
+ 	<%- end %>
+ 	<% if self.error_msg and #self.error_msg > 0 then -%>
+ 		<div class="cbi-section-error">
+@@ -20,7 +20,7 @@
+ 		<%- section = k; isempty = false -%>
+ 
+ 		<% if not self.anonymous then -%>
+-			<h3><%=section:upper()%></h3>
++			<h2><%=section:upper()%></h2>
+ 		<%- end %>
+ 
+ 		<div class="cbi-section-node<% if self.tabs then %> cbi-section-node-tabbed<% end %>" id="cbi-<%=self.config%>-<%=section%>">
+diff --git a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js
+index 9e0c8a3..03c1f39 100644
+--- a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js
++++ b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js
+@@ -33,7 +33,7 @@ callDHCPLeases = rpc.declare({
+ CBILeaseStatus = form.DummyValue.extend({
+ 	renderWidget: function(section_id, option_id, cfgvalue) {
+ 		return E([
+-			E('h4', _('Active DHCP Leases')),
++			E('h2', _('Active DHCP Leases')),
+ 			E('table', { 'id': 'lease_status_table', 'class': 'table' }, [
+ 				E('tr', { 'class': 'tr table-titles' }, [
+ 					E('th', { 'class': 'th' }, _('Hostname')),
+@@ -52,7 +52,7 @@ CBILeaseStatus = form.DummyValue.extend({
+ CBILease6Status = form.DummyValue.extend({
+ 	renderWidget: function(section_id, option_id, cfgvalue) {
+ 		return E([
+-			E('h4', _('Active DHCPv6 Leases')),
++			E('h2', _('Active DHCPv6 Leases')),
+ 			E('table', { 'id': 'lease6_status_table', 'class': 'table' }, [
+ 				E('tr', { 'class': 'tr table-titles' }, [
+ 					E('th', { 'class': 'th' }, _('Host')),
+diff --git a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js
+index a4d5b1b..3b1d9e5 100644
+--- a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js
++++ b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js
+@@ -174,4 +174,4 @@ return render_network_status(inst);};return m.render().then(L.bind(function(m,no
+ else if(dsc.getAttribute('restart')=='1'){dsc.removeAttribute('restart');btns[0].classList.remove('spinning');btns[0].disabled=false;}});return Promise.all(tasks).then(L.bind(function(hosts_radios){const tasks=[];hosts_radios[1].forEach(r=>tasks.push(r.getWifiNetworks()));return Promise.all(tasks).then(function(data){hosts_radios[2]=[];for(let d of data)
+ hosts_radios[2].push.apply(hosts_radios[2],d);return hosts_radios;});},network)).then(L.bind(function(hosts_radios_wifis){const tasks=[];hosts_radios_wifis[2].forEach(hrw=>tasks.push(hrw.getAssocList()));return Promise.all(tasks).then(function(data){hosts_radios_wifis[3]=[];for(let i=0;i<data.length;i++){const wifiNetwork=hosts_radios_wifis[2][i];const radioDev=hosts_radios_wifis[1].filter(function(d){return d.getName()==wifiNetwork.getWifiDeviceName();})[0];for(let dy of data[i])
+ hosts_radios_wifis[3].push(Object.assign({radio:radioDev,network:wifiNetwork},dy));}
+-return hosts_radios_wifis;});},network)).then(L.bind(function(zones,data){data.push(zones);return data;},network,zones)).then(L.bind(this.poll_status,this,nodes));},this),5);const table=E('table',{'class':'table assoclist','id':'wifi_assoclist_table'},[E('tr',{'class':'tr table-titles'},[E('th',{'class':'th nowrap'},_('Network')),E('th',{'class':'th hide-xs'},_('MAC address')),E('th',{'class':'th'},_('Host')),E('th',{'class':'th'},_('Signal / Noise')),E('th',{'class':'th'},_('RX Rate / TX Rate'))])]);cbi_update_table(table,[],E('em',{'class':'spinning'},_('Collecting data...')));return E([nodes,E('h3',_('Associated Stations')),table]);},this,m));},handleReset:null});
+\ No newline at end of file
++return hosts_radios_wifis;});},network)).then(L.bind(function(zones,data){data.push(zones);return data;},network,zones)).then(L.bind(this.poll_status,this,nodes));},this),5);const table=E('table',{'class':'table assoclist','id':'wifi_assoclist_table'},[E('tr',{'class':'tr table-titles'},[E('th',{'class':'th nowrap'},_('Network')),E('th',{'class':'th hide-xs'},_('MAC address')),E('th',{'class':'th'},_('Host')),E('th',{'class':'th'},_('Signal / Noise')),E('th',{'class':'th'},_('RX Rate / TX Rate'))])]);cbi_update_table(table,[],E('em',{'class':'spinning'},_('Collecting data...')));return E([nodes,E('h2',_('Associated Stations')),table]);},this,m));},handleReset:null});
+\ No newline at end of file
+diff --git a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js
+index 69ab8f1..7998549 100644
+--- a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js
++++ b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js
+@@ -179,9 +179,9 @@ return baseclass.extend({
+ 		}, this)), E('em', _('There are no active leases')));
+ 
+ 		return E([
+-			E('h3', _('Active DHCP Leases')),
++			E('h2', _('Active DHCP Leases')),
+ 			table,
+-			E('h3', _('Active DHCPv6 Leases')),
++			E('h2', _('Active DHCPv6 Leases')),
+ 			table6
+ 		]);
+ 	},
+diff --git a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/index.js b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/index.js
+index da08ec1..53413fd 100644
+--- a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/index.js
++++ b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/index.js
+@@ -91,7 +91,7 @@ return view.extend({
+ 			var container = E('div');
+ 
+ 			rv.appendChild(E('div', { 'class': 'cbi-section', 'style': 'display:none' }, [
+-				title != '' ? E('h3', title) : '',
++				title != '' ? E('h2', title) : '',
+ 				container
+ 			]));
+ 
+diff --git a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/iptables.js b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/iptables.js
+index 917dada..b4dadcd 100644
+--- a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/iptables.js
++++ b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/iptables.js
+@@ -19,7 +19,7 @@ return view.extend({
+ 
+ 		if (!tdiv) {
+ 			tdiv = E('div', { 'data-table': '%s-%s'.format(is_ipv6 ? 'ipv6' : 'ipv4', table) }, [
+-				E('h3', {}, title),
++				E('h2', {}, title),
+ 				E('div')
+ 			]);
+ 
+@@ -58,7 +58,7 @@ return view.extend({
+ 
+ 		if (!cdiv) {
+ 			cdiv = E('div', { 'data-chain': chain }, [
+-				E('h4', { 'id': 'rule_%s-%s_%s'.format(is_ipv6 ? 'ipv6' : 'ipv4', table.toLowerCase(), chain) }, title),
++				E('h2', { 'id': 'rule_%s-%s_%s'.format(is_ipv6 ? 'ipv6' : 'ipv4', table.toLowerCase(), chain) }, title),
+ 				E('table', { 'class': 'table' }, [
+ 					E('tr', { 'class': 'tr table-titles' }, [
+ 						E('th', { 'class': 'th' }, _('Pkts.')),
+diff --git a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/nftables.js b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/nftables.js
+index a6f6bcf..98c939f 100644
+--- a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/nftables.js
++++ b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/nftables.js
+@@ -585,7 +585,7 @@ return view.extend({
+ 		}
+ 
+ 		var node = E('div', { 'class': 'nft-chain' }, [
+-			E('h4', {
++			E('h2', {
+ 				'id': '%h.%h'.format(spec.table, spec.name)
+ 			}, [ title ])
+ 		]);
+@@ -663,7 +663,7 @@ return view.extend({
+ 				'.ifacebadge.cbi-tooltip-container .cbi-tooltip { padding: .5em }'
+ 			]),
+ 			E('div', { 'class': 'nft-table' }, [
+-				E('h3', [ title ]),
++				E('h2', [ title ]),
+ 				E('div', { 'class': 'nft-chains' })
+ 			])
+ 		]);
+diff --git a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js
+index dfe19fc..3c432b7 100644
+--- a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js
++++ b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js
+@@ -259,23 +259,23 @@ return view.extend({
+ 			E('p', {}, [ _('The following rules are currently active on this system.') ]),
+ 			E('div', {}, [
+ 				E('div', { 'class': 'cbi-section', 'data-tab': 'ipv4routing', 'data-tab-title': _('IPv4 Routing') }, [
+-					E('h3', {}, [ _('IPv4 Neighbours') ]),
++					E('h2', {}, [ _('IPv4 Neighbours') ]),
+ 					neigh4tbl,
+ 
+-					E('h3', {}, [ _('Active IPv4 Routes') ]),
++					E('h2', {}, [ _('Active IPv4 Routes') ]),
+ 					route4tbl,
+ 
+-					E('h3', {}, [ _('Active IPv4 Rules') ]),
++					E('h2', {}, [ _('Active IPv4 Rules') ]),
+ 					rule4tbl
+ 				]),
+ 				E('div', { 'class': 'cbi-section', 'data-tab': 'ipv6routing', 'data-tab-title': _('IPv6 Routing') }, [
+-					E('h3', {}, [ _('IPv6 Neighbours') ]),
++					E('h2', {}, [ _('IPv6 Neighbours') ]),
+ 					neigh6tbl,
+ 
+-					E('h3', {}, [ _('Active IPv6 Routes') ]),
++					E('h2', {}, [ _('Active IPv6 Routes') ]),
+ 					route6tbl,
+ 
+-					E('h3', {}, [ _('Active IPv6 Rules') ]),
++					E('h2', {}, [ _('Active IPv6 Rules') ]),
+ 					rule6tbl
+ 				])
+ 			])
+diff --git a/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut b/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut
+index ef37c7a..bb5a49c 100644
+--- a/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut
++++ b/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut
+@@ -55,7 +55,7 @@
+ 		<div id="maincontent" class="container">
+ 			{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+ 				<div class="alert-message warning">
+-					<h4>{{ _('No password set!') }}</h4>
++					<h2>{{ _('No password set!') }}</h2>
+ 					<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+ 					{% if (dispatcher.lookup("admin/system/admin")): %}
+ 					  <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a></div>
+@@ -65,7 +65,7 @@
+ 
+ 			{% if (boardinfo.rootfs_type == "initramfs"): %}
+ 				<div class="alert-message warning">
+-					<h4>{{ _('System running in recovery (initramfs) mode.') }}</h4>
++					<h2>{{ _('System running in recovery (initramfs) mode.') }}</h2>
+ 					<p>{{ _('No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade') }}</p>
+ 					{% if (dispatcher.lookup("admin/system/flash")): %}
+ 					  <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/flash") }}">{{ _('Go to firmware upgrade...') }}</a></div>
+@@ -75,7 +75,7 @@
+ 
+ 			<noscript>
+ 				<div class="alert-message warning">
+-					<h4>{{ _('JavaScript required!') }}</h4>
++					<h2>{{ _('JavaScript required!') }}</h2>
+ 					<p>{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</p>
+ 				</div>
+ 			</noscript>

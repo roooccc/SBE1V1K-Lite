@@ -82,7 +82,7 @@ return view.extend({
 				return E('div', {}, [ notice, grey ]);
 			}
 			var status = E('div', { 'class': 'cbi-section', 'style': 'margin-bottom:1em;' }, [
-				E('h3', {}, _('运行状态')),
+				E('h2', {}, _('运行状态')),
 				E('div', {}, _('Tailscale IP：') + (data.ip || _('未登录或未获取到 IP'))),
 				E('pre', { 'style': 'white-space:pre-wrap;max-height:18em;overflow:auto;margin:.5em 0 0;' },
 					data.status || _('暂无状态信息'))

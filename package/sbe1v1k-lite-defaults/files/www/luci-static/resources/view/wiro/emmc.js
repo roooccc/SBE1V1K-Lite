@@ -24,7 +24,7 @@ function vendorCN(v) {
 function renderContent(emmc, onRefresh) {
 	if (!emmc || !emmc.present) {
 		return E('div', { 'class': 'cbi-section' }, [
-			E('h3', {}, '未检测到内置闪存'),
+			E('h2', {}, '未检测到内置闪存'),
 			E('p', {}, '当前设备未读取到 eMMC 硬件信息。')
 		]);
 	}
@@ -52,7 +52,7 @@ function renderContent(emmc, onRefresh) {
 	var ovTone = ovPct <= 70 ? 'ok' : (ovPct <= 88 ? 'warn' : 'crit');
 
 	var secOverview = E('div', { 'class': 'cbi-section' }, [
-		E('h3', {}, '健康概览'),
+		E('h2', {}, '健康概览'),
 		E('div', { 'class': 'wiro-pad' }, [
 			E('div', { 'class': 'wiro-banner', 'data-tone': bannerTone }, [
 				E('div', {}, [
@@ -107,7 +107,7 @@ function renderContent(emmc, onRefresh) {
 	];
 
 	var secDetail = E('div', { 'class': 'cbi-section' }, [
-		E('h3', {}, '闪存硬件信息'),
+		E('h2', {}, '闪存硬件信息'),
 		E('table', { 'class': 'table' }, rows.map(function(r) {
 			return E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td', 'style': 'width:34%;font-weight:600;' }, r[0]),

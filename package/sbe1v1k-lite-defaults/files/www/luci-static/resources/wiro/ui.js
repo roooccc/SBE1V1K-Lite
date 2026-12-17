@@ -8,7 +8,7 @@ function injectStyle() {
 		'.wiro-pad { padding:4px 24px 18px; }',
 		'@media (max-width: 768px) { .wiro-pad { padding:4px 14px 14px; } }',
 		'.wiro-sec-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:14px 24px 8px; }',
-		'.wiro-sec-head h3 { margin:0 !important; padding:0 !important; }',
+		'.wiro-sec-head h2 { margin:0 !important; padding:0 !important; }',
 		'.wiro-sec-sub { font-size:12.5px; opacity:0.72; margin-top:3px; }',
 		'.wiro-banner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 18px; border-radius:8px; background:var(--background-color-low, rgba(128,128,128,0.06)); border:1px solid var(--border-color-low, rgba(128,128,128,0.14)); border-left:4px solid var(--primary, #5e72e4); margin-bottom:14px; max-width:960px; }',
 		'.wiro-banner[data-tone="ok"] { border-left-color:#2dce89; }',

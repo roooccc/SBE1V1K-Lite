@@ -182,7 +182,7 @@ function renderRoamingPage(roam, onRefresh) {
 	}, '保存并应用');
 
 	var secConfig = E('div', { 'class': 'cbi-section' }, [
-		E('h3', {}, '漫游模式'),
+		E('h2', {}, '漫游模式'),
 		E('div', { 'class': 'cbi-section-descr' }, '选择一个适合家里的漫游模式，保存后会自动同步到本机全部 Wi-Fi。'),
 		E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, '漫游模式'),
@@ -272,7 +272,7 @@ function renderRoamingPage(roam, onRefresh) {
 	var secClients = E('div', { 'class': 'cbi-section' }, [
 		E('div', { 'class': 'wiro-sec-head' }, [
 			E('div', {}, [
-				E('h3', {}, '已连接的无线设备'),
+				E('h2', {}, '已连接的无线设备'),
 				E('div', { 'class': 'wiro-sec-sub' }, summaryParts.join(' · '))
 			]),
 			E('button', {

@@ -104,7 +104,7 @@ return view.extend({
 				return E('div', {}, [ notice, grey ]);
 			}
 			var status = E('div', { 'class': 'cbi-section', 'style': 'margin-bottom:1em;' }, [
-				E('h3', {}, _('运行状态')),
+				E('h2', {}, _('运行状态')),
 				E('div', {}, _('节点信息：') + (data.info || _('暂无节点信息'))),
 				E('pre', { 'style': 'white-space:pre-wrap;max-height:18em;overflow:auto;margin:.5em 0 0;' },
 					data.networks || _('暂无已加入网络'))

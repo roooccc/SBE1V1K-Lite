@@ -243,7 +243,7 @@ local sectiontype = "_"..self.config.."_"..string.match(self.sectiontype, "[%w_]
 <!-- tblsection -->
 <fieldset class="cbi-section oc" id="cbi-<%=self.config%>-<%=self.sectiontype%>">
     <%- if self.title and #self.title > 0 then -%>
-        <h3><%=self.title%></h3>
+        <h2><%=self.title%></h2>
     <%- end -%>
     <%- if self.sortable then -%>
         <input type="hidden" id="cbi.sts.<%=self.config%>.<%=self.sectiontype%>" name="cbi.sts.<%=self.config%>.<%=self.sectiontype%>" value="" />
@@ -361,7 +361,7 @@ local sectiontype = "_"..self.config.."_"..string.match(self.sectiontype, "[%w_]
                     -%>
                             <tr class="tr cbi-section-table-row<% if self.extedit or self.rowcolors then %> cbi-rowstyle-<%=rowstyle()%><% end %>" id="cbi-<%=self.config%>-<%=section%>">
                             <%- if not self.anonymous then -%>
-                                <th><h3><%=(type(self.sectiontitle) == "function") and self:sectiontitle(section) or k%></h3></th>
+                                <th><h2><%=(type(self.sectiontitle) == "function") and self:sectiontitle(section) or k%></h2></th>
                             <%- end -%>
                             <td class="td cbi-section-table-cell">
                                 <p><%=num%></p>
