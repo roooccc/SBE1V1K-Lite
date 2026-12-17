@@ -1,0 +1,167 @@
+name: Upstream watch (orangeyoo source-1.0)
+
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare main with upstream orangeyoo source-1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OURS="${GITHUB_REPOSITORY}"
+          UPSTREAM="orangeyoo/SBE1V1K-RTQ7300T-IPQ9574-OpenWrt-iStoreOS-WiFi7"
+          UPSTREAM_BRANCH="source-1.0"
+          TITLE="[upstream-watch] orangeyoo source-1.0 has updates"
+
+          work=$(mktemp -d)
+          cd "$work"
+          git init -q
+          git remote add ours "https://github.com/${OURS}.git"
+          git remote add upstream "https://github.com/${UPSTREAM}.git"
+          git fetch -q --no-tags --filter=blob:none ours "+refs/heads/main:refs/remotes/ours/main"
+          git fetch -q --no-tags --filter=blob:none upstream "+refs/heads/${UPSTREAM_BRANCH}:refs/remotes/upstream/${UPSTREAM_BRANCH}"
+
+          ours_sha=$(git rev-parse refs/remotes/ours/main)
+          up_sha=$(git rev-parse "refs/remotes/upstream/${UPSTREAM_BRANCH}")
+          ours_short=${ours_sha:0:12}
+          up_short=${up_sha:0:12}
+
+          issue_num=$(gh issue list --repo "$OURS" --state open --limit 100 --json number,title \
+            | jq -r --arg t "$TITLE" '.[] | select(.title == $t) | .number' | head -n1 || true)
+
+          {
+            echo "### Upstream watch"
+            echo "- main: ${ours_sha}"
+            echo "- orangeyoo/source-1.0: ${up_sha}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if git merge-base --is-ancestor "$up_sha" "$ours_sha"; then
+            echo "Upstream ${UPSTREAM_BRANCH} (${up_sha}) is already contained in main (${ours_sha})."
+            echo "- status: up to date (upstream tip is an ancestor of main)" >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "${issue_num:-}" ]; then
+              gh issue comment "$issue_num" --repo "$OURS" \
+                --body "Upstream ${up_short} is now contained in main; closing this tracking issue."
+              gh issue close "$issue_num" --repo "$OURS" || true
+            fi
+            exit 0
+          fi
+
+          marker="<!-- upstream-watch-sha: ${up_sha} -->"
+          if [ -n "${issue_num:-}" ]; then
+            existing_body=$(gh issue view "$issue_num" --repo "$OURS" --json body -q .body)
+            if printf '%s\n' "$existing_body" | grep -qF "$marker"; then
+              echo "Open issue #${issue_num} already tracks upstream ${up_sha}."
+              echo "- status: update pending (already tracked by issue #${issue_num})" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+
+          base=$(git merge-base "$ours_sha" "$up_sha" || true)
+          if [ -n "$base" ]; then
+            base_short=${base:0:12}
+            changed_all=$(git diff --name-only "${base}..${up_sha}")
+            changed_code=$(printf '%s\n' "$changed_all" | grep -v '^docs/badges/' || true)
+            if [ -z "$changed_code" ]; then
+              echo "Only docs/badges assets changed upstream (${base_short}..${up_short}); skipping notification."
+              echo "- status: only docs/badges changed; skipped" >> "$GITHUB_STEP_SUMMARY"
+              if [ -n "${issue_num:-}" ]; then
+                gh issue comment "$issue_num" --repo "$OURS" \
+                  --body "Only badge assets changed upstream; closing this tracking issue."
+                gh issue close "$issue_num" --repo "$OURS" || true
+              fi
+              exit 0
+            fi
+            count=$(git rev-list --count "${base}..${up_sha}")
+            diffstat=$(git diff --shortstat "${base}..${up_sha}" || true)
+            commits=$(git log --no-merges --format="- %h %s (%ad)" --date=short "${base}..${up_sha}" | head -n 25)
+            files=$(printf '%s\n' "$changed_code" | head -n 30 | sed 's/^/- /')
+          else
+            base_short="none"
+            count="unknown"
+            diffstat=""
+            commits="(no common merge base found)"
+            files="(unavailable)"
+          fi
+          latest_subject=$(git log -1 --format='%s' "$up_sha")
+          latest_date=$(git log -1 --format='%cI' "$up_sha")
+          compare_url="https://github.com/${UPSTREAM}/commit/${up_sha}"
+
+          body=$(cat <<EOF
+          ## Upstream update detected
+
+          - Repository: https://github.com/${UPSTREAM}
+          - Branch: ${UPSTREAM_BRANCH}
+          - Latest upstream commit: ${up_short} — ${latest_subject} (${latest_date})
+          - Link: ${compare_url}
+          - Current main: ${ours_short}
+          - Merge base: ${base_short}
+          - New commits: ${count} ${diffstat}
+
+          ### New upstream commits
+
+          ${commits}
+
+          ### Changed paths (first 30)
+
+          ${files}
+
+          ### Next steps (manual review required — never auto-merge)
+
+          This workflow is notification-only: it never modifies main or overwrites
+          SBE1V1K-Lite custom files.
+
+          1. Fetch and inspect upstream on a temporary sync branch:
+
+          ~~~bash
+          git fetch upstream source-1.0
+          git switch -c sync/upstream-$(date +%Y%m%d)
+          git log --oneline main..upstream/source-1.0
+          ~~~
+
+          2. Merge upstream only on that sync branch, then audit the diff:
+
+          ~~~bash
+          git merge upstream/source-1.0
+          git diff --stat main...HEAD
+          ~~~
+
+          3. Preserve all existing customizations: keep package/sbe1v1k-lite-defaults,
+             package/sbe1v1k-lite-quickstart, package/luci-app-sbe-hardware, release
+             scripts and the slim UI choices. Port new orangeyoo-defaults /
+             orangeyoo-quickstart changes into the Lite package names instead of
+             replacing custom files or re-adding orangeyoo-* / LED/fan pages.
+
+          4. Run release/build.sh and verify the resulting firmware before updating
+             main. Never fast-forward main to upstream directly.
+
+          ${marker}
+          EOF
+          )
+
+          {
+            echo "- status: update available (${count} new commits since ${base_short})"
+            echo "- latest upstream: ${up_sha} (${latest_subject})"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "${issue_num:-}" ]; then
+            gh issue edit "$issue_num" --repo "$OURS" --body "$body"
+            echo "Updated issue #${issue_num} for upstream ${up_sha}."
+          else
+            gh issue create --repo "$OURS" --title "$TITLE" --body "$body"
+            echo "Created upstream tracking issue for ${up_sha}."
+          fi
