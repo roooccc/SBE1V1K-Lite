@@ -39,6 +39,7 @@ trap 'rm -rf "$W"' EXIT
 # ---- 1. shell syntax (sh -n / bash -n) -------------------------------------
 say "shell syntax"
 bash -n release/mkrelease.sh release/build.sh release/tests/run.sh || fail "bash -n release scripts"
+bash -n feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call || fail "bash -n package-manager-call"
 for f in \
 	package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply \
 	package/luci-app-sbe-hardware/root/etc/init.d/sbe-lanctrl \
@@ -48,10 +49,24 @@ for f in \
 	package/sbe1v1k-lite-defaults/files/etc/uci-defaults/* \
 	package/sbe-pppoe-padt/files/ip-up \
 	package/sbe-pppoe-padt/files/ip-down \
-	package/sbe-pppoe-padt/files/sbe-pppoe-padt.init; do
+	package/sbe-pppoe-padt/files/sbe-pppoe-padt.init \
+	target/linux/feeds/ipq95xx/base-files/etc/init.d/* \
+	target/linux/feeds/ipq95xx/base-files/etc/hotplug.d/*/* \
+	target/linux/feeds/ipq95xx/base-files/usr/sbin/*; do
 	[ -f "$f" ] || continue
 	head -n1 "$f" 2>/dev/null | grep -qE '^#!.*/(sh|ash|bash)' || continue
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
+done
+
+# ---- 1b. target base-files scripts must be executable ----------------------
+say "target script modes"
+for f in \
+	target/linux/feeds/ipq95xx/base-files/etc/init.d/* \
+	target/linux/feeds/ipq95xx/base-files/etc/hotplug.d/*/* \
+	target/linux/feeds/ipq95xx/base-files/usr/sbin/*; do
+	[ -f "$f" ] || continue
+	head -n1 "$f" 2>/dev/null | grep -q '^#!' || continue
+	[ -x "$f" ] || fail "target script not executable: $f"
 done
 
 # ---- 2. ucode syntax (compile with mock uci + shared lib) ------------------
@@ -69,8 +84,15 @@ for f in \
 	fi
 done
 
-# ---- 3. JS syntax (optional: needs node) -----------------------------------
-if command -v node >/dev/null 2>&1; then
+# ---- 3. JS syntax (required: node/nodejs) ----------------------------------
+NODE_BIN=${NODE:-}
+if [ -z "$NODE_BIN" ]; then
+	for c in node nodejs "$HOME/.local/node/bin/node" "$HOME/.local/bin/node"; do
+		if command -v "$c" >/dev/null 2>&1; then NODE_BIN=$(command -v "$c"); break; fi
+		if [ -x "$c" ]; then NODE_BIN="$c"; break; fi
+	done
+fi
+if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 	say "JS syntax"
 	for f in \
 		package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware/*.js \
@@ -78,12 +100,12 @@ if command -v node >/dev/null 2>&1; then
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/wiro/*.js \
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js; do
 		[ -f "$f" ] || continue
-		if ! node -e "const fs=require('fs'); const s=fs.readFileSync(process.argv[1],'utf8'); try { new Function(s); } catch (e) { console.error(e.message); process.exit(1); }" "$f" >"$W/jserr" 2>&1; then
+		if ! "$NODE_BIN" -e "const fs=require('fs'); const s=fs.readFileSync(process.argv[1],'utf8'); try { new Function(s); } catch (e) { console.error(e.message); process.exit(1); }" "$f" >"$W/jserr" 2>&1; then
 			fail "JS syntax $f: $(head -n 3 "$W/jserr" | tr '\n' ' ')"
 		fi
 	done
 else
-	say "JS syntax skipped (node not found)"
+	fail "JS syntax check requires node (install nodejs or set NODE=/path/to/node)"
 fi
 
 # ---- 4. ucode unit tests ---------------------------------------------------
@@ -101,6 +123,45 @@ if ! TEST_UCI_STATE="$W/uci-state.json" \
      TEST_LAN="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc" \
      "$UCODE" -L "$MOCK" -L "$LIBDIR" release/tests/test_api_mock.uc; then
 	fail "test_api_mock.uc"
+fi
+
+# ---- 6. native package manager IPv4 preference ------------------------------
+say "package-manager-call IPv4 preference"
+PM="$TOP/feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call"
+if [ -f "$PM" ]; then
+	pmw="$W/pm-ipv4"
+	mkdir -p "$pmw/bin" "$pmw/ipv4-bin"
+	cat > "$pmw/jshn.sh" <<'EOF'
+json_init() { _json="{"; }
+json_add_int() { _json="$_json\"$1\":$2,"; }
+json_add_string() { _json="$_json\"$1\":\"$2\","; }
+json_dump() { printf '%s}\n' "${_json%,}"; }
+EOF
+	cat > "$pmw/bin/uci" <<'EOF'
+#!/bin/sh
+[ "${TEST_IPV4:-0}" = 1 ] && echo 1 || echo 0
+EOF
+	cat > "$pmw/bin/opkg" <<'EOF'
+#!/bin/sh
+echo "OPKG_PATH=$PATH"
+EOF
+	printf '#!/bin/sh\nexit 0\n' > "$pmw/bin/flock"
+	printf '#!/bin/sh\nexit 0\n' > "$pmw/ipv4-bin/wget"
+	chmod +x "$pmw/bin/uci" "$pmw/bin/opkg" "$pmw/bin/flock" "$pmw/ipv4-bin/wget"
+	sed -e "s#/usr/share/libubox/jshn.sh#$pmw/jshn.sh#g" \
+	    -e "s#/usr/bin/apk#$pmw/no-apk#g" \
+	    -e "s#/usr/libexec/istore/ipv4-bin#$pmw/ipv4-bin#g" \
+	    -e "s#/tmp/ipkg#$pmw/ipkg#g" "$PM" > "$pmw/pm-call.sh"
+	if ! TEST_IPV4=1 PATH="$pmw/bin:$PATH" bash "$pmw/pm-call.sh" update > "$pmw/on.out" 2>&1 ||
+	   ! grep -q "OPKG_PATH=$pmw/ipv4-bin:" "$pmw/on.out"; then
+		fail "package-manager-call should prepend ipv4-bin when istore.ipv4=1: $(head -c 200 "$pmw/on.out" | tr '\n' ' ')"
+	fi
+	if ! TEST_IPV4=0 PATH="$pmw/bin:$PATH" bash "$pmw/pm-call.sh" update > "$pmw/off.out" 2>&1 ||
+	   grep -q "OPKG_PATH=$pmw/ipv4-bin" "$pmw/off.out"; then
+		fail "package-manager-call should keep PATH when istore.ipv4=0: $(head -c 200 "$pmw/off.out" | tr '\n' ' ')"
+	fi
+else
+	fail "missing $PM"
 fi
 
 if [ "$FAIL" = 0 ]; then

@@ -1,6 +1,6 @@
 #!/bin/sh
-# SBE1V1K: keep segmentation offload off on the WAN (eth1, nss-dp).
-# With TSO/SG on, router-terminated TCP can wedge the 2.5G TX queue after
+# SBE1V1K: keep segmentation offload off on the current WAN port (nss-dp).
+# With TSO/SG on, router-terminated TCP can wedge the WAN TX queue after
 # hours (see sbe-10g-offload). The nss-dp driver turns TSO/SG back on about
 # 3 s after the boot-time ethtool call, while the port is reconfigured
 # (traced 2026-11-22: off at 10 s, on at 24 s, no ethtool -K call in
@@ -10,11 +10,24 @@ case "$INTERFACE" in
 	wan|wan6) ;;
 	*) exit 0 ;;
 esac
-[ -e /sys/class/net/eth1 ] || exit 0
+wan_device() {
+	local dev
+	dev=$(uci -q get network.wan.device 2>/dev/null || true)
+	[ -n "$dev" ] || dev=$(uci -q get network.wan.ifname 2>/dev/null || true)
+	dev=${dev%% *}
+	case "$dev" in
+		eth[0-9]*) ;;
+		*) dev=eth1 ;;
+	esac
+	echo "$dev"
+}
+wan=$(wan_device)
+[ -e "/sys/class/net/$wan" ] || exit 0
 (
 	sleep 5
-	ethtool -k eth1 2>/dev/null | grep -q -E '^(tcp-segmentation-offload|scatter-gather): on' || exit 0
-	ethtool -K eth1 tso off gso off sg off 2>/dev/null
-	logger -t sbe-wan-tso "eth1: TSO/SG were re-enabled by the driver, turned off again"
+	[ -e "/sys/class/net/$wan" ] || exit 0
+	ethtool -k "$wan" 2>/dev/null | grep -q -E '^(tcp-segmentation-offload|scatter-gather): on' || exit 0
+	ethtool -K "$wan" tso off gso off sg off 2>/dev/null
+	logger -t sbe-wan-tso "$wan: TSO/SG were re-enabled by the driver, turned off again"
 ) >/dev/null 2>&1 &
 exit 0

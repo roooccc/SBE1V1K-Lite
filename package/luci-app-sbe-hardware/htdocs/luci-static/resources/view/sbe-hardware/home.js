@@ -19,6 +19,7 @@ var SVG_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 var SVG_LAN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5"/><path d="M5 17v-3h14v3"/></svg>';
 var SVG_GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"/></svg>';
 var SVG_BOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></svg>';
+var SVG_SWITCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14"/><path d="m15 5 3 3-3 3"/><path d="M20 16H6"/><path d="m9 13-3 3 3 3"/></svg>';
 
 function iconSpan(svg, cls) {
 	var el = E('span', { 'class': cls || '' });
@@ -413,6 +414,171 @@ function renderSimpleSuccess(body, title, msg) {
 	]));
 }
 
+/* ---------------- port config modal (网口配置) ---------------- */
+
+function openPortConfigModal() {
+	var body = E('div', { 'class': 'sbe-home-modal-body' }, [
+		modalTitle(_('网口配置')),
+		E('div', { 'class': 'sbe-home-loading' }, _('加载中...'))
+	]);
+	openModal([ body ]);
+	S.callHome('portcfg-get').then(function(d) {
+		renderPortConfigForm(body, d);
+	}).catch(function(e) {
+		while (body.firstChild)
+			body.removeChild(body.firstChild);
+		body.appendChild(modalTitle(_('网口配置')));
+		body.appendChild(E('div', { 'class': 'sbe-home-modal-msg is-error' }, _('加载配置失败：') + S.errorText(e)));
+		body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
+			E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('关闭'))
+		]));
+	});
+}
+
+function renderPortConfigForm(body, d) {
+	d = d || {};
+	var devices = d.devices || [];
+	var state = {
+		lan: {},
+		wan: d.wanPort || '',
+		hasWan: !!d.hasWan
+	};
+	(d.lanPorts || []).forEach(function(p) { state.lan[p] = true; });
+	var lanIface = d.lanIface || 'lan';
+	var wanIface = d.wanIface || 'wan';
+
+	while (body.firstChild)
+		body.removeChild(body.firstChild);
+	body.appendChild(modalTitle(_('网口配置')));
+
+	if (!devices.length) {
+		body.appendChild(E('div', { 'class': 'sbe-home-modal-msg is-error' }, _('未检测到可配置的物理网口')));
+		body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
+			E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('关闭'))
+		]));
+		return;
+	}
+
+	var errBox = E('div', { 'class': 'sbe-home-modal-msg is-error', 'style': 'display:none' });
+	var boxes = [];
+
+	function refreshInputs() {
+		boxes.forEach(function(b) {
+			if (b.role == 'lan')
+				b.input.checked = !!state.lan[b.dev];
+			else
+				b.input.checked = (state.wan == b.dev);
+		});
+	}
+	function setLan(dev, checked) {
+		if (checked) {
+			state.lan[dev] = true;
+			if (state.wan == dev)
+				state.wan = '';
+		} else {
+			delete state.lan[dev];
+		}
+		refreshInputs();
+	}
+	function setWan(dev, checked) {
+		if (checked) {
+			state.wan = dev;
+			delete state.lan[dev];
+		} else if (state.wan == dev) {
+			state.wan = '';
+		}
+		refreshInputs();
+	}
+
+	var headerCells = [
+		E('th', { 'class': 'th' }, _('接口'))
+	];
+	devices.forEach(function(p) {
+		var up = p.linkState && p.linkState != 'DOWN';
+		var info = [];
+		if (p.present)
+			info.push(up ? _('已连接') : _('未连接'));
+		if (up && p.linkSpeed)
+			info.push(p.linkSpeed);
+		headerCells.push(E('th', { 'class': 'th sbe-portcfg-col' }, [
+			E('div', { 'class': 'sbe-portcfg-dev' }, p.name || ''),
+			info.length ? E('div', { 'class': 'sbe-portcfg-state' + (up ? '' : ' is-down') }, info.join(' · ')) : null
+		]));
+	});
+
+	var table = E('table', { 'class': 'table sbe-portcfg-table' }, [
+		E('tr', { 'class': 'tr table-titles' }, headerCells)
+	]);
+
+	function addRoleRow(role, title, subtitle) {
+		var cells = [
+			E('td', { 'class': 'td' }, [
+				E('div', { 'class': 'sbe-portcfg-role' }, title),
+				E('div', { 'class': 'sbe-portcfg-sub' }, subtitle)
+			])
+		];
+		devices.forEach(function(p) {
+			var dev = p.name;
+			var input = E('input', { 'type': 'checkbox' });
+			input.checked = (role == 'lan') ? !!state.lan[dev] : (state.wan == dev);
+			input.addEventListener('change', function(ev) {
+				if (role == 'lan')
+					setLan(dev, ev.target.checked);
+				else
+					setWan(dev, ev.target.checked);
+			});
+			boxes.push({ dev: dev, role: role, input: input });
+			cells.push(E('td', { 'class': 'td sbe-portcfg-cell' }, [ input ]));
+		});
+		table.appendChild(E('tr', { 'class': 'tr' }, cells));
+	}
+
+	addRoleRow('lan', _('LAN'), lanIface + (d.lanDevice ? ' · ' + d.lanDevice : ''));
+	if (state.hasWan)
+		addRoleRow('wan', _('WAN'), wanIface);
+
+	var saveBtn = E('button', { 'class': 'btn cbi-button cbi-button-positive important', 'type': 'button' }, _('保存并应用'));
+	saveBtn.addEventListener('click', function() {
+		showErr(errBox, '');
+		var lanPorts = [];
+		devices.forEach(function(p) {
+			if (state.lan[p.name])
+				lanPorts.push(p.name);
+		});
+		if (!lanPorts.length) {
+			showErr(errBox, _('至少保留一个 LAN 网口'));
+			return;
+		}
+		if (state.hasWan && !state.wan) {
+			showErr(errBox, _('请选择一个 WAN 网口'));
+			return;
+		}
+		if (state.hasWan && state.lan[state.wan]) {
+			showErr(errBox, _('同一网口不能同时分配给 LAN 和 WAN'));
+			return;
+		}
+		var payload = { lanPorts: lanPorts };
+		if (state.hasWan)
+			payload.wanPort = state.wan;
+		saveBtn.disabled = true;
+		S.callHome('portcfg-set', payload).then(function() {
+			S.confirmNetSoon();
+			renderSimpleSuccess(body, _('网口配置'), _('网口配置已保存并正在应用'));
+		}).catch(function(e) {
+			saveBtn.disabled = false;
+			showErr(errBox, _('配置失败：') + S.errorText(e));
+		});
+	});
+
+	body.appendChild(E('div', { 'class': 'sbe-home-modal-msg' }, _('勾选各物理网口所属的 LAN / WAN 接口；同一网口只能分配给一个接口，WAN 只能选择一个网口。保存后自动应用，90 秒内未确认将自动回滚。')));
+	body.appendChild(E('div', { 'class': 'sbe-portcfg-wrap' }, [ table ]));
+	body.appendChild(errBox);
+	body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
+		E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('取消')),
+		saveBtn
+	]));
+}
+
 /* ---------------- software source modal ---------------- */
 
 function openSoftSourceModal() {
@@ -547,6 +713,7 @@ return view.extend({
 
 		var config = E('div', { 'class': 'sbe-home-config' }, [
 			tile(_('内网配置'), SVG_LAN, openLanModal),
+			tile(_('网口配置'), SVG_SWITCH, openPortConfigModal),
 			tile(_('DNS配置'), SVG_GLOBE, openDnsModal),
 			tile(_('软件源配置'), SVG_BOX, openSoftSourceModal)
 		]);

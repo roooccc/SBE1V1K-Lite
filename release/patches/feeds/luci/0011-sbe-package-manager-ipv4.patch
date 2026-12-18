@@ -1,0 +1,29 @@
+From: SBE1V1K-Lite <sbe1v1k-lite@localhost>
+Subject: [PATCH] sbe: force IPv4 for package manager downloads when enabled
+
+The native LuCI package manager calls opkg directly. opkg uses wget, which
+prefers IPv6; when IPv6 TCP to downloads.openwrt.org stalls, "Update lists"
+hangs for many minutes and holds the global opkg lock (also blocking iStore
+installs). iStore already prepends /usr/libexec/istore/ipv4-bin when
+istore.istore.ipv4=1. Do the same in package-manager-call for
+install/update/upgrade/remove so both package managers behave consistently.
+
+diff --git a/applications/luci-app-package-manager/root/usr/libexec/package-manager-call b/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
+index 3a417578..f8830fcb 100755
+--- a/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
++++ b/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
+@@ -31,6 +31,14 @@ case "$action" in
+ 		(
+ 			cmd="$ipkg_bin"
+ 
++			# SBE1V1K-Lite: use the same IPv4 wrappers as iStore when
++			# istore.istore.ipv4=1. opkg runs wget, and IPv6 to the OpenWrt
++			# CDN can stall update/install for minutes while holding the
++			# global opkg lock.
++			if [ "$ipkg_bin" = "opkg" ] && [ "$(uci -q get istore.istore.ipv4)" = "1" ] && [ -x /usr/libexec/istore/ipv4-bin/wget ]; then
++				export PATH="/usr/libexec/istore/ipv4-bin:$PATH"
++			fi
++
+ 			# APK have command renamed
+ 			if [ $ipkg_bin = "apk" ]; then
+ 				case "$action" in

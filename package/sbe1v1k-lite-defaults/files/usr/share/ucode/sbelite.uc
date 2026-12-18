@@ -495,11 +495,11 @@ export function net_rollback_confirm() {
 	system('if [ -f /tmp/sbe-net-rollback/pid ]; then kill "$(cat /tmp/sbe-net-rollback/pid)" 2>/dev/null || true; fi; rm -rf /tmp/sbe-net-rollback');
 };
 
-export function net_rollback_arm(files, seconds) {
+export function net_rollback_arm(files, seconds, extra_cmd) {
 	net_rollback_confirm();
 	let names = [];
 	for (let cfg in files) {
-		if (!match(cfg, /^[a-zA-Z0-9_]+$/))
+		if (!match(cfg, /^[a-zA-Z0-9_-]+$/))
 			continue;
 		if (access('/etc/config/' + cfg))
 			push(names, cfg);
@@ -520,8 +520,14 @@ export function net_rollback_arm(files, seconds) {
 			'[ -f /tmp/sbe-net-rollback/%s ] && cp -f /tmp/sbe-net-rollback/%s /etc/config/%s; ',
 			cfg, cfg, cfg);
 	}
+	let extra = '';
+	if (extra_cmd != null) {
+		let ec = trim('' + extra_cmd);
+		if (ec != '' && match(ec, /^[A-Za-z0-9_ .;:\/-]+$/))
+			extra = sprintf('(%s) >/dev/null 2>&1 || true; ', ec);
+	}
 	system(sprintf(
-		"(sleep %d; if [ -d /tmp/sbe-net-rollback ]; then %s rm -rf /tmp/sbe-net-rollback; logger -t sbe-net-rollback 'network config not confirmed, rolled back'; /etc/init.d/network reload >/dev/null 2>&1; /etc/init.d/dnsmasq restart >/dev/null 2>&1; /etc/init.d/firewall reload >/dev/null 2>&1; /etc/init.d/odhcpd restart >/dev/null 2>&1; fi) >/dev/null 2>&1 & echo $! > /tmp/sbe-net-rollback/pid",
-		secs, restore));
+		"(sleep %d; if [ -d /tmp/sbe-net-rollback ]; then %s rm -rf /tmp/sbe-net-rollback; logger -t sbe-net-rollback 'network config not confirmed, rolled back'; /etc/init.d/network reload >/dev/null 2>&1; /etc/init.d/dnsmasq restart >/dev/null 2>&1; /etc/init.d/firewall reload >/dev/null 2>&1; /etc/init.d/odhcpd restart >/dev/null 2>&1; %sfi) >/dev/null 2>&1 & echo $! > /tmp/sbe-net-rollback/pid",
+		secs, restore, extra));
 	return true;
 };

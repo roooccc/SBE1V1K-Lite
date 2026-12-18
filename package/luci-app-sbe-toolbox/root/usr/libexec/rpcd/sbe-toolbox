@@ -4,7 +4,7 @@
 import { readfile, writefile, popen, access, stat } from 'fs';
 import { cursor } from 'uci';
 import {
-	trim, run_cmd, spawn_bg, is_random_mac, lookup_vendors,
+	trim, valid_ipv4, run_cmd, spawn_bg, is_random_mac, lookup_vendors,
 	wiro_read_aliases, wiro_main_devices, net_rollback_arm, net_rollback_confirm
 } from 'sbelite';
 
@@ -350,8 +350,23 @@ function apply_mesh(args) {
 	let main_gw = trim(args.main_gw || '');
 	let node_slot = int(args.node_slot || 1);
 
+	if (role != 'standalone' && role != 'main' && role != 'node')
+		return { ok: false, error: '无效的 Mesh 角色' };
 	if (role != 'standalone' && length(mesh_id) < 2)
 		return { ok: false, error: 'Mesh ID 至少需要 2 个字符' };
+	if (!match(channel, /^[0-9]{1,3}$/) || int(channel) < 1 || int(channel) > 233)
+		return { ok: false, error: '无效的信道' };
+	if (htmode != 'EHT320' && htmode != 'EHT160' && htmode != 'EHT80' &&
+	    htmode != 'HE160' && htmode != 'HE80' && htmode != 'VHT80' && htmode != 'VHT160')
+		return { ok: false, error: '无效的频宽模式' };
+	if (length(mesh_key) > 0 && length(mesh_key) < 8)
+		return { ok: false, error: 'Mesh 密码至少需要 8 位' };
+	if (node_slot != 1 && node_slot != 2)
+		return { ok: false, error: '无效的节点槽位' };
+	if (node_ip != '' && !valid_ipv4(node_ip))
+		return { ok: false, error: '节点 IP 格式错误' };
+	if (main_gw != '' && !valid_ipv4(main_gw))
+		return { ok: false, error: '主路由网关格式错误' };
 
 	let c = cursor();
 	c.load('wireless');
@@ -442,11 +457,14 @@ function apply_roaming(args) {
 	let v = args.ieee80211v ? '1' : '0';
 	let r = args.ieee80211r ? '1' : '0';
 	let md = trim(args.mobility_domain || '4f57');
-	let rssi = int(args.rssi_threshold || 0);
+	let rssi_raw = trim('' + (args.rssi_threshold != null ? args.rssi_threshold : 0));
+	let rssi = int(rssi_raw);
 	let protect_2g = (args.protect_2g_iot != false);
 
 	if (r == '1' && !match(md, /^[0-9a-fA-F]{4}$/))
 		return { ok: false, error: '漫游域 (Mobility Domain) 必须是 4 位十六进制字符，例如 4f57' };
+	if (!match(rssi_raw, /^-?[0-9]{1,3}$/) || rssi < -100 || rssi > 0)
+		return { ok: false, error: '弱信号阈值必须在 -100 到 0 之间' };
 
 	let c = cursor();
 	c.load('wireless');

@@ -79,3 +79,15 @@
 .sbe-dm-form-grid .sbe-dm-slot input[type="text"]{width:76px;text-align:center}
 .sbe-dm-slot-actions{display:flex;align-items:center;margin-top:2px}
 .sbe-dm-tb-tip{font-size:12px;color:var(--text-color-medium,#666);white-space:nowrap}
+
+.sbe-portcfg-wrap{overflow-x:auto;border:1px solid var(--border-color-high,#ccc);border-radius:4px;margin-top:10px}
+.sbe-portcfg-table{width:100%;border-collapse:collapse;margin:0;font-size:13px}
+.sbe-portcfg-table .th,.sbe-portcfg-table .td{padding:8px 10px;border-top:1px solid var(--border-color-medium,#ddd);text-align:center;vertical-align:middle;white-space:nowrap}
+.sbe-portcfg-table .table-titles .th{border-top:none;background:var(--background-color-low,#f5f5f5);font-weight:700;color:var(--text-color-high,#404040)}
+.sbe-portcfg-table .th:first-child,.sbe-portcfg-table .td:first-child{text-align:left;min-width:110px}
+.sbe-portcfg-dev{font-weight:700}
+.sbe-portcfg-state{font-size:12px;font-weight:400;color:var(--text-color-medium,#666);margin-top:2px}
+.sbe-portcfg-state.is-down{color:var(--text-color-low,#99a1af)}
+.sbe-portcfg-role{font-weight:700}
+.sbe-portcfg-sub{font-size:12px;color:var(--text-color-medium,#666);margin-top:2px}
+.sbe-portcfg-cell input[type="checkbox"]{margin:0;cursor:pointer}

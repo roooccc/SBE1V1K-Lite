@@ -13,12 +13,17 @@ function default_data() {
 		network: {
 			lan: { '.type': 'interface', proto: 'static', ipaddr: '192.168.30.1', netmask: '255.255.255.0', device: 'br-lan' },
 			wan: { '.type': 'interface', proto: 'dhcp', device: 'eth1', peerdns: '1', dns: [ '1.1.1.1', '8.8.8.8' ] },
-			br_lan: { '.type': 'device', name: 'br-lan', ports: [ 'eth0', 'eth2', 'eth3' ] }
+			wan6: { '.type': 'interface', proto: 'dhcpv6', device: 'eth1' },
+			br_lan: { '.type': 'device', name: 'br-lan', type: 'bridge', ports: [ 'eth0', 'eth2', 'eth3' ] }
 		},
 		dhcp: {
 			lan: { '.type': 'dhcp', interface: 'lan', start: '100', limit: '150', ignore: '0', leasetime: '12h' }
 		},
-		firewall: {},
+		firewall: {
+			zlan: { '.type': 'zone', name: 'lan', network: [ 'lan' ] },
+			zwan: { '.type': 'zone', name: 'wan', network: [ 'wan', 'wan6' ] }
+		},
+		'sbe-wan-txwatch': { wan: { '.type': 'watchdog', enabled: '1', device: 'eth1' } },
 		wireless: {},
 		wiro_devices: {}
 	};

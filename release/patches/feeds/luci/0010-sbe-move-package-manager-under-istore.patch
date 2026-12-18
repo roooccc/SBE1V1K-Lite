@@ -1,26 +1,24 @@
 From: SBE1V1K-Lite <sbe1v1k-lite@localhost>
-Subject: [PATCH] sbe: move LuCI package manager under iStore menu
+Subject: [PATCH] sbe: keep LuCI package manager hidden under iStore
 
-The native package manager view/backend stays installed, but its menu
-entry is moved from System -> Software into the iStore menu so users have
-one place for app store, offline install and full opkg package management.
+The native package manager view/backend stays installed and is reachable at
+admin/store/packages, but it must not add a titled child to the top iStore
+menu. A visible child turned iStore into a dropdown showing only "软件包" and
+added the dropdown arrow. Without a title the dispatcher route still works
+while LuCI's menu renderer skips it; the custom tab inside the iStore page
+links to admin/store/packages directly.
 
 diff --git a/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json b/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json
+index c54688e2..c67384d2 100644
 --- a/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json
 +++ b/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json
-@@ -1,13 +1,13 @@
+@@ -1,7 +1,6 @@
  {
 -	"admin/system/package-manager": {
-+	"admin/store/packages": {
- 		"title": "Software",
+-		"title": "Software",
 -		"order": 30,
++	"admin/store/packages": {
 +		"order": 32,
  		"action": {
  			"type": "view",
  			"path": "package-manager"
- 		},
- 		"depends": {
- 			"acl": [ "luci-app-package-manager" ]
- 		}
- 	}
- }

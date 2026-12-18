@@ -434,14 +434,19 @@ function store_upload()
     luci.http.setfilehandler(
         function(meta, chunk, eof)
             if not fd then
-                path = tmpdir .. "/" .. meta.file
+                local name = tostring(meta.file or "")
+                name = name:match("([^/\\]+)$") or ""
+                if name == "" or name == "." or name == ".." then
+                    name = "upload.ipk"
+                end
+                path = tmpdir .. "/" .. name
                 nixio.fs.mkdirr(tmpdir)
                 fd = io.open(path, "w")
             end
-            if chunk then
+            if fd and chunk then
                 fd:write(chunk)
             end
-            if eof then
+            if fd and eof then
                 fd:close()
                 finished = true
             end

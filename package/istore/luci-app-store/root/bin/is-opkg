@@ -188,9 +188,9 @@ update() {
 
     echo "Update feeds index"
     if $USE_APK; then
-        apk_wrap update
+        apk_wrap update || return $?
     else
-        opkg -f ${IS_ROOT}/etc/opkg_o.conf --offline-root ${IS_ROOT} update
+        opkg -f ${IS_ROOT}/etc/opkg_o.conf --offline-root ${IS_ROOT} update || return $?
     fi
     return 0
 }

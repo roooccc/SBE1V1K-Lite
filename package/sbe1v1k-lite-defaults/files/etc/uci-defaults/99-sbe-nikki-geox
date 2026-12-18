@@ -1,0 +1,29 @@
+#!/bin/sh
+# SBE1V1K-Lite: keep Nikki's GeoIP/GeoSite downloads on a fast, pinned
+# jsDelivr mirror by default (GitHub release downloads often time out, leaving
+# the core in "Not Running" after the profile test fails). Existing custom
+# settings are preserved; old unpinned mirror URLs from this series are
+# migrated to the pinned commit.
+
+[ -f /etc/config/nikki ] || exit 0
+
+OLD_PREFIX='https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release'
+BASE='https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@725a031cddf169efd8b336cf7e2ade7d58f375d1'
+
+CHANGED=0
+for pair in \
+	geosite_url=$BASE/geosite.dat \
+	geoip_mmdb_url=$BASE/geoip.metadb \
+	geoip_dat_url=$BASE/geoip.dat \
+	geoip_asn_url=$BASE/GeoLite2-ASN.mmdb; do
+	key=${pair%%=*}
+	val=${pair#*=}
+	cur=$(uci -q get nikki.mixin.$key)
+	if [ -z "$cur" ] || [ "${cur#"$OLD_PREFIX"/}" != "$cur" ]; then
+		uci -q set "nikki.mixin.$key=$val" || exit 0
+		CHANGED=1
+	fi
+done
+
+[ "$CHANGED" = 1 ] && uci -q commit nikki
+exit 0

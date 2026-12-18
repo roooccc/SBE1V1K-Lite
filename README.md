@@ -11,7 +11,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **加速**：QCA NSS ECM/PPE 硬件转发；Turbo ACC 页面管理 QCA 硬件加速、Fullcone NAT、BBR 等
 - **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI；原生首页（`admin/home`）、设备管理、网络向导、服务开关、性能选项
-- **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）
+- **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
 - **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游
 - **网络服务**：AdBlock、UPnP、Turbo ACC
@@ -67,7 +67,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 ## 界面与功能入口
 
-- **首页**：`admin/home`，网络接口状态、快捷操作、软件源等
+- **首页**：`admin/home`，网络接口状态、快捷操作、软件源等；配置区提供「网口配置」卡片，可将物理网口分配给 LAN/WAN（保存后自动应用，90 秒内未确认自动回滚）
 - **网络**：
   - `网络 → 网络向导`：宽带拨号 / 客户端 / 网关模式配置（保存后 90 秒内页面可达自动确认，否则自动回滚）
   - `网络 → 设备管理`：设备列表、限速设备列表、DHCP 设置、上线时间限制（限速设备列表 + 时段）
@@ -80,7 +80,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
   - `系统 → 性能选项`：Wi-Fi 7 性能模式（MLO SSID / 2.4G HE40）与 CPU 调频；NAT 设置请到 Turbo ACC 页面
   - `系统 → 软件包` 菜单已移除，完整包管理在 **iStore → 软件包** 标签
   - `系统 → eMMC 健康度`
-- **iStore**：`iStore` 菜单保留应用商店（已安装 / 全部应用 / 手动安装 / 维护），顶部新增「软件包」标签；「手动安装」支持 `.ipk` / `.apk` / `.run` 离线安装与安装记录
+- **iStore**：顶部 `iStore` 菜单直接进入应用商店（不再下拉显示「软件包」）；iStore 页面内保留「已安装 / 全部软件 / 手动安装 / 维护」及「软件包」标签；「手动安装」支持 `.ipk` / `.apk` / `.run` 离线安装与安装记录
 - **代理配置说明**：从旧版升级后，原 OpenClash 订阅/配置不会自动导入 Nikki；请进入 `服务 → Nikki` 导入 Clash/Mihomo 配置档案或订阅，然后在 Nikki 中启用
 
 ## 构建
@@ -92,7 +92,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 sudo apt update
 sudo apt install -y build-essential clang flex bison g++ gawk \
   gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
-  python3 python3-setuptools rsync swig unzip zlib1g-dev file wget
+  python3 python3-setuptools rsync swig unzip zlib1g-dev file wget nodejs
 
 # 拉取固定版本的 feeds，然后按 seed 构建
 ./release/feeds.sh
@@ -146,7 +146,8 @@ config tuning 'tuning'
 ## 配置与升级注意
 
 - **Nikki / Mihomo**：配置文件位于 `/etc/nikki/`（`/etc/config/nikki`、`/etc/nikki/profiles/`、`/etc/nikki/subscriptions/`、`/etc/nikki/mixin.yaml` 等），升级时通过 `/lib/upgrade/keep.d/nikki` 保留；核心 `/usr/bin/mihomo` 随固件提供
-- **iStore**：应用数据保留；iStore 自升级接口已禁用（避免覆盖定制「软件包」标签），日常请通过 iStore 的「软件包」标签或应用商店更新组件
+- **iStore / 软件包**：应用数据保留；iStore 自升级接口已禁用（避免覆盖定制「软件包」标签），日常请通过 iStore 的「软件包」标签或应用商店更新组件；「软件包」标签更新列表/安装/升级与 iStore 一样默认走 IPv4（`istore.istore.ipv4=1`），如 IPv6 正常可执行 `uci set istore.istore.ipv4='0' && uci commit istore` 恢复双栈
+- **Nikki 订阅 / GeoIP**：订阅编辑中的 User-Agent 默认使用 `clash.meta`（Mihomo 格式；部分服务商对 `clash` 返回空节点，可在订阅中手动修改）；GeoIP/GeoSite 数据默认使用固定提交的 jsDelivr 镜像下载（可在 Nikki 的「混入配置 → GeoX Config」中改回 GitHub 或自定义地址），避免默认 GitHub 下载超时导致核心测试失败、显示「未在运行」
 - **性能选项 / Turbo ACC**：`系统 → 性能选项` 只负责 Wi-Fi 7 与 CPU 调频；Fullcone NAT、QCA ECM、Shortcut-FE、BBR 统一在 `网络 → Turbo ACC 网络加速`
 - **默认 root 密码**：仍为出厂脚本 `97-factory-password` 设置的 `password`，升级不会重置用户已修改的密码
 

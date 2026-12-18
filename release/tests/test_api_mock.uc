@@ -3,7 +3,7 @@
 
 // Mock-based API contract tests. Run via release/tests/run.sh.
 import { cursor, __reset } from 'uci';
-import { popen } from 'fs';
+import { popen, readfile } from 'fs';
 
 let fails = 0;
 let total = 0;
@@ -49,6 +49,21 @@ function call_home(args, body) {
 
 function trim(s) {
 	return s ? replace(s, /^\s+|\s+$/g, '') : '';
+}
+
+function call_home_keep(args, body) {
+	let payload = '';
+	if (body != null) payload = ` '${replace(sprintf('%J', body), /'/g, "'\\''")}'`;
+	let cmd = `UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" "$TEST_HOME" ${args}${payload}`;
+	let out = trim(run_cmd(cmd));
+	try {
+		return json(out);
+	} catch (e) {
+		print(`FAIL json for ${args}: ${out}\n`);
+		fails++;
+		total++;
+		return {};
+	}
 }
 
 function call_lan(ep, body) {
@@ -103,6 +118,40 @@ eq('client-get wanProto', r.result.wanProto, 'dhcp');
 // dns-set validation
 r = call_home('dns-set', { interfaceName: 'wan', dnsProto: 'manual', manualDnsIp: [ 'not-an-ip' ] });
 eq('dns-set rejects bad dns', r.success, 1);
+
+// portcfg-get / portcfg-set
+r = call_home('portcfg-get');
+eq('portcfg-get success', r.success, 0);
+eq('portcfg-get lan ports', join(',', r.result.lanPorts), 'eth0,eth2,eth3');
+eq('portcfg-get wan port', r.result.wanPort, 'eth1');
+ok('portcfg-get devices', type(r.result.devices) == 'array' && length(r.result.devices) >= 4);
+r = call_home('portcfg-set', { lanPorts: [], wanPort: 'eth1' });
+eq('portcfg-set rejects empty lan', r.success, 1);
+r = call_home('portcfg-set', { lanPorts: [ 'eth0', 'eth2' ], wanPort: '' });
+eq('portcfg-set rejects empty wan', r.success, 1);
+r = call_home('portcfg-set', { lanPorts: [ 'eth0' ], wanPort: 'eth0' });
+eq('portcfg-set rejects overlap', r.success, 1);
+r = call_home('portcfg-set', { lanPorts: [ 'eth9' ], wanPort: 'eth1' });
+eq('portcfg-set rejects unknown port', r.success, 1);
+r = call_home('portcfg-set', { lanPorts: [ 'eth0', 'eth2', 'eth3' ], wanPort: 'eth1' });
+eq('portcfg-set unchanged ok', r.success, 0);
+eq('portcfg-set unchanged flag', r.result.unchanged, true);
+r = call_home('portcfg-set', { lanPorts: [ 'eth1', 'eth2', 'eth3' ], wanPort: 'eth0' });
+eq('portcfg-set swap ok', r.success, 0);
+eq('portcfg-set swap wan', r.result.wanPort, 'eth0');
+
+// portcfg persistence across commands (no __reset between set and get)
+call_home('portcfg-get');
+r = call_home_keep('portcfg-set', { lanPorts: [ 'eth1', 'eth2', 'eth3' ], wanPort: 'eth0' });
+eq('portcfg-set persisted swap ok', r.success, 0);
+r = call_home_keep('portcfg-get');
+eq('portcfg-get persisted lan after swap', join(',', r.result.lanPorts), 'eth1,eth2,eth3');
+eq('portcfg-get persisted wan after swap', r.result.wanPort, 'eth0');
+let pst = json(readfile(getenv('TEST_UCI_STATE')) || '{}');
+eq('portcfg state br-lan ports', join(',', pst.network.br_lan.ports), 'eth1,eth2,eth3');
+eq('portcfg state wan device', pst.network.wan.device, 'eth0');
+eq('portcfg state wan6 device', pst.network.wan6.device, 'eth0');
+eq('portcfg state txwatch device', pst['sbe-wan-txwatch'].wan.device, 'eth0');
 
 // net-confirm
 r = call_home('net-confirm');
