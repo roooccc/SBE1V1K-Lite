@@ -10,7 +10,7 @@ from the store Vue shell, and drop the redundant "Software" heading.
 diff --git a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
 --- a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
 +++ b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
-@@ -1146,16 +1146,39 @@
+@@ -1146,16 +1146,36 @@
  
  return view.extend({
  	load: function() {
@@ -36,11 +36,8 @@ diff --git a/applications/luci-app-package-manager/htdocs/luci-static/resources/
 -			E('h2', {}, _('Software')),
 +			E('h2', { 'name': 'content' }, [
 +				'iStore ',
-+				E('a', {
-+					'href': 'https://github.com/linkease/istore/issues/22',
-+					'target': '_blank',
-+					'style': 'text-decoration: none;'
-+				}, 'v' + (istore.version || ''))
++				E('span', { 'style': 'color: var(--primary-color-high); font-weight: 700;' },
++					'v' + (istore.version || ''))
 +			]),
 +
 +			E('ul', { 'class': 'tabs' }, [
