@@ -1,0 +1,55 @@
+From: SBE1V1K-Lite <sbe1v1k-lite@localhost>
+Subject: [PATCH] sbe: keep iStore header and tab menu on package manager page
+
+The native package manager is exposed as the "packages" tab of iStore.
+Without its own header and tab bar, opening admin/store/packages dropped
+the iStore version and tabs, so switching to another iStore tab required
+the browser back button. Add the same iStore heading/version and tab bar
+from the store Vue shell, and drop the redundant "Software" heading.
+
+diff --git a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
+--- a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
++++ b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
+@@ -1146,16 +1146,39 @@
+ 
+ return view.extend({
+ 	load: function() {
+-		return downloadLists();
++		return Promise.all([
++			downloadLists(),
++			fetch(location.pathname.replace(/\/packages\/?$/, '') + '/uid', { credentials: 'same-origin' })
++				.then(function(res) { return res.ok ? res.json() : {}; })
++				.catch(function() { return {}; })
++		]);
+ 	},
+ 
+-	render: function(listData) {
++	render: function(results) {
++		var listData = results[0],
++		    istore = results[1] || {},
++		    base = location.pathname.replace(/\/packages\/?$/, '');
+ 		var query = decodeURIComponent(L.toArray(location.search.match(/\bquery=([^=]+)\b/))[1] || '');
+ 
+ 		var view = E([], [
+ 			E('style', { 'type': 'text/css' }, [ css ]),
+ 
+-			E('h2', {}, _('Software')),
++			E('h2', { 'name': 'content' }, [
++				'iStore ',
++				E('a', {
++					'href': 'https://github.com/linkease/istore/issues/22',
++					'target': '_blank',
++					'style': 'text-decoration: none;'
++				}, 'v' + (istore.version || ''))
++			]),
++
++			E('ul', { 'class': 'tabs' }, [
++				E('li', {}, [ E('a', { 'href': base + '/installed' }, '已安装') ]),
++				E('li', {}, [ E('a', { 'href': base + '/store' }, '全部软件') ]),
++				E('li', {}, [ E('a', { 'href': base + '/upload' }, '手动安装') ]),
++				E('li', {}, [ E('a', { 'href': base + '/maintance' }, '维护') ]),
++				E('li', { 'class': 'active cbi-tab' }, [ E('a', { 'href': base + '/packages' }, '软件包') ])
++			]),
+ 
+ 			E('div', { 'class': 'cbi-map-descr' }, [
+ 				E('span', _('Install additional software and upgrade existing packages with %s.').format(L.hasSystemFeature('apk') ? 'apk' : 'opkg')),
