@@ -23,7 +23,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 ## 已移除 / 精简的功能
 
-- **VPN / 远程组网**：OpenVPN、StrongSwan IPsec、PPTP、WireGuard、Tailscale、ZeroTier
+- **VPN / 远程组网**：OpenVPN、StrongSwan IPsec、PPTP、WireGuard
 - **代理替代品**：OpenClash、PassWall、Xray-core、sing-box（改用 Nikki + Mihomo）
 - **网络服务**：DDNS（`ddns-scripts`、`luci-app-ddns`）、QuickStart 套件
 - **诊断工具**：`tcpdump`、`file`/`libmagic`、`openssl-util`（TLS 库 `libopenssl3` 仍保留，供 wpad/wget 等使用）
@@ -44,7 +44,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 | 组 | 移除 | 保留 / 说明 |
 |---|---|---|
 | **R1 QSDK 调试 / RF / 遥测** | `control-app-open`、`sigma-dut-open`、`cnssdiag`、`myftm`、`athtestcmd-lith-nl`、`udtool`、`wifitelemetry`、`qca-rptr-mgr`、`qca-spectral`、`athstruct-parser`、`extmon`、`kmod-telemetry-agent`、`athdiag`、`ath11k-fwtest`/`ath11k-qdss`、`cfr_tools`、`perf`、`qsig`、`minidump`、`common-headers`、`profilerd`、`ftm`、`diag`、`qca-cfg80211tool`/`qca-acfg`、`kmod-qca-mmap-telemetry` | 保留 `qca-wifi-scripts`、`hostapd-utils`、`wpa-cli`、`ethtool` |
-| **R3 VPN / 代理** | `strongswan*`、`xl2tpd`、`ppp-mod-pptp`、`rp-pppoe-server`、`quagga*`、`lacpd`、`kmod-ipsec*`、`iptables-mod-ipsec`、`map`/`464xlat`/`tayga`、`ds-lite`/`6rd`、`kmod-l2tp*`/`pppol2tp`/`pptp`、OpenClash、PassWall、Xray-core、sing-box、Tailscale、ZeroTier、DDNS | 保留 Nikki + Mihomo 代理、AdBlock、UPnP、PPPoE 客户端 |
+| **R3 VPN / 代理** | `strongswan*`、`xl2tpd`、`ppp-mod-pptp`、`rp-pppoe-server`、`quagga*`、`lacpd`、`kmod-ipsec*`、`iptables-mod-ipsec`、`map`/`464xlat`/`tayga`、`ds-lite`/`6rd`、`kmod-l2tp*`/`pppol2tp`/`pptp`、OpenClash、PassWall、Xray-core、sing-box、DDNS | 保留 Nikki + Mihomo 代理、AdBlock、UPnP、PPPoE 客户端 |
 | **R4 PON / MACsec / 隧道扩展** | `omci-pon`、`nss-pon-drv`、`kmod-rsrcmgr-netstandby-drv`、`fastrpc`、MACsec 全家、`qca-sal-*`、`nss-udp-st`、PPE 的 GRE/VXLAN/L2TP/MAPT/tunipip6/mirror-test 管理器、`kmod-emesh-sp`、SDC/SAC | 保留 NSS PPE 核心（vp/bridge/pppoe/lag/rule/qdisc/ds/dsa）、ECM、Wi-Fi offload |
 | **R5 存储 / 共享 / 音频 / USB 外设** | ATA/SCSI、USB storage/UAS、NLS/FAT/NTFS、`ntfs-3g`、`losetup`、`luci-app-samba4`/`samba4-server`/`samba4-libs`/`samba4-utils`、`alsa`、`kmod-usb-net`/`rtl8152`、`kmod-input-evdev`、`kmod-gpio-pcf857x` | 保留 `e2fsprogs`（overlay 自愈）、`block-mount`/`blkid`、UART/JTAG（TTL）；USB3 控制器/PHY 已禁用（O14） |
 | **R6a 旧 L2/L3** | `kmod-bonding`、`vxlan`/`kmod-vxlan`、`kmod-gre6`、`linuxptp`、`mcproxy`、`rp-pppoe-relay`、`isc-dhcp-relay-ipv6`、`arptables`、SCTP、physdev、`ebtables` legacy | 保留 `iptables-zz-legacy`/`xtables-legacy`、`nftables`、tproxy/socket/iprange |
@@ -82,7 +82,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
   - `系统 → 性能选项`：Wi-Fi 7 性能模式（MLO SSID / 2.4G HE40）与 CPU 调频；NAT 设置请到 Turbo ACC 页面
   - `系统 → 软件包` 菜单已移除，完整包管理在 **iStore → 软件包** 标签
   - `系统 → eMMC 健康度`
-- **iStore**：顶部 `iStore` 菜单直接进入应用商店（不再下拉显示「软件包」）；iStore 页面内保留「已安装 / 全部软件 / 手动安装 / 维护」及「软件包」标签；「手动安装」支持 `.ipk` / `.apk` / `.run` 离线安装与安装记录
+- **iStore**：顶部 `iStore` 菜单直接进入应用商店（不再下拉显示「软件包」）；iStore 页面内保留「已安装 / 全部软件 / 手动安装 / 维护」及「软件包」标签；「手动安装」支持 `.ipk` / `.apk` / `.run` 离线安装与安装记录；Tailscale、ZeroTier 等应用可在 iStore 中搜索下载安装
 - **代理配置说明**：从旧版升级后，原 OpenClash 订阅/配置不会自动导入 Nikki；请进入 `服务 → Nikki` 导入 Clash/Mihomo 配置档案或订阅，然后在 Nikki 中启用
 
 ## 构建
