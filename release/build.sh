@@ -127,10 +127,19 @@ KDIR=$(ls -d build_dir/target-*/linux-ipq95xx_generic 2>/dev/null | head -1)
 [ -d "$KDIR" ] || die "no KDIR (build_dir/target-*/linux-ipq95xx_generic)"
 # Service links: slim defaults keep Tailscale/ZeroTier/Passwall/HAProxy/Docker
 # off at boot; Nikki is enabled directly via its package /etc/rc.d link.
+# Also scrub files left in build_dir by older local builds / images.
 rm -f "$TARGET_DIR"/etc/rc.d/[SK]??tailscale "$TARGET_DIR"/etc/rc.d/[SK]??zerotier \
       "$TARGET_DIR"/etc/rc.d/[SK]??passwall "$TARGET_DIR"/etc/rc.d/[SK]??passwall_server \
       "$TARGET_DIR"/etc/rc.d/[SK]??haproxy "$TARGET_DIR"/etc/rc.d/[SK]??dockerd \
-      "$TARGET_DIR"/etc/rc.d/[SK]*sbe-services "$TARGET_DIR"/etc/init.d/sbe-services
+      "$TARGET_DIR"/etc/rc.d/[SK]*sbe-services \
+      "$TARGET_DIR"/etc/init.d/sbe-services \
+      "$TARGET_DIR"/etc/uci-defaults/99-sbe-services \
+      "$TARGET_DIR"/etc/uci-defaults/99-sbe-legacy-cleanup \
+      "$TARGET_DIR"/www/luci-static/resources/view/sbe-hardware/services.js
+if [ -f "$TARGET_DIR/etc/config/sbe_tuning" ]; then
+    sed -i -E '/^[[:space:]]*option (nikki_enabled|openclash_enabled|tailscale_enabled|zerotier_enabled) /d' \
+        "$TARGET_DIR/etc/config/sbe_tuning"
+fi
 CORE_DST=$TARGET_DIR/usr/lib/sbe-core-feed
 rm -rf "$CORE_DST"
 mkdir -p "$CORE_DST"
