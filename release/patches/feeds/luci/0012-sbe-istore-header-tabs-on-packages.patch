@@ -3,42 +3,26 @@ Subject: [PATCH] sbe: keep iStore header and tab menu on package manager page
 
 The native package manager is exposed as the "packages" tab of iStore.
 Without its own header and tab bar, opening admin/store/packages dropped
-the iStore version and tabs, so switching to another iStore tab required
-the browser back button. Add the same iStore heading/version and tab bar
-from the store Vue shell, and drop the redundant "Software" heading.
+the iStore title and tabs, so switching to another iStore tab required
+the browser back button. Add the same iStore heading (without version
+number) and tab bar from the store Vue shell, and drop the redundant
+"Software" heading.
 
 diff --git a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
 --- a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
 +++ b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
-@@ -1146,16 +1146,36 @@
- 
- return view.extend({
- 	load: function() {
--		return downloadLists();
-+		return Promise.all([
-+			downloadLists(),
-+			fetch(location.pathname.replace(/\/packages\/?$/, '') + '/uid', { credentials: 'same-origin' })
-+				.then(function(res) { return res.ok ? res.json() : {}; })
-+				.catch(function() { return {}; })
-+		]);
+@@ -1150,12 +1150,21 @@
  	},
  
--	render: function(listData) {
-+	render: function(results) {
-+		var listData = results[0],
-+		    istore = results[1] || {},
-+		    base = location.pathname.replace(/\/packages\/?$/, '');
+ 	render: function(listData) {
++		var base = location.pathname.replace(/\/packages\/?$/, '');
  		var query = decodeURIComponent(L.toArray(location.search.match(/\bquery=([^=]+)\b/))[1] || '');
  
  		var view = E([], [
  			E('style', { 'type': 'text/css' }, [ css ]),
  
 -			E('h2', {}, _('Software')),
-+			E('h2', { 'name': 'content' }, [
-+				'iStore ',
-+				E('span', { 'style': 'color: var(--primary-color-high); font-weight: 700;' },
-+					'v' + (istore.version || ''))
-+			]),
++			E('h2', { 'name': 'content' }, [ 'iStore' ]),
 +
 +			E('ul', { 'class': 'tabs' }, [
 +				E('li', {}, [ E('a', { 'href': base + '/installed' }, '已安装') ]),
