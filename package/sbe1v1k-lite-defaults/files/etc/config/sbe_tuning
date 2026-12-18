@@ -10,8 +10,8 @@ config tuning 'tuning'
 	# Floor for nf_conntrack_max; a larger kernel default is never lowered.
 	option conntrack_max '65536'
 
-	# Service switches (LuCI: System -> 服务开关).
-	# Nikki (Mihomo) is the default proxy and stays idle until configured.
+	# Nikki (Mihomo) boot switch (no LuCI page; managed via UCI/config).
+	# Nikki is the default proxy and stays idle until configured.
 	option nikki_enabled '1'
 
 	# Wi-Fi 7 performance mode (optional, default off). Adds a WPA3-SAE

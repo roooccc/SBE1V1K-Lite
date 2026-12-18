@@ -11,14 +11,14 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **无线中继**：WISP / NAT 中继（扫描选择 2.4G/5G 上游 Wi-Fi，其余频段继续发射扩展 Wi-Fi）；保留 `网络 → 无线` 的多 SSID 能力，在 AP 频段仍可配置多个 Wi-Fi（不同 SSID/密码或访客、IoT 专用网络）
 - **加速**：QCA NSS ECM/PPE 硬件转发；Turbo ACC 页面管理 QCA 硬件加速、Fullcone NAT、BBR 等
-- **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI；原生首页（`admin/home`）、设备管理、网络向导、服务开关、性能选项
+- **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI；原生首页（`admin/home`）、设备管理、网络向导、性能选项
 - **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
 - **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游
 - **网络服务**：AdBlock、UPnP、Turbo ACC
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
-- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限、Nikki 服务开关
+- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限、Nikki 开机开关（配置文件）
 - **发布校验与测试**：`release/build.sh` 构建前运行宿主机测试；`release/mkrelease.sh` 对产物做 60+ 项校验
 
 ## 已移除 / 精简的功能
@@ -78,7 +78,6 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
   - `网络 → 6GHz Mesh 组网`、`网络 → 无线漫游配置`
 - **服务**：`服务 → Nikki`：应用配置、订阅/配置档案、Mixin、代理配置、配置编辑器、日志
 - **系统**：
-  - `系统 → 服务开关`：Nikki 开机开关（默认开启；未配置档案前不会产生代理流量）
   - `系统 → 性能选项`：Wi-Fi 7 性能模式（MLO SSID / 2.4G HE40）、CPU 调频（governor / 采样间隔 / 上调阈值）与网络调优（Mesh fast_xmit 策略、conntrack 上限）；NAT 设置请到 Turbo ACC 页面
   - `系统 → 软件包` 菜单已移除，完整包管理在 **iStore → 软件包** 标签
   - `系统 → eMMC 健康度`
@@ -128,15 +127,15 @@ config tuning 'tuning'
 	option cpufreq_sampling_rate '100000'
 	option cpufreq_up_threshold '30'
 	option conntrack_max '65536'
-	option nikki_enabled '1'            # 服务开关：是否启用 Nikki 开机启动
+	option nikki_enabled '1'            # 是否启用 Nikki 开机启动（仅配置文件）
 ```
 
 - `mesh_fast_xmit`：`auto` 只在存在已启用的 802.11s mesh 接口时关闭 ECM fast_xmit；`off`（兼容 `0`）始终关闭；`on`（兼容 `1`）不修改。
 - `cpufreq_governor`：默认 `ondemand`；`cpufreq_sampling_rate` 默认 `100000` 微秒（100 ms），`cpufreq_up_threshold` 默认 `30`（%）；`performance` 让 CPU 常驻最高频。
 - `conntrack_max`：`nf_conntrack_max` 的下限；内核或板级默认更大时不会下调。
-- `nikki_enabled`：控制 `/etc/init.d/nikki` 开机链接，不会自动启用未配置的代理档案；升级旧版时原 `openclash_enabled` 会自动迁移到此项。
+- `nikki_enabled`：控制 `/etc/init.d/nikki` 开机链接，不会自动启用未配置的代理档案；升级旧版时原 `openclash_enabled` 会自动迁移到此项。无 LuCI 页面，请通过 UCI/配置文件修改。
 
-其中 `mesh_fast_xmit`、`cpufreq_sampling_rate`、`cpufreq_up_threshold`、`conntrack_max` 以及 Wi-Fi 7 和 `cpufreq_governor` 均可在 `系统 → 性能选项` 页面直接修改并保存应用；`nikki_enabled` 在 `系统 → 服务开关`，无线中继参数在 `网络 → 无线中继`。也可以继续用 UCI/配置文件修改：
+其中 `mesh_fast_xmit`、`cpufreq_sampling_rate`、`cpufreq_up_threshold`、`conntrack_max` 以及 Wi-Fi 7 和 `cpufreq_governor` 均可在 `系统 → 性能选项` 页面直接修改并保存应用；`nikki_enabled` 通过 UCI/配置文件修改；无线中继参数在 `网络 → 无线中继`。也可以继续用 UCI/配置文件修改：
 
 改完 `uci commit sbe_tuning` 后，用对应服务应用（不会重启网络；页面「保存并应用」会自动执行以下对应服务）：
 

@@ -1,6 +1,6 @@
 {
 	"luci-app-sbe-hardware": {
-		"description": "SBE1V1K hardware control (home, services, device management)",
+		"description": "SBE1V1K hardware control (home, performance, device management)",
 		"read": {
 			"uci": [
 				"sbe_tuning"
@@ -17,9 +17,6 @@
 				"/usr/libexec/sbe-lanctrl.uc": [
 					"exec"
 				],
-				"/etc/init.d/sbe-services": [
-					"exec"
-				],
 				"/etc/init.d/sbe-wifi-performance": [
 					"exec"
 				],
@@ -27,6 +24,12 @@
 					"exec"
 				],
 				"/usr/sbin/sbe-wireless-relay": [
+					"exec"
+				],
+				"/etc/init.d/sbe-mesh-accel": [
+					"exec"
+				],
+				"/etc/init.d/sbe-net-tune": [
 					"exec"
 				]
 			}

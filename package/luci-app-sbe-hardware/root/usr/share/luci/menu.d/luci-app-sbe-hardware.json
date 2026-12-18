@@ -12,19 +12,6 @@
 			]
 		}
 	},
-	"admin/system/sbe-services": {
-		"title": "服务开关",
-		"order": 30,
-		"action": {
-			"type": "view",
-			"path": "sbe-hardware/services"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-sbe-hardware"
-			]
-		}
-	},
 	"admin/system/sbe-performance": {
 		"title": "性能选项",
 		"order": 40,
