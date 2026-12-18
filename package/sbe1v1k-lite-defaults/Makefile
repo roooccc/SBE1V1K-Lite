@@ -27,7 +27,6 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_BIN) ./files/etc/init.d/factory-wireless $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/usr/sbin/factory-wireless-layout $(1)/usr/sbin/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-wifi-guard $(1)/etc/init.d/
-	$(INSTALL_BIN) ./files/etc/init.d/sbe-services $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-wifi-performance $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-opkg-db $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-uboot-guard $(1)/etc/init.d/

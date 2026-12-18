@@ -52,6 +52,8 @@ define Package/nikki/install
 
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) $(CURDIR)/files/nikki.init $(1)/etc/init.d/nikki
+	$(INSTALL_DIR) $(1)/etc/rc.d
+	ln -sf ../init.d/nikki $(1)/etc/rc.d/S99nikki
 
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_BIN) $(CURDIR)/files/uci-defaults/firewall.sh $(1)/etc/uci-defaults/99_firewall_nikki

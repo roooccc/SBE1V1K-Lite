@@ -126,10 +126,11 @@ KDIR=$(ls -d build_dir/target-*/linux-ipq95xx_generic 2>/dev/null | head -1)
 [ -d "$TARGET_DIR" ] || die "no TARGET_DIR (build_dir/target-*/root-ipq95xx)"
 [ -d "$KDIR" ] || die "no KDIR (build_dir/target-*/linux-ipq95xx_generic)"
 # Service links: slim defaults keep Tailscale/ZeroTier/Passwall/HAProxy/Docker
-# off at boot; only sbe-services is enabled by default.
+# off at boot; Nikki is enabled directly via its package /etc/rc.d link.
 rm -f "$TARGET_DIR"/etc/rc.d/[SK]??tailscale "$TARGET_DIR"/etc/rc.d/[SK]??zerotier \
       "$TARGET_DIR"/etc/rc.d/[SK]??passwall "$TARGET_DIR"/etc/rc.d/[SK]??passwall_server \
-      "$TARGET_DIR"/etc/rc.d/[SK]??haproxy "$TARGET_DIR"/etc/rc.d/[SK]??dockerd
+      "$TARGET_DIR"/etc/rc.d/[SK]??haproxy "$TARGET_DIR"/etc/rc.d/[SK]??dockerd \
+      "$TARGET_DIR"/etc/rc.d/[SK]*sbe-services "$TARGET_DIR"/etc/init.d/sbe-services
 CORE_DST=$TARGET_DIR/usr/lib/sbe-core-feed
 rm -rf "$CORE_DST"
 mkdir -p "$CORE_DST"

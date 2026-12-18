@@ -18,7 +18,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **网络服务**：AdBlock、UPnP、Turbo ACC
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
-- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限、Nikki 开机开关（配置文件）
+- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
 - **发布校验与测试**：`release/build.sh` 构建前运行宿主机测试；`release/mkrelease.sh` 对产物做 60+ 项校验
 
 ## 已移除 / 精简的功能
@@ -127,15 +127,13 @@ config tuning 'tuning'
 	option cpufreq_sampling_rate '100000'
 	option cpufreq_up_threshold '30'
 	option conntrack_max '65536'
-	option nikki_enabled '1'            # 是否启用 Nikki 开机启动（仅配置文件）
 ```
 
 - `mesh_fast_xmit`：`auto` 只在存在已启用的 802.11s mesh 接口时关闭 ECM fast_xmit；`off`（兼容 `0`）始终关闭；`on`（兼容 `1`）不修改。
 - `cpufreq_governor`：默认 `ondemand`；`cpufreq_sampling_rate` 默认 `100000` 微秒（100 ms），`cpufreq_up_threshold` 默认 `30`（%）；`performance` 让 CPU 常驻最高频。
 - `conntrack_max`：`nf_conntrack_max` 的下限；内核或板级默认更大时不会下调。
-- `nikki_enabled`：控制 `/etc/init.d/nikki` 开机链接，不会自动启用未配置的代理档案；升级旧版时原 `openclash_enabled` 会自动迁移到此项。无 LuCI 页面，请通过 UCI/配置文件修改。
 
-其中 `mesh_fast_xmit`、`cpufreq_sampling_rate`、`cpufreq_up_threshold`、`conntrack_max` 以及 Wi-Fi 7 和 `cpufreq_governor` 均可在 `系统 → 性能选项` 页面直接修改并保存应用；`nikki_enabled` 通过 UCI/配置文件修改；无线中继参数在 `网络 → 无线中继`。也可以继续用 UCI/配置文件修改：
+其中 `mesh_fast_xmit`、`cpufreq_sampling_rate`、`cpufreq_up_threshold`、`conntrack_max` 以及 Wi-Fi 7 和 `cpufreq_governor` 均可在 `系统 → 性能选项` 页面直接修改并保存应用；无线中继参数在 `网络 → 无线中继`。也可以继续用 UCI/配置文件修改：
 
 改完 `uci commit sbe_tuning` 后，用对应服务应用（不会重启网络；页面「保存并应用」会自动执行以下对应服务）：
 
@@ -143,12 +141,11 @@ config tuning 'tuning'
 /etc/init.d/sbe-cpufreq restart
 /etc/init.d/sbe-mesh-accel restart
 /etc/init.d/sbe-net-tune restart
-/etc/init.d/sbe-services apply
 ```
 
 ## 配置与升级注意
 
-- **Nikki / Mihomo**：配置文件位于 `/etc/nikki/`（`/etc/config/nikki`、`/etc/nikki/profiles/`、`/etc/nikki/subscriptions/`、`/etc/nikki/mixin.yaml` 等），升级时通过 `/lib/upgrade/keep.d/nikki` 保留；核心 `/usr/bin/mihomo` 随固件提供
+- **Nikki / Mihomo**：默认随系统启动（镜像内置 `/etc/rc.d/S99nikki` 启动链接）；配置文件位于 `/etc/nikki/`（`/etc/config/nikki`、`/etc/nikki/profiles/`、`/etc/nikki/subscriptions/`、`/etc/nikki/mixin.yaml` 等），升级时通过 `/lib/upgrade/keep.d/nikki` 保留；核心 `/usr/bin/mihomo` 随固件提供
 - **iStore / 软件包**：应用数据保留；iStore 自升级接口已禁用（避免覆盖定制「软件包」标签），日常请通过 iStore 的「软件包」标签或应用商店更新组件；「软件包」标签更新列表/安装/升级与 iStore 一样默认走 IPv4（`istore.istore.ipv4=1`），如 IPv6 正常可执行 `uci set istore.istore.ipv4='0' && uci commit istore` 恢复双栈
 - **Nikki 订阅 / GeoIP**：订阅编辑中的 User-Agent 默认使用 `clash.meta`（Mihomo 格式；部分服务商对 `clash` 返回空节点，可在订阅中手动修改）；GeoIP/GeoSite 数据默认使用固定提交的 jsDelivr 镜像下载（可在 Nikki 的「混入配置 → GeoX Config」中改回 GitHub 或自定义地址），避免默认 GitHub 下载超时导致核心测试失败、显示「未在运行」
 - **性能选项 / Turbo ACC**：`系统 → 性能选项` 负责 Wi-Fi 7、CPU 调频（governor / 采样间隔 / 上调阈值）、Mesh fast_xmit 策略与 conntrack 上限；Fullcone NAT、QCA ECM、Shortcut-FE、BBR 统一在 `网络 → Turbo ACC 网络加速`
