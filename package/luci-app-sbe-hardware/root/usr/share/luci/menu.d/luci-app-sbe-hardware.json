@@ -38,32 +38,6 @@
 			]
 		}
 	},
-	"admin/services/tailscale": {
-		"title": "Tailscale",
-		"order": 60,
-		"action": {
-			"type": "view",
-			"path": "sbe-hardware/tailscale"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-sbe-hardware"
-			]
-		}
-	},
-	"admin/services/zerotier": {
-		"title": "ZeroTier",
-		"order": 61,
-		"action": {
-			"type": "view",
-			"path": "sbe-hardware/zerotier"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-sbe-hardware"
-			]
-		}
-	},
 	"admin/network/sbe-wireless-relay": {
 		"title": "无线中继",
 		"order": 95,

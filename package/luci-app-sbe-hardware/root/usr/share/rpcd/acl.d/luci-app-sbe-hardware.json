@@ -3,18 +3,12 @@
 		"description": "SBE1V1K hardware control (home, services, device management)",
 		"read": {
 			"uci": [
-				"sbe_tuning",
-				"turboacc",
-				"tailscale",
-				"zerotier"
+				"sbe_tuning"
 			]
 		},
 		"write": {
 			"uci": [
-				"sbe_tuning",
-				"turboacc",
-				"tailscale",
-				"zerotier"
+				"sbe_tuning"
 			],
 			"file": {
 				"/usr/libexec/sbe-home.uc": [
@@ -30,27 +24,6 @@
 					"exec"
 				],
 				"/etc/init.d/sbe-cpufreq": [
-					"exec"
-				],
-				"/etc/init.d/turboacc": [
-					"exec"
-				],
-				"/usr/sbin/tailscale": [
-					"exec"
-				],
-				"/usr/sbin/tailscaled": [
-					"exec"
-				],
-				"/etc/init.d/tailscale": [
-					"exec"
-				],
-				"/etc/init.d/zerotier": [
-					"exec"
-				],
-				"/usr/bin/zerotier-cli": [
-					"exec"
-				],
-				"/usr/bin/zerotier-one": [
 					"exec"
 				],
 				"/usr/sbin/sbe-wireless-relay": [

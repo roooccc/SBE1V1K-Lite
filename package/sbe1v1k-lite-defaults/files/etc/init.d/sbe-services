@@ -1,9 +1,8 @@
 #!/bin/sh /etc/rc.common
 # SBE1V1K-Lite: default service switches.
 #
-# OpenClash is the default proxy. Tailscale and ZeroTier are installed but
-# disabled by default; the user can enable them from LuCI (System -> Service
-# switches) or /etc/config/sbe_tuning.
+# Nikki (Mihomo) is the default proxy. It stays idle until a profile is
+# configured and enabled in LuCI (Services -> Nikki).
 START=99
 EXTRA_COMMANDS="apply sync"
 EXTRA_HELP="	apply	Apply the switches and start/stop services now
@@ -15,20 +14,6 @@ get_bool() {
 	local v
 	v=$(uci -q get "sbe_tuning.tuning.$1")
 	[ "$v" = 1 ] && echo 1 || echo 0
-}
-
-sync_zerotier_enabled() {
-	local en="$1" cur
-	uci -q get zerotier.global >/dev/null 2>&1 || return 0
-	cur=$(uci -q get zerotier.global.enabled)
-	[ -n "$cur" ] || cur=0
-	if [ "$en" = 1 ] && [ "$cur" != 1 ]; then
-		uci -q set zerotier.global.enabled='1'
-		uci -q commit zerotier
-	elif [ "$en" = 0 ] && [ "$cur" != 0 ]; then
-		uci -q set zerotier.global.enabled='0'
-		uci -q commit zerotier
-	fi
 }
 
 sync_one() {
@@ -57,17 +42,11 @@ apply_one() {
 }
 
 sync_all() {
-	sync_zerotier_enabled "$(get_bool zerotier_enabled)"
-	sync_one openclash "$(get_bool openclash_enabled)"
-	sync_one tailscale "$(get_bool tailscale_enabled)"
-	sync_one zerotier "$(get_bool zerotier_enabled)"
+	sync_one nikki "$(get_bool nikki_enabled)"
 }
 
 apply_all() {
-	sync_zerotier_enabled "$(get_bool zerotier_enabled)"
-	apply_one openclash "$(get_bool openclash_enabled)"
-	apply_one tailscale "$(get_bool tailscale_enabled)"
-	apply_one zerotier "$(get_bool zerotier_enabled)"
+	apply_one nikki "$(get_bool nikki_enabled)"
 }
 
 start() { apply_all; }

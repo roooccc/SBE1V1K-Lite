@@ -1,0 +1,652 @@
+diff --git a/net/sing-box/Makefile b/net/sing-box/Makefile
+deleted file mode 100644
+index ef5812b..0000000
+--- a/net/sing-box/Makefile
++++ /dev/null
+@@ -1,160 +0,0 @@
+-include $(TOPDIR)/rules.mk
+-
+-PKG_NAME:=sing-box
+-PKG_VERSION:=1.12.22
+-PKG_RELEASE:=1
+-
+-PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
+-PKG_SOURCE_URL:=https://codeload.github.com/SagerNet/sing-box/tar.gz/v$(PKG_VERSION)?
+-PKG_HASH:=6c4333c3f53a07cc96b63a801fdf6c156820d51cd2eb05e44ea78df290a45377
+-
+-PKG_LICENSE:=GPL-3.0-or-later
+-PKG_LICENSE_FILES:=LICENSE
+-PKG_MAINTAINER:=Van Waholtz <brvphoenix@gmail.com>
+-
+-PKG_BUILD_DEPENDS:=golang/host
+-PKG_BUILD_PARALLEL:=1
+-PKG_BUILD_FLAGS:=no-mips16
+-
+-GO_PKG:=github.com/sagernet/sing-box
+-GO_PKG_BUILD_PKG:=$(GO_PKG)/cmd/sing-box
+-
+-GO_PKG_LDFLAGS_X:=$(GO_PKG)/constant.Version=$(PKG_VERSION)
+-
+-include $(INCLUDE_DIR)/package.mk
+-include ../../lang/golang/golang-package.mk
+-
+-define Package/sing-box-default
+-  TITLE:=The universal proxy platform
+-  SECTION:=net
+-  CATEGORY:=Network
+-  URL:=https://sing-box.sagernet.org
+-  DEPENDS:=$(GO_ARCH_DEPENDS) +ca-bundle +kmod-inet-diag +kmod-tun
+-  USERID:=sing-box=5566:sing-box=5566
+-endef
+-
+-define Package/sing-box
+-  $(Package/sing-box-default)
+-  TITLE+= (full)
+-  VARIANT:=full
+-  DEFAULT_VARIANT:=1
+-endef
+-
+-define Package/sing-box/description
+-  Sing-box is a universal proxy platform which supports hysteria, SOCKS, Shadowsocks,
+-  ShadowTLS, Tor, trojan, VLess, VMess, WireGuard and so on.
+-endef
+-
+-define Package/sing-box-tiny
+-  $(Package/sing-box-default)
+-  TITLE+= (tiny)
+-  PROVIDES:=sing-box
+-  VARIANT:=tiny
+-  CONFLICTS:=sing-box
+-endef
+-
+-Package/sing-box-tiny/description:=$(Package/sing-box/description)
+-
+-define Package/sing-box/config
+-	menu "Select build options"
+-		depends on PACKAGE_sing-box
+-
+-		config SINGBOX_WITH_ACME
+-			bool "Build with ACME TLS certificate issuer support"
+-
+-		config SINGBOX_WITH_CLASH_API
+-			bool "Build with Clash API support"
+-			default y
+-
+-		config SINGBOX_WITH_DHCP
+-			bool "Build with DHCP support, see DHCP DNS transport."
+-
+-		config SINGBOX_WITH_EMBEDDED_TOR
+-			bool "Build with embedded Tor support"
+-
+-		config SINGBOX_WITH_GRPC
+-			bool "Build with standard gRPC support"
+-
+-		config SINGBOX_WITH_GVISOR
+-			bool "Build with gVisor support"
+-			default y
+-
+-		config SINGBOX_WITH_QUIC
+-			bool "Build with QUIC support"
+-			default y
+-
+-		config SINGBOX_WITH_TAILSCALE
+-			bool "Build with Tailscale support"
+-			default y
+-
+-		config SINGBOX_WITH_UTLS
+-			bool "Build with uTLS support for TLS outbound"
+-			default y
+-
+-		config SINGBOX_WITH_V2RAY_API
+-			bool "Build with V2Ray API support"
+-
+-		config SINGBOX_WITH_WIREGUARD
+-			bool "Build with WireGuard support"
+-			default y
+-	endmenu
+-endef
+-
+-PKG_CONFIG_DEPENDS:= \
+-	CONFIG_SINGBOX_WITH_ACME \
+-	CONFIG_SINGBOX_WITH_CLASH_API \
+-	CONFIG_SINGBOX_WITH_DHCP \
+-	CONFIG_SINGBOX_WITH_EMBEDDED_TOR \
+-	CONFIG_SINGBOX_WITH_GRPC \
+-	CONFIG_SINGBOX_WITH_GVISOR \
+-	CONFIG_SINGBOX_WITH_QUIC \
+-	CONFIG_SINGBOX_WITH_TAILSCALE \
+-	CONFIG_SINGBOX_WITH_UTLS \
+-	CONFIG_SINGBOX_WITH_V2RAY_API \
+-	CONFIG_SINGBOX_WITH_WIREGUARD
+-
+-ifeq ($(BUILD_VARIANT),tiny)
+-ifeq ($(CONFIG_SMALL_FLASH),)
+-GO_PKG_TAGS:=with_gvisor
+-endif
+-GO_PKG_TAGS:=$(GO_PKG_TAGS),with_quic,with_utls,with_clash_api
+-else
+-GO_PKG_TAGS:=$(subst $(space),$(comma),$(strip \
+-	$(if $(CONFIG_SINGBOX_WITH_ACME),with_acme) \
+-	$(if $(CONFIG_SINGBOX_WITH_CLASH_API),with_clash_api) \
+-	$(if $(CONFIG_SINGBOX_WITH_DHCP),with_dhcp) \
+-	$(if $(CONFIG_SINGBOX_WITH_EMBEDDED_TOR),with_embedded_tor) \
+-	$(if $(CONFIG_SINGBOX_WITH_GRPC),with_grpc) \
+-	$(if $(CONFIG_SINGBOX_WITH_GVISOR),with_gvisor) \
+-	$(if $(CONFIG_SINGBOX_WITH_QUIC),with_quic) \
+-	$(if $(CONFIG_SINGBOX_WITH_TAILSCALE),with_tailscale) \
+-	$(if $(CONFIG_SINGBOX_WITH_UTLS),with_utls) \
+-	$(if $(CONFIG_SINGBOX_WITH_V2RAY_API),with_v2ray_api) \
+-	$(if $(CONFIG_SINGBOX_WITH_WIREGUARD),with_wireguard) \
+-))
+-endif
+-
+-define Package/sing-box/conffiles
+-/etc/config/sing-box
+-/etc/sing-box/
+-endef
+-
+-Package/sing-box-tiny/conffiles=$(Package/sing-box/conffiles)
+-
+-define Package/sing-box/install
+-	$(INSTALL_DIR) $(1)/usr/bin/
+-	$(INSTALL_BIN) $(GO_PKG_BUILD_BIN_DIR)/sing-box $(1)/usr/bin/sing-box
+-
+-	$(INSTALL_DIR) $(1)/etc/sing-box
+-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/config/config.json $(1)/etc/sing-box
+-
+-	$(INSTALL_DIR) $(1)/etc/config/
+-	$(INSTALL_CONF) ./files/sing-box.conf $(1)/etc/config/sing-box
+-	$(INSTALL_DIR) $(1)/etc/init.d/
+-	$(INSTALL_BIN) ./files/sing-box.init $(1)/etc/init.d/sing-box
+-endef
+-
+-Package/sing-box-tiny/install=$(Package/sing-box/install)
+-
+-$(eval $(call BuildPackage,sing-box))
+-$(eval $(call BuildPackage,sing-box-tiny))
+diff --git a/net/sing-box/files/sing-box.conf b/net/sing-box/files/sing-box.conf
+deleted file mode 100644
+index 68ff829..0000000
+--- a/net/sing-box/files/sing-box.conf
++++ /dev/null
+@@ -1,8 +0,0 @@
+-
+-config sing-box 'main'
+-	option enabled '0'
+-	option user 'sing-box'
+-	option conffile '/etc/sing-box/config.json'
+-	option workdir '/usr/share/sing-box'
+-#	list ifaces 'wan'
+-#	list ifaces 'wan6'
+diff --git a/net/sing-box/files/sing-box.init b/net/sing-box/files/sing-box.init
+deleted file mode 100755
+index 113e38a..0000000
+--- a/net/sing-box/files/sing-box.init
++++ /dev/null
+@@ -1,50 +0,0 @@
+-#!/bin/sh /etc/rc.common
+-
+-USE_PROCD=1
+-START=99
+-
+-script=$(readlink "$initscript")
+-NAME="$(basename ${script:-$initscript})"
+-PROG="/usr/bin/sing-box"
+-
+-start_service() {
+-	config_load "$NAME"
+-
+-	local enabled user group conffile workdir ifaces
+-	config_get_bool enabled "main" "enabled" "0"
+-	[ "$enabled" -eq "1" ] || return 0
+-
+-	config_get user "main" "user" "root"
+-	config_get conffile "main" "conffile"
+-	config_get ifaces "main" "ifaces"
+-	config_get workdir "main" "workdir" "/usr/share/sing-box"
+-
+-	mkdir -p "$workdir"
+-	local group="$(id -ng $user)"
+-	chown $user:$group "$workdir"
+-
+-	procd_open_instance "$NAME.main"
+-	procd_set_param command "$PROG" run -c "$conffile" -D "$workdir"
+-
+-	# Use root user if you want to use the TUN mode.
+-	procd_set_param user "$user"
+-	procd_set_param file "$conffile"
+-	[ -z "$ifaces" ] || procd_set_param netdev $ifaces
+-	procd_set_param stdout 1
+-	procd_set_param stderr 1
+-	procd_set_param respawn
+-
+-	procd_close_instance
+-}
+-
+-service_triggers() {
+-	local ifaces
+-	config_load "$NAME"
+-	config_get ifaces "main" "ifaces"
+-	procd_open_trigger
+-	for iface in $ifaces; do
+-		procd_add_interface_trigger "interface.*.up" $iface /etc/init.d/$NAME restart
+-	done
+-	procd_close_trigger
+-	procd_add_reload_trigger "$NAME"
+-}
+diff --git a/net/sing-box/test.sh b/net/sing-box/test.sh
+deleted file mode 100644
+index 2470c51..0000000
+--- a/net/sing-box/test.sh
++++ /dev/null
+@@ -1,3 +0,0 @@
+-#!/bin/sh
+-
+-sing-box version | grep -F "$PKG_VERSION"
+diff --git a/net/xray-core/Makefile b/net/xray-core/Makefile
+deleted file mode 100644
+index 6fac540..0000000
+--- a/net/xray-core/Makefile
++++ /dev/null
+@@ -1,89 +0,0 @@
+-include $(TOPDIR)/rules.mk
+-
+-PKG_NAME:=xray-core
+-PKG_VERSION:=25.1.30
+-PKG_RELEASE:=1
+-
+-PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
+-PKG_SOURCE_URL:=https://codeload.github.com/XTLS/Xray-core/tar.gz/v$(PKG_VERSION)?
+-PKG_HASH:=983ee395f085ed1b7fbe0152cb56a5b605a6f70a5645d427c7186c476f14894e
+-
+-PKG_MAINTAINER:=Tianling Shen <cnsztl@immortalwrt.org>
+-PKG_LICENSE:=MPL-2.0
+-PKG_LICENSE_FILES:=LICENSE
+-
+-PKG_BUILD_DIR:=$(BUILD_DIR)/Xray-core-$(PKG_VERSION)
+-PKG_BUILD_DEPENDS:=golang/host
+-PKG_BUILD_PARALLEL:=1
+-PKG_BUILD_FLAGS:=no-mips16
+-
+-GO_PKG:=github.com/xtls/xray-core
+-GO_PKG_BUILD_PKG:=github.com/xtls/xray-core/main
+-GO_PKG_LDFLAGS_X:= \
+-	$(GO_PKG)/core.build=OpenWrt \
+-	$(GO_PKG)/core.version=$(PKG_VERSION)
+-
+-include $(INCLUDE_DIR)/package.mk
+-include ../../lang/golang/golang-package.mk
+-
+-define Package/xray/template
+-  TITLE:=A platform for building proxies to bypass network restrictions
+-  SECTION:=net
+-  CATEGORY:=Network
+-  URL:=https://xtls.github.io
+-endef
+-
+-define Package/xray-core
+-  $(call Package/xray/template)
+-  DEPENDS:=$(GO_ARCH_DEPENDS) +ca-bundle
+-endef
+-
+-define Package/xray-example
+-  $(call Package/xray/template)
+-  TITLE+= (example configs)
+-  DEPENDS:=xray-core
+-  PKGARCH:=all
+-endef
+-
+-define Package/xray/description
+-  Xray, Penetrates Everything. It helps you to build your own computer network.
+-  It secures your network connections and thus protects your privacy.
+-endef
+-
+-define Package/xray-core/description
+-  $(call Package/xray/description)
+-endef
+-
+-define Package/xray-example/description
+-  $(call Package/xray/description)
+-
+-  This includes example configuration files for xray-core.
+-endef
+-
+-define Package/xray-core/conffiles
+-/etc/xray/
+-/etc/config/xray
+-endef
+-
+-define Package/xray-core/install
+-	$(call GoPackage/Package/Install/Bin,$(PKG_INSTALL_DIR))
+-	$(INSTALL_DIR) $(1)/usr/bin/
+-	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/main $(1)/usr/bin/xray
+-
+-	$(INSTALL_DIR) $(1)/etc/xray/
+-	$(INSTALL_DATA) $(CURDIR)/files/config.json.example $(1)/etc/xray/
+-
+-	$(INSTALL_DIR) $(1)/etc/config/
+-	$(INSTALL_CONF) $(CURDIR)/files/xray.conf $(1)/etc/config/xray
+-	$(INSTALL_DIR) $(1)/etc/init.d/
+-	$(INSTALL_BIN) $(CURDIR)/files/xray.init $(1)/etc/init.d/xray
+-endef
+-
+-define Package/xray-example/install
+-	$(INSTALL_DIR) $(1)/etc/xray/
+-	$(INSTALL_DATA) $(CURDIR)/files/vpoint_socks_vmess.json $(1)/etc/xray/
+-	$(INSTALL_DATA) $(CURDIR)/files/vpoint_vmess_freedom.json $(1)/etc/xray/
+-endef
+-
+-$(eval $(call BuildPackage,xray-core))
+-$(eval $(call BuildPackage,xray-example))
+diff --git a/net/xray-core/files/config.json.example b/net/xray-core/files/config.json.example
+deleted file mode 100644
+index 710bb1b..0000000
+--- a/net/xray-core/files/config.json.example
++++ /dev/null
+@@ -1,144 +0,0 @@
+-// Config file of Xray. This file follows standard JSON format, with comments support.
+-// Uncomment entries below to satisfy your needs. Also read our manual for more detail at
+-// https://xtls.github.io/en/config/
+-{
+-  "log": {
+-    // By default, Xray writes access log to stdout.
+-    // "access": "/path/to/access/log/file",
+-
+-    // By default, Xray write error log to stdout.
+-    // "error": "/path/to/error/log/file",
+-
+-    // Log level, one of "debug", "info", "warning", "error", "none"
+-    "loglevel": "warning"
+-  },
+-  // List of inbound proxy configurations.
+-  "inbounds": [{
+-    // Port to listen on. You may need root access if the value is less than 1024.
+-    "port": 1080,
+-
+-    // IP address to listen on. Change to "0.0.0.0" to listen on all network interfaces.
+-    "listen": "127.0.0.1",
+-
+-    // Tag of the inbound proxy. May be used for routing.
+-    "tag": "socks-inbound",
+-
+-    // Protocol name of inbound proxy.
+-    "protocol": "socks",
+-
+-    // Settings of the protocol. Varies based on protocol.
+-    "settings": {
+-      "auth": "noauth",
+-      "udp": false,
+-      "ip": "127.0.0.1"
+-    },
+-
+-    // Enable sniffing on TCP connection.
+-    "sniffing": {
+-      "enabled": true,
+-      // Target domain will be overriden to the one carried by the connection, if the connection is HTTP or HTTPS.
+-      "destOverride": ["http", "tls"]
+-    }
+-  }],
+-  // List of outbound proxy configurations.
+-  "outbounds": [{
+-    // Protocol name of the outbound proxy.
+-    "protocol": "freedom",
+-
+-    // Settings of the protocol. Varies based on protocol.
+-    "settings": {},
+-
+-    // Tag of the outbound. May be used for routing.
+-    "tag": "direct"
+-  },{
+-    "protocol": "blackhole",
+-    "settings": {},
+-    "tag": "blocked"
+-  }],
+-
+-  // Transport is for global transport settings. If you have multiple transports with same settings
+-  // (say mKCP), you may put it here, instead of in each individual inbound/outbounds.
+-  //"transport": {},
+-
+-  // Routing controls how traffic from inbounds are sent to outbounds.
+-  "routing": {
+-    "domainStrategy": "IPOnDemand",
+-    "rules":[
+-      {
+-        // Blocks access to private IPs. Remove this if you want to access your router.
+-        "type": "field",
+-        "ip": ["geoip:private"],
+-        "outboundTag": "blocked"
+-      },
+-      {
+-        // Blocks major ads.
+-        "type": "field",
+-        "domain": ["geosite:category-ads"],
+-        "outboundTag": "blocked"
+-      }
+-    ]
+-  },
+-
+-  // Dns settings for domain resolution.
+-  "dns": {
+-    // Static hosts, similar to hosts file.
+-    "hosts": {
+-      // Match v2ray.com to another domain on CloudFlare. This domain will be used when querying IPs for v2ray.com.
+-      "domain:v2ray.com": "www.vicemc.net",
+-
+-      // The following settings help to eliminate DNS poisoning in mainland China.
+-      // It is safe to comment these out if this is not the case for you.
+-      "domain:github.io": "pages.github.com",
+-      "domain:wikipedia.org": "www.wikimedia.org",
+-      "domain:shadowsocks.org": "electronicsrealm.com"
+-    },
+-    "servers": [
+-      "1.1.1.1",
+-      {
+-        "address": "114.114.114.114",
+-        "port": 53,
+-        // List of domains that use this DNS first.
+-        "domains": [
+-          "geosite:cn"
+-        ]
+-      },
+-      "8.8.8.8",
+-      "localhost"
+-    ]
+-  },
+-
+-  // Policy controls some internal behavior of how Xray handles connections.
+-  // It may be on connection level by user levels in 'levels', or global settings in 'system.'
+-  "policy": {
+-    // Connection policys by user levels
+-    "levels": {
+-      "0": {
+-        "uplinkOnly": 0,
+-        "downlinkOnly": 0
+-      }
+-    },
+-    "system": {
+-      "statsInboundUplink": false,
+-      "statsInboundDownlink": false,
+-      "statsOutboundUplink": false,
+-      "statsOutboundDownlink": false
+-    }
+-  },
+-
+-  // Stats enables internal stats counter.
+-  // This setting can be used together with Policy and Api.
+-  //"stats":{},
+-
+-  // Api enables gRPC APIs for external programs to communicate with Xray instance.
+-  //"api": {
+-    //"tag": "api",
+-    //"services": [
+-    //  "HandlerService",
+-    //  "LoggerService",
+-    //  "StatsService"
+-    //]
+-  //},
+-
+-  // You may add other entries to the configuration, but they will not be recognized by Xray.
+-  "other": {}
+-}
+diff --git a/net/xray-core/files/vpoint_socks_vmess.json b/net/xray-core/files/vpoint_socks_vmess.json
+deleted file mode 100644
+index 789cd27..0000000
+--- a/net/xray-core/files/vpoint_socks_vmess.json
++++ /dev/null
+@@ -1,25 +0,0 @@
+-{
+-  "log": {
+-    "loglevel": "warning"
+-  },
+-  "inbounds": [{
+-    "port": 1080,
+-    "listen": "127.0.0.1",
+-    "protocol": "socks",
+-    "settings": {
+-      "auth": "noauth",
+-      "udp": false,
+-      "ip": "127.0.0.1"
+-    }
+-  }],
+-  "outbounds": [{
+-    "protocol": "freedom",
+-    "settings": {},
+-    "tag": "direct"
+-  }],
+-  "policy": {
+-    "levels": {
+-      "0": {"uplinkOnly": 0}
+-    }
+-  }
+-}
+diff --git a/net/xray-core/files/vpoint_vmess_freedom.json b/net/xray-core/files/vpoint_vmess_freedom.json
+deleted file mode 100644
+index 41c7e30..0000000
+--- a/net/xray-core/files/vpoint_vmess_freedom.json
++++ /dev/null
+@@ -1,31 +0,0 @@
+-{
+-  "inbounds": [{
+-    "port": 10086,
+-    "protocol": "vmess",
+-    "settings": {
+-      "clients": [
+-        {
+-          "id": "23ad6b10-8d1a-40f7-8ad0-e3e35cd38297",
+-          "level": 1
+-        }
+-      ]
+-    }
+-  }],
+-  "outbounds": [{
+-    "protocol": "freedom",
+-    "settings": {}
+-  },{
+-    "protocol": "blackhole",
+-    "settings": {},
+-    "tag": "blocked"
+-  }],
+-  "routing": {
+-    "rules": [
+-      {
+-        "type": "field",
+-        "ip": ["geoip:private"],
+-        "outboundTag": "blocked"
+-      }
+-    ]
+-  }
+-}
+diff --git a/net/xray-core/files/xray.conf b/net/xray-core/files/xray.conf
+deleted file mode 100644
+index c967d10..0000000
+--- a/net/xray-core/files/xray.conf
++++ /dev/null
+@@ -1,11 +0,0 @@
+-
+-config xray 'enabled'
+-	option enabled '0'
+-
+-config xray 'config'
+-	option confdir '/etc/xray'
+-	list conffiles '/etc/xray/config.json'
+-	option datadir '/usr/share/xray'
+-	option dialer ''
+-	option format 'json'
+-
+diff --git a/net/xray-core/files/xray.init b/net/xray-core/files/xray.init
+deleted file mode 100755
+index 7e4b8a7..0000000
+--- a/net/xray-core/files/xray.init
++++ /dev/null
+@@ -1,58 +0,0 @@
+-#!/bin/sh /etc/rc.common
+-
+-USE_PROCD=1
+-START=99
+-
+-CONF="xray"
+-PROG="/usr/bin/xray"
+-
+-start_service() {
+-	config_load "$CONF"
+-
+-	local enabled
+-	config_get_bool enabled "enabled" "enabled" "0"
+-	[ "$enabled" -eq "1" ] || return 1
+-
+-	local confdir
+-	local conffiles
+-	local datadir
+-	local dialer
+-	local format
+-
+-	config_get confdir "config" "confdir"
+-	config_get conffiles "config" "conffiles"
+-	config_get datadir "config" "datadir" "/usr/share/xray"
+-	config_get dialer "config" "dialer"
+-	config_get format "config" "format" "json"
+-
+-	procd_open_instance "$CONF"
+-	procd_set_param command "$PROG" run
+-	[ -n "$confdir" ] && procd_append_param command -confdir "$confdir"
+-	[ -n "$conffiles" ] && {
+-		for i in $conffiles
+-		do
+-			procd_append_param command -config "$i"
+-		done
+-	}
+-	[ -n "$format" ] && procd_append_param command -format "$format"
+-	[ -n "$dialer" ] && procd_set_param env XRAY_BROWSER_DIALER="$dialer"
+-	procd_set_param env XRAY_LOCATION_ASSET="$datadir"
+-	procd_set_param file $conffiles
+-
+-	procd_set_param limits core="unlimited"
+-	procd_set_param limits nofile="1000000 1000000"
+-	procd_set_param stdout 1
+-	procd_set_param stderr 1
+-	procd_set_param respawn
+-
+-	procd_close_instance
+-}
+-
+-reload_service() {
+-	stop
+-	start
+-}
+-
+-service_triggers() {
+-	procd_add_reload_trigger "$CONF"
+-}
+diff --git a/net/xray-core/test.sh b/net/xray-core/test.sh
+deleted file mode 100644
+index 8fcce26..0000000
+--- a/net/xray-core/test.sh
++++ /dev/null
+@@ -1,7 +0,0 @@
+-#!/bin/sh
+-
+-case "$1" in
+-	"xray-core")
+-		xray version 2>&1 | grep "${2#*v}"
+-		;;
+-esac

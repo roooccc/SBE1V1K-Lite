@@ -7,6 +7,4 @@
 206c20cc3b302316a848c5df312a3adcc2e107ef8a90a75317e6b3619e89ad69  package/firmware/sbe1v1k-lite-firmware-qcn9224/src/qdss_trace_config.bin
 09bf842d4817b92fba6db2b22c8130b110ec745f6c3fe35c2ded483dc7ecf019  package/firmware/sbe1v1k-lite-firmware-qcn9224/src/regdb.bin
 a47b736da348a16e3b27a9a679bdec4ad1bc216d688e4f56981e17e5501a7bb0  package/firmware/sbe1v1k-lite-firmware-qcn9224/src/rxgainlut.bin
-2374c3dc2bed8c6c9369c55c63fd12904f5aa7a5491e3d1f07bfee195798b358  package/sbe1v1k-lite-openclash-core/files/etc/openclash/core/clash_meta
-165435212030a8e5508edfd40d51294bf4155fc2c43fc7c6f5f8969b69bd2625  package/openclash/files/etc/openclash/Country.mmdb
-26d0b6e76cf277ef95ce8ddd9aa38dc302756d6e546d9d6c6950aaa9e9f51dfe  package/openclash/files/etc/openclash/GeoSite.dat
+2374c3dc2bed8c6c9369c55c63fd12904f5aa7a5491e3d1f07bfee195798b358  package/mihomo/files/usr/bin/mihomo

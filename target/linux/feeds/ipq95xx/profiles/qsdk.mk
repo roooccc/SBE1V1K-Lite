@@ -54,7 +54,11 @@ SBE1V1K_LITE_DROP := \
 	kmod-fs-msdos kmod-fs-vfat kmod-fs-ntfs ntfs-3g \
 	kmod-usb-net kmod-usb-net-rtl8152 kmod-input-evdev kmod-gpio-pcf857x \
 	kmod-usb3 kmod-usb-phy-ipq807x kmod-usb-dwc3-qcom-internal \
-	kmod-ath11k zram-swap sysstat
+	kmod-ath11k zram-swap sysstat \
+	luci-app-ddns ddns-scripts ddns-scripts-services luci-i18n-ddns-zh-cn \
+	tcpdump file openssl-util libmagic libpcap1 tailscale zerotier \
+	luci-app-passwall passwall passwall_server luci-i18n-passwall-zh-cn \
+	luci-app-openclash sbe1v1k-lite-openclash-core xray-core sing-box
 
 define Profile/SBE1V1K_Lite
 	NAME:=SBE1V1K Lite Profile

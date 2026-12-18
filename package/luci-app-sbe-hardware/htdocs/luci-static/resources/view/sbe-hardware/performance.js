@@ -7,15 +7,12 @@
 
 return view.extend({
 	load: function() {
-		return Promise.all([
-			uci.load('sbe_tuning'),
-			uci.load('turboacc')
-		]);
+		return uci.load('sbe_tuning');
 	},
 
 	render: function() {
 		var m1 = new form.Map('sbe_tuning', _('Wi-Fi / CPU 性能选项'),
-			_('所有选项默认关闭，保持稳定优先。开启 Wi-Fi 性能模式会新增一个 WPA3-SAE MLO SSID（5G+6G）；原来的开放/OWE 网络保留给老设备。'));
+			_('所有选项默认关闭，保持稳定优先。开启 Wi-Fi 性能模式会新增一个 WPA3-SAE MLO SSID（5G+6G）；原来的开放/OWE 网络保留给老设备。NAT/加速设置请在「网络 → Turbo ACC 网络加速」中管理。'));
 		var s1 = m1.section(form.NamedSection, 'tuning', 'tuning', _('Wi-Fi 7'));
 		var o;
 
@@ -44,22 +41,11 @@ return view.extend({
 		o.value('performance', _('performance（性能）'));
 		o.default = 'ondemand';
 
-		var m2 = new form.Map('turboacc', _('NAT'),
-			_('Fullcone NAT 对主机游戏/P2P 有用；不需要时可关闭，减少 NAT 开销。'));
-		var s2 = m2.section(form.NamedSection, 'config', 'turboacc', _('NAT 设置'));
-		o = s2.option(form.Flag, 'fullcone_nat', _('Fullcone NAT'),
-			_('默认开启。关闭后对称 NAT 更省 CPU，但可能影响部分游戏/P2P。'));
-		o.default = '1';
-		o.rmempty = false;
-
-		this.maps = [ m1, m2 ];
-		return Promise.all([ m1.render(), m2.render() ]).then(function(nodes) {
-			return E('div', {}, nodes);
-		});
+		this.maps = [ m1 ];
+		return m1.render();
 	},
 
 	handleSave: function(ev) {
-		var self = this;
 		return Promise.all(this.maps.map(function(m) { return m.save(); }));
 	},
 
@@ -67,8 +53,7 @@ return view.extend({
 		return this.handleSave(ev).then(function() {
 			return Promise.all([
 				fs.exec('/etc/init.d/sbe-wifi-performance', [ 'apply' ]),
-				fs.exec('/etc/init.d/sbe-cpufreq', [ 'restart' ]),
-				fs.exec('/etc/init.d/turboacc', [ 'restart' ])
+				fs.exec('/etc/init.d/sbe-cpufreq', [ 'restart' ])
 			]);
 		}).then(function(res) {
 			var bad = null;

@@ -60,5 +60,50 @@ end
 %>
 </script>
 
+<script>
+/* SBE1V1K-Lite: expose the native package manager as an iStore tab. */
+(function() {
+    var CLS = 'sbe-istore-packages-tab';
+    function packages_url() {
+        var base = (window.vue_base || '').replace(/\/+$/, '');
+        if (/\/pages$/.test(base))
+            base = base.replace(/\/pages$/, '');
+        else
+            base = base.replace(/\/pages\/.*/, '');
+        return (base || '/cgi-bin/luci/admin/store') + '/packages';
+    }
+    function add_tab() {
+        var app = document.getElementById('app');
+        if (!app || app.querySelector('.' + CLS))
+            return;
+        var links = app.querySelectorAll('a[href]');
+        var sample = null;
+        for (var i = 0; i < links.length; i++) {
+            var h = links[i].getAttribute('href') || '';
+            if (h.indexOf('/installed') !== -1 || h.indexOf('/store') !== -1 || h.indexOf('/upload') !== -1) {
+                sample = links[i];
+                break;
+            }
+        }
+        if (!sample || !sample.parentNode)
+            return;
+        var item = sample.parentNode;
+        var wrap_li = (item.tagName === 'LI' && item.parentNode);
+        var node = wrap_li ? item.cloneNode(true) : sample.cloneNode(true);
+        var a = wrap_li ? node.querySelector('a') : node;
+        if (!a)
+            return;
+        a.className = (sample.className ? sample.className + ' ' : '') + CLS;
+        a.setAttribute('href', packages_url());
+        while (a.firstChild)
+            a.removeChild(a.firstChild);
+        a.appendChild(document.createTextNode('\u8f6f\u4ef6\u5305'));
+        (wrap_li ? item.parentNode : item).appendChild(node);
+    }
+    add_tab();
+    window.setInterval(add_tab, 500);
+})();
+</script>
+
 <script type="module" crossorigin src="/luci-static/istore/index.js?v=<%=id.version%>"></script>
 <%+footer%>

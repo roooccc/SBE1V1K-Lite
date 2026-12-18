@@ -4,28 +4,35 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 > 本仓库是非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。
 
-## 保留的功能
+## 主要功能
 
 - **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6 / 开源 ath12k
-- **Wi-Fi 7**：2.4G EHT40、5G EHT160、6G EHT320、MLO、OWE 过渡
+- **Wi-Fi 7**：2.4G HE40、5G EHT160、6G EHT320、MLO、OWE 过渡；支持可选 Wi-Fi 7 性能模式（WPA3-SAE MLO SSID）
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
-- **加速**：NSS ECM/PPE 硬件转发；默认关闭 nft flowtable 与 TurboACC offload，避免和 ECM/PPE 抢加速
-- **界面**：iStoreOS 基座、OpenWrt 原生 Bootstrap 主题、QuickStart 首次开机向导、中文 LuCI、软件包管理器
-- **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 漫游
-- **代理/分流**：PassWall、OpenClash 软件包、v2ray geoip/geosite、transparent proxy
-- **网络服务**：AdBlock、DDNS、UPnP、Tailscale / ZeroTier 远程组网
-- **容器**：Docker 管理界面、LXC 组件（按离线源安装）
-- **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC/LED、PPPoE PADT 清理、LAN 192.168.30.1、RGB 状态灯开关/亮度/夜间模式
-- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
+- **加速**：QCA NSS ECM/PPE 硬件转发；Turbo ACC 页面管理 QCA 硬件加速、Fullcone NAT、BBR 等
+- **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI；原生首页（`admin/home`）、设备管理、网络向导、服务开关、性能选项
+- **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）
+- **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
+- **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游
+- **网络服务**：AdBlock、UPnP、Turbo ACC
+- **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
+- **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
+- **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限、Nikki 服务开关
+- **发布校验与测试**：`release/build.sh` 构建前运行宿主机测试；`release/mkrelease.sh` 对产物做 60+ 项校验
 
-## 已移除的功能
+## 已移除 / 精简的功能
 
-- **VPN**：OpenVPN、StrongSwan IPsec、PPTP、WireGuard
+- **VPN / 远程组网**：OpenVPN、StrongSwan IPsec、PPTP、WireGuard、Tailscale、ZeroTier
+- **代理替代品**：OpenClash、PassWall、Xray-core、sing-box（改用 Nikki + Mihomo）
+- **网络服务**：DDNS（`ddns-scripts`、`luci-app-ddns`）、QuickStart 套件
+- **诊断工具**：`tcpdump`、`file`/`libmagic`、`openssl-util`（TLS 库 `libopenssl3` 仍保留，供 wpad/wget 等使用）
 - **SMB / 文件共享**：ksmbd、Samba4、luci-app-filetransfer、SFTP
 - **存储 / RAID / LUKS**：NTFS-3G、dosfstools、mdadm、LVM2、cryptsetup、FUSE
 - **外设**：USB 打印机/p910nd、minicom/remserial/lrzsz、Bluetooth、USB 网卡、智能卡/PKI
 - **调试 / 跑分**：perf、gdb、valgrind、strace、coremark、iozone、内核 debug info、ATH_DEBUG、udebug
+- **容器 / 服务**：Docker / dockerd / containerd / docker-compose、HAProxy
 - **主题**：Argon（改用 OpenWrt 原生 Bootstrap，减少约 0.6 MB 主题资源）
+- **重复入口**：系统菜单不再提供独立「软件包」（已迁移到 iStore）；「系统 → 性能选项」不再显示 NAT 设置（统一由 Turbo ACC 页面管理）；iStore 自升级入口已禁用，避免覆盖定制的「软件包」标签
 
 > 说明：复位键（gpio-keys）、PWM 状态灯、PWM 风扇、I2C 温度/压力传感器、NSS/QCA 必需组件保留，避免裁剪后硬件不可用。
 
@@ -36,19 +43,17 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 | 组 | 移除 | 保留 / 说明 |
 |---|---|---|
 | **R1 QSDK 调试 / RF / 遥测** | `control-app-open`、`sigma-dut-open`、`cnssdiag`、`myftm`、`athtestcmd-lith-nl`、`udtool`、`wifitelemetry`、`qca-rptr-mgr`、`qca-spectral`、`athstruct-parser`、`extmon`、`kmod-telemetry-agent`、`athdiag`、`ath11k-fwtest`/`ath11k-qdss`、`cfr_tools`、`perf`、`qsig`、`minidump`、`common-headers`、`profilerd`、`ftm`、`diag`、`qca-cfg80211tool`/`qca-acfg`、`kmod-qca-mmap-telemetry` | 保留 `qca-wifi-scripts`、`hostapd-utils`、`wpa-cli`、`ethtool` |
-| **R3 VPN 服务端 / 路由守护** | `strongswan*`、`xl2tpd`、`ppp-mod-pptp`、`rp-pppoe-server`、`quagga*`、`lacpd`、`kmod-ipsec*`、`iptables-mod-ipsec`、`map`/`464xlat`/`tayga`、`ds-lite`/`6rd`、`kmod-l2tp*`/`pppol2tp`/`pptp` | 保留 PassWall / OpenClash / Tailscale / ZeroTier 和 PPPoE 客户端 |
+| **R3 VPN / 代理** | `strongswan*`、`xl2tpd`、`ppp-mod-pptp`、`rp-pppoe-server`、`quagga*`、`lacpd`、`kmod-ipsec*`、`iptables-mod-ipsec`、`map`/`464xlat`/`tayga`、`ds-lite`/`6rd`、`kmod-l2tp*`/`pppol2tp`/`pptp`、OpenClash、PassWall、Xray-core、sing-box、Tailscale、ZeroTier、DDNS | 保留 Nikki + Mihomo 代理、AdBlock、UPnP、PPPoE 客户端 |
 | **R4 PON / MACsec / 隧道扩展** | `omci-pon`、`nss-pon-drv`、`kmod-rsrcmgr-netstandby-drv`、`fastrpc`、MACsec 全家、`qca-sal-*`、`nss-udp-st`、PPE 的 GRE/VXLAN/L2TP/MAPT/tunipip6/mirror-test 管理器、`kmod-emesh-sp`、SDC/SAC | 保留 NSS PPE 核心（vp/bridge/pppoe/lag/rule/qdisc/ds/dsa）、ECM、Wi-Fi offload |
-| **R5 存储 / 共享 / 音频 / USB 外设** | ATA/SCSI、USB storage/UAS、NLS/FAT/NTFS、`ntfs-3g`、`losetup`、`luci-app-samba4`/`samba4-server`/`samba4-libs`/`samba4-utils`、`alsa`、`kmod-usb-net`/`rtl8152`、`kmod-input-evdev`、`kmod-gpio-pcf857x` | 保留 `e2fsprogs`（overlay 自愈）、`block-mount`/`blkid`、UART/JTAG（TTL）；USB3 控制器/PHY 已禁用（O14）；loop 方式的 Docker 存储需手动加回 `losetup` |
-| **R6a 旧 L2/L3** | `kmod-bonding`、`vxlan`/`kmod-vxlan`、`kmod-gre6`、`linuxptp`、`mcproxy`、`rp-pppoe-relay`、`isc-dhcp-relay-ipv6`、`arptables`、SCTP、physdev、`ebtables` legacy | 保留 `iptables-zz-legacy`/`xtables-legacy`（PassWall 依赖）、`nftables`、tproxy/socket/iprange；Docker swarm overlay 不再支持 |
+| **R5 存储 / 共享 / 音频 / USB 外设** | ATA/SCSI、USB storage/UAS、NLS/FAT/NTFS、`ntfs-3g`、`losetup`、`luci-app-samba4`/`samba4-server`/`samba4-libs`/`samba4-utils`、`alsa`、`kmod-usb-net`/`rtl8152`、`kmod-input-evdev`、`kmod-gpio-pcf857x` | 保留 `e2fsprogs`（overlay 自愈）、`block-mount`/`blkid`、UART/JTAG（TTL）；USB3 控制器/PHY 已禁用（O14） |
+| **R6a 旧 L2/L3** | `kmod-bonding`、`vxlan`/`kmod-vxlan`、`kmod-gre6`、`linuxptp`、`mcproxy`、`rp-pppoe-relay`、`isc-dhcp-relay-ipv6`、`arptables`、SCTP、physdev、`ebtables` legacy | 保留 `iptables-zz-legacy`/`xtables-legacy`、`nftables`、tproxy/socket/iprange |
 | **R7 重复 / 死重** | `kmod-ath11k`（板子只用 ath12k） | 保留 ath12k + QCN9224 固件/BDF；无依赖时约省 1 MB |
 | **R8 无效启动服务** | `zram-swap`（内核无 swap）、`sysstat` 采集、RF/测试代理 | 已删除 `zram-swap`/`sysstat` 包；旧 overlay 的启动项由 `99-sbe-r8-services` 清理 |
+| **R9 诊断 / 旧入口** | `tcpdump`、`file`/`libmagic`、`openssl-util`、QuickStart、iStoreOS 遗留页面 | 保留 `openssl` 库（wpad/wget 依赖）、原生首页与 iStore 软件包管理 |
 | **构建修复** | QSDK_Open 仍引用但 Lite 树中不存在的包：`hmp_performance_governor`、`udp-clf`、`kmod-sound-soc-ipq`、`kmod-bootconfig`、`qca-wifi-hk-fw-*`、`qca-nsm-app`、`dashboard`、`qca-qmi-framework`、`wififw_mount_script`、`qti-license-pfm`、`qti-softsku-*`、`llcc-perfmon-scripts`、`qca-rfs-tftp`、`rproc-fw-mount`、`kmod-noc-dp-drv`、`kmod-llcc_perfmon` | 不加负选项会导致 opkg rootfs 组装失败；这是构建修复，不是产品功能选择 |
 | **主题 / 界面** | Argon 主题（`www/luci-static/argon`、模板、branding、config、uci-defaults） | 只保留 OpenWrt 原生 Bootstrap；`98-sbe-bootstrap-theme` 在升级时强制切回 |
-| **LED 颜色** | 白 / 青 / 品红 / 黄 / 自定义 RGB（LuCI 与 CLI） | 只保留红/绿/蓝/关，对应原厂 `gpio-leds` 正常模式；PWM 混色不再暴露 |
 
-**保留的关键组件**：NSS/PPE 数据路径（`qca-nss-dp`、`nss-drv`、`ppe` 核心、`ecm-standard`、`sfe`、`qca-ssdk`、`wifi-plugins`、`ppe-ath-clients`）、ath12k + QCN9224 固件/BDF、`wpad-mesh-openssl`、GPIO/PWM/LED/风扇/温控、I2C、qseecom、UART/JTAG（TTL）、Docker/LXC、PassWall/OpenClash、AdBlock/DDNS/UPnP、Tailscale/ZeroTier、LuCI/Bootstrap/QuickStart。
-
-R6b 的 `kmod-macvlan`、raw/filter/ipopt、nft netdev/offload 暂未裁剪：Docker macvlan、PassWall 透明代理和 OpenClash 仍可能使用；等 WSL2 构建 + 上机实测后再决定。
+**保留的关键组件**：NSS/PPE 数据路径（`qca-nss-dp`、`nss-drv`、`ppe` 核心、`ecm-standard`、`sfe`、`qca-ssdk`、`wifi-plugins`、`ppe-ath-clients`）、ath12k + QCN9224 固件/BDF、`wpad-mesh-openssl`、I2C、qseecom、UART/JTAG（TTL）、LXC、Nikki/Mihomo、AdBlock/UPnP、LuCI/Bootstrap、iStore + 原生软件包管理。
 
 ### 2.x 运行优化（O1–O7、O14）
 
@@ -59,6 +64,24 @@ R6b 的 `kmod-macvlan`、raw/filter/ipopt、nft netdev/offload 暂未裁剪：Do
 - `sbe-cpufreq` 启动时调用 `update_smp_affinity.sh` 分配 Wi-Fi IRQ，并后台 `fstrim /overlay`。
 - `sbe-wan-txwatch` 重启前把 `dmesg` 最后 400 行写到 `/etc/sbe-wan-txwatch-last.log`。
 - 新增 `fstrim` 包；删除 `kmod-ath11k`、`zram-swap`、`sysstat` 包。
+
+## 界面与功能入口
+
+- **首页**：`admin/home`，网络接口状态、快捷操作、软件源等
+- **网络**：
+  - `网络 → 网络向导`：宽带拨号 / 客户端 / 网关模式配置（保存后 90 秒内页面可达自动确认，否则自动回滚）
+  - `网络 → 设备管理`：设备列表、限速设备列表、DHCP 设置、上线时间限制（限速设备列表 + 时段）
+  - `网络 → 无线中继`
+  - `网络 → Turbo ACC 网络加速`：QCA 硬件加速（PPE + SFE）、Shortcut-FE、Fullcone NAT、IPv6 Full Cone NAT、BBR
+  - `网络 → 6GHz Mesh 组网`、`网络 → 无线漫游配置`
+- **服务**：`服务 → Nikki`：应用配置、订阅/配置档案、Mixin、代理配置、配置编辑器、日志
+- **系统**：
+  - `系统 → 服务开关`：Nikki 开机开关（默认开启；未配置档案前不会产生代理流量）
+  - `系统 → 性能选项`：Wi-Fi 7 性能模式（MLO SSID / 2.4G HE40）与 CPU 调频；NAT 设置请到 Turbo ACC 页面
+  - `系统 → 软件包` 菜单已移除，完整包管理在 **iStore → 软件包** 标签
+  - `系统 → eMMC 健康度`
+- **iStore**：`iStore` 菜单保留应用商店（已安装 / 全部应用 / 手动安装 / 维护），顶部新增「软件包」标签；「手动安装」支持 `.ipk` / `.apk` / `.run` 离线安装与安装记录
+- **代理配置说明**：从旧版升级后，原 OpenClash 订阅/配置不会自动导入 Nikki；请进入 `服务 → Nikki` 导入 Clash/Mihomo 配置档案或订阅，然后在 Nikki 中启用
 
 ## 构建
 
@@ -84,7 +107,7 @@ make -j"$(nproc)"
 ./release/build.sh --allow-dirty -j"$(nproc)"
 ```
 
-产物在 `bin/targets/ipq95xx/generic/`。
+构建前会执行宿主机测试（`release/tests/run.sh`：shell/ucode/JS 语法、共享库单元测试、mock API 测试）；产物在 `bin/targets/ipq95xx/generic/`，发布产物在 `bin/release/<version>/`。
 
 ## 默认登录
 
@@ -103,11 +126,13 @@ config tuning 'tuning'
 	option cpufreq_sampling_rate '100000'
 	option cpufreq_up_threshold '30'
 	option conntrack_max '65536'
+	option nikki_enabled '1'            # 服务开关：是否启用 Nikki 开机启动
 ```
 
 - `mesh_fast_xmit`：`auto` 只在存在已启用的 802.11s mesh 接口时关闭 ECM fast_xmit；`0` 始终关闭；`1` 不修改。
 - `cpufreq_governor`：默认 `ondemand`，100 ms 采样、30% 负载上调；`performance` 让 CPU 常驻最高频。
 - `conntrack_max`：`nf_conntrack_max` 的下限；内核或板级默认更大时不会下调。
+- `nikki_enabled`：控制 `/etc/init.d/nikki` 开机链接，不会自动启用未配置的代理档案；升级旧版时原 `openclash_enabled` 会自动迁移到此项。
 
 改完 `uci commit sbe_tuning` 后，用对应服务应用（不会重启网络）：
 
@@ -115,51 +140,15 @@ config tuning 'tuning'
 /etc/init.d/sbe-cpufreq restart
 /etc/init.d/sbe-mesh-accel restart
 /etc/init.d/sbe-net-tune restart
+/etc/init.d/sbe-services apply
 ```
 
-## 硬件控制（LuCI）
+## 配置与升级注意
 
-LuCI 入口：**系统 → 硬件**。
-
-- **LED 状态灯**：开关、亮度、颜色、夜间模式。
-- **风扇**：温度、转速、当前档位；自动 / 安静 / 均衡 / 性能 / 手动。
-
-风扇自定义模式使用内核 `user_space` 温控策略；内核 110°C critical 仍然生效。建议先用“自动”观察温度，再决定是否切换。
-
-## LED 状态灯（/etc/config/sbe_leds）
-
-RGB 状态灯支持开关、亮度、颜色和夜间模式；前面板网口灯由 PHY 驱动，不在这个服务里。LuCI 页面：**系统 → 硬件 → LED 状态灯**。
-
-```uci
-config leds 'leds'
-	option enabled '1'
-	option brightness '60'
-	option color 'red'          # red/green/blue/off
-	option night '1'
-	option night_start '22:00'
-	option night_end '07:00'
-	option night_brightness '0'
-```
-
-颜色只保留原厂正常模式对应的 **红 / 绿 / 蓝 / 关**；白/青/品红/黄不是原厂状态色，LuCI 和命令行都不提供。
-
-常用命令：
-
-```bash
-sbe-leds off
-sbe-leds brightness 30
-sbe-leds color red
-sbe-leds color off
-sbe-leds night on
-sbe-leds status
-```
-
-`night='1'` 时，`night_start`–`night_end` 之间使用 `night_brightness`（0 就是关灯）；时间可以跨午夜，例如 22:00–07:00。改完配置后：
-
-```bash
-uci commit sbe_leds
-/etc/init.d/sbe-leds restart
-```
+- **Nikki / Mihomo**：配置文件位于 `/etc/nikki/`（`/etc/config/nikki`、`/etc/nikki/profiles/`、`/etc/nikki/subscriptions/`、`/etc/nikki/mixin.yaml` 等），升级时通过 `/lib/upgrade/keep.d/nikki` 保留；核心 `/usr/bin/mihomo` 随固件提供
+- **iStore**：应用数据保留；iStore 自升级接口已禁用（避免覆盖定制「软件包」标签），日常请通过 iStore 的「软件包」标签或应用商店更新组件
+- **性能选项 / Turbo ACC**：`系统 → 性能选项` 只负责 Wi-Fi 7 与 CPU 调频；Fullcone NAT、QCA ECM、Shortcut-FE、BBR 统一在 `网络 → Turbo ACC 网络加速`
+- **默认 root 密码**：仍为出厂脚本 `97-factory-password` 设置的 `password`，升级不会重置用户已修改的密码
 
 ## 来源与许可证
 
@@ -172,6 +161,7 @@ uci commit sbe_leds
 - Linux / ath12k（GPL-2.0）
 - U-Boot（GPL-2.0+ 等）
 - iStoreOS / LinkEase（各包许可证）
-- PassWall、OpenClash、Xray-core、sing-box 等（各包许可证）
+- Nikki / Mihomo（GPL-3.0+，各包许可证）
+- Linux 内核 / OpenWrt 软件源中的其他组件（各自许可证）
 
 本仓库不包含任何闭源付费刷机工具、激活密钥或会员服务。

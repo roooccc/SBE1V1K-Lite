@@ -1,0 +1,26 @@
+From: SBE1V1K-Lite <sbe1v1k-lite@localhost>
+Subject: [PATCH] sbe: move LuCI package manager under iStore menu
+
+The native package manager view/backend stays installed, but its menu
+entry is moved from System -> Software into the iStore menu so users have
+one place for app store, offline install and full opkg package management.
+
+diff --git a/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json b/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json
+--- a/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json
++++ b/applications/luci-app-package-manager/root/usr/share/luci/menu.d/luci-app-package-manager.json
+@@ -1,13 +1,13 @@
+ {
+-	"admin/system/package-manager": {
++	"admin/store/packages": {
+ 		"title": "Software",
+-		"order": 30,
++		"order": 32,
+ 		"action": {
+ 			"type": "view",
+ 			"path": "package-manager"
+ 		},
+ 		"depends": {
+ 			"acl": [ "luci-app-package-manager" ]
+ 		}
+ 	}
+ }

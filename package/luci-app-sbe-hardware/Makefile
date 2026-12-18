@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-sbe-hardware
 PKG_VERSION:=1.3
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=GPL-2.0
 PKG_MAINTAINER:=SBE1V1K-Lite
 
@@ -12,15 +12,15 @@ define Package/luci-app-sbe-hardware
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=SBE1V1K hardware control (home + services + VPN + relay + device management)
+  TITLE:=SBE1V1K hardware control (home + services + relay + device management)
   DEPENDS:=+luci-base +sbe1v1k-lite-defaults
   PKGARCH:=all
 endef
 
 define Package/luci-app-sbe-hardware/description
   Native LuCI homepage, LAN device management (DHCP tags, per-device speed
-  limit and internet time schedules), service switches, Tailscale/ZeroTier
-  configuration, wireless relay (WISP) and tuning options.
+  limit and internet time schedules), service switches, wireless relay
+  (WISP) and tuning options.
   The PWM fan stays under the kernel thermal governor (step_wise);
   no user_space fan modes are provided.
 endef

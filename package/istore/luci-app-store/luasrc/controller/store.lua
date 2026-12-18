@@ -211,28 +211,22 @@ function action_user_id()
 end
 
 function check_self_upgrade()
+    -- SBE1V1K-Lite: the custom "software packages" tab is injected into
+    -- store/main.htm. An upstream luci-app-store self-upgrade would overwrite
+    -- it, so keep this build pinned and manage updates via the package tab.
     local ret = {
-        code = 500,
-        msg = "Unknown"
+        code = 304,
+        msg = "SBE1V1K-Lite custom build"
     }
-    local r,o,e = is_exec(myopkg .. " check_self_upgrade")
-    if r ~= 0 then
-        ret.msg = e
-    else
-        ret.code = o == "" and 304 or 200
-        ret.msg = o:gsub("[\r\n]", "")
-    end
     luci.http.prepare_content("application/json")
     luci.http.write_json(ret)
 end
 
 function do_self_upgrade()
-    local code, out, err, ret
-    code,out,err = is_exec(myopkg .. " do_self_upgrade")
-    ret = {
-        code = code,
-        stdout = out,
-        stderr = err
+    local ret = {
+        code = 403,
+        stdout = "",
+        stderr = "self-upgrade disabled in SBE1V1K-Lite"
     }
     luci.http.prepare_content("application/json")
     luci.http.write_json(ret)

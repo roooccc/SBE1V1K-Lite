@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 'require view';
 'require fs';
 'require sbelite.common as S';

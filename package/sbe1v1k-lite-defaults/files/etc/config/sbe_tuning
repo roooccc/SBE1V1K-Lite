@@ -11,10 +11,8 @@ config tuning 'tuning'
 	option conntrack_max '65536'
 
 	# Service switches (LuCI: System -> 服务开关).
-	# OpenClash is the default proxy. The mesh VPNs are off.
-	option openclash_enabled '1'
-	option tailscale_enabled '0'
-	option zerotier_enabled '0'
+	# Nikki (Mihomo) is the default proxy and stays idle until configured.
+	option nikki_enabled '1'
 
 	# Wi-Fi 7 performance mode (optional, default off). Adds a WPA3-SAE
 	# MLO SSID on 5G+6G; the existing open/OWE networks stay for old

@@ -161,21 +161,24 @@ define Device/sbe1v1k_lite
 	# Several are absent from the Lite feed, so they must also be
 	# deselected here or the opkg rootfs assembly cannot resolve them.
 	DEVICE_PACKAGES := kmod-ath12k sbe1v1k-lite-firmware-qcn9224 \
-		luci-app-store luci-app-openclash luci-app-sbe-toolbox \
+		luci-app-store luci-app-nikki nikki mihomo luci-app-sbe-toolbox \
 		-dnsmasq-dhcpv6 dnsmasq-full sbe1v1k-lite-defaults sbe-pppoe-padt \
 		sbe1v1k-lite-bdf kmod-hwmon-pwmfan kmod-qca-nss-ecm-standard \
 		-kmod-qca-nss-eip -kmod-qca-nss-eip-crypto -kmod-qca-nss-eip-ipsec \
 		-mwan3 luci-app-adblock adblock luci-app-package-manager \
 		luci-lib-fs luci-app-turboacc luci-app-sbe-hardware \
-		cgroupfs-mount sbe1v1k-lite-openclash-core -syslog-ng kmod-leds-pwm \
-		-haproxy -yq -docker -dockerd -containerd -docker-compose -runc \
+		cgroupfs-mount yq kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-dummy -syslog-ng kmod-leds-pwm \
+		-haproxy -docker -dockerd -containerd -docker-compose -runc \
 		-luci-app-dockerman -luci-lib-docker -luci-i18n-dockerman-zh-cn \
 		-luci-app-passwall -luci-i18n-passwall-zh-cn -xray-core -sing-box \
+		-luci-app-openclash -sbe1v1k-lite-openclash-core -luci-app-ddns \
+		-ddns-scripts -ddns-scripts-services -tcpdump -file -openssl-util \
+		-tailscale -zerotier \
 		-v2ray-geoip -v2ray-geosite -chinadns-ng -microsocks -dns2socks \
 		-tcping -btrfs-progs -kmod-fs-btrfs \
 		block-mount blkid \
 		wget-ssl fstrim \
-		kmod-tun tailscale zerotier \
+		kmod-tun \
 		-control-app-open -sigma-dut-open -cnssdiag -myftm \
 		-athtestcmd-lith-nl -udtool -wifitelemetry -qca-rptr-mgr \
 		-qca-spectral -athstruct-parser -extmon -kmod-telemetry-agent \

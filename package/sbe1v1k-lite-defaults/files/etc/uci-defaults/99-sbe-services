@@ -7,10 +7,29 @@ set_default() {
 	uci -q set "sbe_tuning.tuning.$1=$2"
 }
 
-set_default openclash_enabled 1
-set_default tailscale_enabled 0
-set_default zerotier_enabled 0
+# Migrate the old OpenClash switch to Nikki when upgrading.
+if ! uci -q get sbe_tuning.tuning.nikki_enabled >/dev/null 2>&1; then
+	old=$(uci -q get sbe_tuning.tuning.openclash_enabled)
+	if [ "$old" = "0" ]; then
+		uci -q set sbe_tuning.tuning.nikki_enabled='0'
+	else
+		uci -q set sbe_tuning.tuning.nikki_enabled='1'
+	fi
+fi
+uci -q delete sbe_tuning.tuning.openclash_enabled
+uci -q delete sbe_tuning.tuning.tailscale_enabled
+uci -q delete sbe_tuning.tuning.zerotier_enabled
 uci -q commit sbe_tuning
+
+# Remove stale OpenClash/VPN/DNS service bits left in the overlay after an
+# upgrade from an older firmware.
+rm -f /etc/rc.d/[SK]*openclash /etc/rc.d/[SK]*tailscale /etc/rc.d/[SK]*zerotier \
+      /etc/rc.d/[SK]*ddns 2>/dev/null || true
+if uci -q get firewall.openclash >/dev/null 2>&1; then
+	uci -q delete firewall.openclash
+	uci -q commit firewall
+fi
+uci -q delete ucitrack.@openclash[-1] 2>/dev/null || true
 
 [ -x /etc/init.d/sbe-services ] || exit 0
 /etc/init.d/sbe-services enable 2>/dev/null || true
