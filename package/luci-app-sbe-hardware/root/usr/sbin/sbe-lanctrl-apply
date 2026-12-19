@@ -9,9 +9,12 @@ STATE_BLOCK=/tmp/sbe_lanctrl_blocked
 STATE_TC_HASH=/tmp/sbe_lanctrl_tc_hash
 STATE_TC_LAN=/tmp/sbe_lanctrl_tc_lan
 STATE_TC_WAN=/tmp/sbe_lanctrl_tc_wan
+STATE_PRIO_HASH=/tmp/sbe_lanctrl_prio_hash
+STATE_PRIO_IPS=/tmp/sbe_lanctrl_prio_ips
 TC_ENTRIES=/tmp/sbe_lanctrl_tc_entries
 NFT_INIT=/tmp/sbe_lanctrl_init.nft
 NFT_SET=/tmp/sbe_lanctrl_set.nft
+NFT_PRIO=/tmp/sbe_lanctrl_prio.nft
 
 TC=/sbin/tc
 [ -x "$TC" ] || TC=$(command -v tc 2>/dev/null)
@@ -115,6 +118,20 @@ process_speed() {
 			echo "$rip $download $upload" >> "$TC_ENTRIES"
 		fi
 	fi
+}
+
+prio_rules() {
+	local cid=10 tip tdown tup
+	while read -r tip tdown tup; do
+		[ -n "$tip" ] || continue
+		cid=$((cid + 1))
+		if [ "$tdown" -gt 0 ]; then
+			echo "		ip daddr $tip meta priority set 1:$cid"
+		fi
+		if [ "$tup" -gt 0 ]; then
+			echo "		ip saddr $tip meta priority set 1:$cid"
+		fi
+	done < "$TC_ENTRIES"
 }
 
 now_dow=$(date +%u 2>/dev/null | tr -d ' ')
@@ -247,5 +264,61 @@ else
 	fi
 fi
 
-rm -f "$TC_ENTRIES" "$NFT_INIT" "$NFT_SET"
+# ---- nftables: forward priority marking for PPE/ECM host-assisted qdisc ----
+# NSS PPE/ECM sends accelerated flows through the Linux qdisc via host assist
+# and uses the ECM qdisc rule class_id as skb->priority. That class_id comes
+# from skb->priority captured in the forward/postrouting path. Mark it in the
+# forward hook (after ip_forward's TOS priority update, before the ECM
+# postrouting hook) so upload shaping also works after SNAT.
+if [ -n "$NFT" ]; then
+	old_prio_hash=$(cat "$STATE_PRIO_HASH" 2>/dev/null || true)
+	if [ -s "$TC_ENTRIES" ]; then
+		prio_hash=$(prio_rules | md5sum 2>/dev/null | awk '{print $1}')
+		need_prio=0
+		if [ "$prio_hash" != "$old_prio_hash" ]; then
+			need_prio=1
+		elif ! $NFT list chain inet sbe_lanctrl_prio forward >/dev/null 2>&1; then
+			need_prio=1
+		fi
+		if [ "$need_prio" = "1" ]; then
+			{
+				echo "table inet sbe_lanctrl_prio {"
+				echo "	chain forward {"
+				echo "		type filter hook forward priority -150; policy accept;"
+				prio_rules
+				echo "	}"
+				echo "}"
+			} > "$NFT_PRIO"
+			$NFT delete table inet sbe_lanctrl_prio >/dev/null 2>&1 || true
+			if $NFT -f "$NFT_PRIO" >/dev/null 2>&1; then
+				echo "$prio_hash" > "$STATE_PRIO_HASH"
+				if [ "$prio_hash" != "$old_prio_hash" ] && [ -n "$CONNTRACK" ]; then
+					{
+						[ -f "$STATE_PRIO_IPS" ] && cat "$STATE_PRIO_IPS"
+						awk '{print $1}' "$TC_ENTRIES"
+					} | while read -r tip; do
+						[ -n "$tip" ] || continue
+						$CONNTRACK -D -s "$tip" >/dev/null 2>&1 || true
+						$CONNTRACK -D -d "$tip" >/dev/null 2>&1 || true
+					done
+				fi
+				awk '{print $1}' "$TC_ENTRIES" > "$STATE_PRIO_IPS"
+			fi
+		else
+			awk '{print $1}' "$TC_ENTRIES" > "$STATE_PRIO_IPS"
+		fi
+	else
+		if [ -n "$CONNTRACK" ] && [ -f "$STATE_PRIO_IPS" ]; then
+			while read -r tip; do
+				[ -n "$tip" ] || continue
+				$CONNTRACK -D -s "$tip" >/dev/null 2>&1 || true
+				$CONNTRACK -D -d "$tip" >/dev/null 2>&1 || true
+			done < "$STATE_PRIO_IPS"
+		fi
+		$NFT delete table inet sbe_lanctrl_prio >/dev/null 2>&1 || true
+		rm -f "$STATE_PRIO_HASH" "$STATE_PRIO_IPS"
+	fi
+fi
+
+rm -f "$TC_ENTRIES" "$NFT_INIT" "$NFT_SET" "$NFT_PRIO"
 exit 0
