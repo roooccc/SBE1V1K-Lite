@@ -33,10 +33,6 @@ function uci_cursor(cfg) {
 	return c;
 }
 
-function reload_bg(cmd) {
-	system(sprintf('(sleep 1; %s) >/dev/null 2>&1 &', cmd));
-}
-
 function find_wan_iface(c) {
 	if (c.get('network', 'wan') != null)
 		return 'wan';

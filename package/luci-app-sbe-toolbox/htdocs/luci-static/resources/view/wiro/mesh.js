@@ -3,6 +3,7 @@
 'require rpc';
 'require ui';
 'require wiro.ui as W';
+'require sbelite.common as S';
 
 var callStatus = rpc.declare({
 	object: 'sbe-toolbox',
@@ -15,12 +16,6 @@ var callConfirmNet = rpc.declare({
 	method: 'confirm_net',
 	expect: {}
 });
-
-function confirmNetSoon() {
-	window.setTimeout(function() {
-		callConfirmNet().catch(function() {});
-	}, 2500);
-}
 
 var callApplyMesh = rpc.declare({
 	object: 'sbe-toolbox',
@@ -214,7 +209,7 @@ function renderMeshPage(mesh, onRefresh) {
 				parseInt(slotSel.value, 10) || 1
 			).then(function(res) {
 				if (res && res.ok) {
-					confirmNetSoon();
+					S.confirmNetSoon(2500, callConfirmNet);
 					ui.addNotification(null, E('p', res.message || 'Mesh 配置已应用'), 'info');
 				} else {
 					ui.addNotification(null, E('p', (res && res.error) || '应用失败，请检查参数'), 'error');

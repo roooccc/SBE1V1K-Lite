@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=sbe1v1k-lite-defaults
 PKG_VERSION:=1.4
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 include $(INCLUDE_DIR)/package.mk
 define Package/sbe1v1k-lite-defaults
   SECTION:=base
@@ -18,6 +18,8 @@ endef
 define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_DIR) $(1)/usr/share/ucode
 	$(INSTALL_DATA) ./files/usr/share/ucode/sbelite.uc $(1)/usr/share/ucode/sbelite.uc
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/sbelite
+	$(INSTALL_DATA) ./files/www/luci-static/resources/sbelite/common.js $(1)/www/luci-static/resources/sbelite/common.js
 	$(INSTALL_DIR) $(1)/usr/share/wiro
 	$(INSTALL_DATA) ./files/usr/share/wiro/oui.txt $(1)/usr/share/wiro/
 	$(INSTALL_BIN) ./files/usr/share/wiro/enrich_clients.uc $(1)/usr/share/wiro/

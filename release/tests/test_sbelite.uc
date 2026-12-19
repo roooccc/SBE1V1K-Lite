@@ -9,7 +9,7 @@ import {
 	valid_mask, pool_bounds, parse_json_body,
 	soft_find_by_url, soft_current_from_raw, rewrite_url, rewrite_feed_line,
 	rewrite_feed_content, parse_leases, parse_arp, is_random_mac,
-	line_url, arr_has
+	line_url, arr_has, sync_token_from_key
 } from 'sbelite';
 
 let fails = 0;
@@ -103,6 +103,17 @@ eq('arp intr', arp['aa:bb:cc:dd:ee:ff'].intr, 'br-lan');
 eq('arp skip incomplete', arp['00:00:00:00:00:00'], null);
 eq('random mac', is_random_mac('aa:bb:cc:dd:ee:ff'), true);
 eq('global mac', is_random_mac('00:11:22:33:44:55'), false);
+
+// sync token: must match sha256("wiro-mesh-sync:" + key)
+eq('sync token empty', sync_token_from_key(''), '');
+eq('sync token ascii', sync_token_from_key('secret'),
+	'6e39068ad5d67f34dfdde586f7ca947727b67d7b29efac554c3a46e1e50b44c3');
+eq('sync token utf8', sync_token_from_key('密码'),
+	'da6055dc2cabd8139ebf0a2eada9ef38c82baaf152f47b8294de0f2ad123f7a7');
+eq('sync token multi-block', sync_token_from_key('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
+	'1afd7e335185f198191aba20526a50d3e233d7f30076276d92adcb296b1a9d59');
+eq('sync token long utf8', sync_token_from_key('密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码'),
+	'24248b3a878ded669b7bfb5b8d53dfad78e97009d67743e465636db18bd57f3e');
 
 print(`${total - fails} PASS / ${fails} FAIL (total ${total})\n`);
 exit(fails ? 1 : 0);

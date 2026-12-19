@@ -28,21 +28,6 @@ function iconSpan(svg, cls) {
 }
 
 
-function openModal(children) {
-	ui.showModal(null, children, 'sbe-home-modal');
-	var dlg = document.querySelector('#modal_overlay .modal');
-	if (dlg) {
-		var h = dlg.querySelector('h4');
-		if (h && !h.textContent.trim())
-			h.style.display = 'none';
-	}
-	return dlg;
-}
-
-function modalTitle(text) {
-	return E('h2', { 'class': 'sbe-home-modal-title' }, text);
-}
-
 function actionCard(title, subtitle, tag, href, svg) {
 	return E('a', { 'class': 'btn cbi-button sbe-home-action', 'href': href }, [
 		E('div', { 'class': 'sbe-home-action-main' }, [
@@ -111,16 +96,16 @@ function renderPorts(container, ports) {
 
 function openLanModal() {
 	var body = E('div', { 'class': 'sbe-home-modal-body' }, [
-		modalTitle(_('内网配置')),
+		S.modalTitle(_('内网配置')),
 		E('div', { 'class': 'sbe-home-loading' }, _('加载中...'))
 	]);
-	openModal([ body ]);
+	S.openModal([ body ]);
 	S.callHome('lan-get').then(function(d) {
 		renderLanForm(body, d);
 	}).catch(function(e) {
 		while (body.firstChild)
 			body.removeChild(body.firstChild);
-		body.appendChild(modalTitle(_('内网配置')));
+		body.appendChild(S.modalTitle(_('内网配置')));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-msg is-error' }, _('加载配置失败：') + S.errorText(e)));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
 			E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('关闭'))
@@ -149,7 +134,7 @@ function renderLanForm(body, d) {
 
 	while (body.firstChild)
 		body.removeChild(body.firstChild);
-	body.appendChild(modalTitle(_('内网配置')));
+	body.appendChild(S.modalTitle(_('内网配置')));
 
 	var errBox = E('div', { 'class': 'sbe-home-modal-msg is-error', 'style': 'display:none' });
 	var ipInput = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'placeholder': '192.168.30.1' });
@@ -233,8 +218,8 @@ function renderLanForm(body, d) {
 		errBox.style.display = 'none';
 		var ip = ipInput.value.trim();
 		var mask = maskInput.value.trim();
-		if (!S.isIPv4(ip)) { showErr(errBox, _('IPv4地址格式错误')); return; }
-		if (!S.isValidMask(mask)) { showErr(errBox, _('IPv4子网掩码格式错误')); return; }
+		if (!S.isIPv4(ip)) { S.showErr(errBox, _('IPv4地址格式错误')); return; }
+		if (!S.isValidMask(mask)) { S.showErr(errBox, _('IPv4子网掩码格式错误')); return; }
 		var payload = {
 			lanIp: ip,
 			netMask: mask,
@@ -244,7 +229,7 @@ function renderLanForm(body, d) {
 			var st = startInput.value.trim();
 			var en = endInput.value.trim();
 			if (!S.isIPv4(st) || !S.isIPv4(en))
-				{ showErr(errBox, _('DHCP的IP池格式错误或超出子网范围')); return; }
+				{ S.showErr(errBox, _('DHCP的IP池格式错误或超出子网范围')); return; }
 			var block = 4294967296 - S.ip4ToInt(mask);
 			var ipn = S.ip4ToInt(ip);
 			var net = ipn - (ipn % block);
@@ -252,7 +237,7 @@ function renderLanForm(body, d) {
 			var stn = S.ip4ToInt(st);
 			var enn = S.ip4ToInt(en);
 			if (stn <= net || enn >= last || stn > enn)
-				{ showErr(errBox, _('DHCP的IP池格式错误或超出子网范围')); return; }
+				{ S.showErr(errBox, _('DHCP的IP池格式错误或超出子网范围')); return; }
 			payload.dhcpStart = st;
 			payload.dhcpEnd = en;
 		}
@@ -262,7 +247,7 @@ function renderLanForm(body, d) {
 			renderLanSuccess(body, r);
 		}).catch(function(e) {
 			saveBtn.disabled = false;
-			showErr(errBox, _('配置失败：') + S.errorText(e));
+			S.showErr(errBox, _('配置失败：') + S.errorText(e));
 		});
 	});
 
@@ -280,7 +265,7 @@ function renderLanSuccess(body, r) {
 	var sameHost = (sip == location.hostname);
 	while (body.firstChild)
 		body.removeChild(body.firstChild);
-	body.appendChild(modalTitle(_('内网配置')));
+	body.appendChild(S.modalTitle(_('内网配置')));
 	body.appendChild(E('div', { 'class': 'sbe-home-success' }, [
 		E('p', {}, _('配置成功')),
 		E('div', { 'class': 'sbe-home-modal-msg' }, sameHost ? _('正在应用新配置...') : _('路由器 IP 已修改，请使用新地址访问。')),
@@ -296,16 +281,16 @@ function renderLanSuccess(body, r) {
 
 function openDnsModal() {
 	var body = E('div', { 'class': 'sbe-home-modal-body' }, [
-		modalTitle(_('DNS配置')),
+		S.modalTitle(_('DNS配置')),
 		E('div', { 'class': 'sbe-home-loading' }, _('加载中...'))
 	]);
-	openModal([ body ]);
+	S.openModal([ body ]);
 	S.callHome('dns-get').then(function(d) {
 		renderDnsForm(body, d);
 	}).catch(function(e) {
 		while (body.firstChild)
 			body.removeChild(body.firstChild);
-		body.appendChild(modalTitle(_('DNS配置')));
+		body.appendChild(S.modalTitle(_('DNS配置')));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-msg is-error' }, _('加载配置失败：') + S.errorText(e)));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
 			E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('关闭'))
@@ -366,7 +351,7 @@ function renderDnsForm(body, d) {
 
 	while (body.firstChild)
 		body.removeChild(body.firstChild);
-	body.appendChild(modalTitle(_('DNS配置')));
+	body.appendChild(S.modalTitle(_('DNS配置')));
 	body.appendChild(E('div', { 'class': 'sbe-home-form' }, [ bodyHost ]));
 	body.appendChild(errBox);
 	body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
@@ -385,8 +370,8 @@ function renderDnsForm(body, d) {
 		if (state.dnsProto == 'manual') {
 			var a = (state.manualDnsIp[0] || '').trim();
 			var b = (state.manualDnsIp[1] || '').trim();
-			if (!a || !S.isIPv4(a)) { showErr(errBox, _('至少需要填写一个DNS')); return; }
-			if (b && !S.isIPv4(b)) { showErr(errBox, _('DNS服务器地址格式错误')); return; }
+			if (!a || !S.isIPv4(a)) { S.showErr(errBox, _('至少需要填写一个DNS')); return; }
+			if (b && !S.isIPv4(b)) { S.showErr(errBox, _('DNS服务器地址格式错误')); return; }
 			payload.manualDnsIp.push(a);
 			if (b)
 				payload.manualDnsIp.push(b);
@@ -397,7 +382,7 @@ function renderDnsForm(body, d) {
 			renderSimpleSuccess(body, _('DNS配置'), _('DNS配置已保存'));
 		}).catch(function(e) {
 			saveBtn.disabled = false;
-			showErr(errBox, _('配置失败：') + S.errorText(e));
+			S.showErr(errBox, _('配置失败：') + S.errorText(e));
 		});
 	});
 }
@@ -405,7 +390,7 @@ function renderDnsForm(body, d) {
 function renderSimpleSuccess(body, title, msg) {
 	while (body.firstChild)
 		body.removeChild(body.firstChild);
-	body.appendChild(modalTitle(title));
+	body.appendChild(S.modalTitle(title));
 	body.appendChild(E('div', { 'class': 'sbe-home-success' }, [
 		E('p', {}, msg)
 	]));
@@ -418,16 +403,16 @@ function renderSimpleSuccess(body, title, msg) {
 
 function openPortConfigModal() {
 	var body = E('div', { 'class': 'sbe-home-modal-body' }, [
-		modalTitle(_('网口配置')),
+		S.modalTitle(_('网口配置')),
 		E('div', { 'class': 'sbe-home-loading' }, _('加载中...'))
 	]);
-	openModal([ body ]);
+	S.openModal([ body ]);
 	S.callHome('portcfg-get').then(function(d) {
 		renderPortConfigForm(body, d);
 	}).catch(function(e) {
 		while (body.firstChild)
 			body.removeChild(body.firstChild);
-		body.appendChild(modalTitle(_('网口配置')));
+		body.appendChild(S.modalTitle(_('网口配置')));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-msg is-error' }, _('加载配置失败：') + S.errorText(e)));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
 			E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('关闭'))
@@ -449,7 +434,7 @@ function renderPortConfigForm(body, d) {
 
 	while (body.firstChild)
 		body.removeChild(body.firstChild);
-	body.appendChild(modalTitle(_('网口配置')));
+	body.appendChild(S.modalTitle(_('网口配置')));
 
 	if (!devices.length) {
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-msg is-error' }, _('未检测到可配置的物理网口')));
@@ -539,22 +524,22 @@ function renderPortConfigForm(body, d) {
 
 	var saveBtn = E('button', { 'class': 'btn cbi-button cbi-button-positive important', 'type': 'button' }, _('保存并应用'));
 	saveBtn.addEventListener('click', function() {
-		showErr(errBox, '');
+		S.showErr(errBox, '');
 		var lanPorts = [];
 		devices.forEach(function(p) {
 			if (state.lan[p.name])
 				lanPorts.push(p.name);
 		});
 		if (!lanPorts.length) {
-			showErr(errBox, _('至少保留一个 LAN 网口'));
+			S.showErr(errBox, _('至少保留一个 LAN 网口'));
 			return;
 		}
 		if (state.hasWan && !state.wan) {
-			showErr(errBox, _('请选择一个 WAN 网口'));
+			S.showErr(errBox, _('请选择一个 WAN 网口'));
 			return;
 		}
 		if (state.hasWan && state.lan[state.wan]) {
-			showErr(errBox, _('同一网口不能同时分配给 LAN 和 WAN'));
+			S.showErr(errBox, _('同一网口不能同时分配给 LAN 和 WAN'));
 			return;
 		}
 		var payload = { lanPorts: lanPorts };
@@ -566,7 +551,7 @@ function renderPortConfigForm(body, d) {
 			renderSimpleSuccess(body, _('网口配置'), _('网口配置已保存并正在应用'));
 		}).catch(function(e) {
 			saveBtn.disabled = false;
-			showErr(errBox, _('配置失败：') + S.errorText(e));
+			S.showErr(errBox, _('配置失败：') + S.errorText(e));
 		});
 	});
 
@@ -583,10 +568,10 @@ function renderPortConfigForm(body, d) {
 
 function openSoftSourceModal() {
 	var body = E('div', { 'class': 'sbe-home-modal-body' }, [
-		modalTitle(_('软件源配置')),
+		S.modalTitle(_('软件源配置')),
 		E('div', { 'class': 'sbe-home-loading' }, _('加载中...'))
 	]);
-	openModal([ body ]);
+	S.openModal([ body ]);
 	Promise.all([
 		S.callHome('softsource-list'),
 		S.callHome('softsource-get').catch(function() { return { softSource: null }; })
@@ -597,7 +582,7 @@ function openSoftSourceModal() {
 	}).catch(function(e) {
 		while (body.firstChild)
 			body.removeChild(body.firstChild);
-		body.appendChild(modalTitle(_('软件源配置')));
+		body.appendChild(S.modalTitle(_('软件源配置')));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-msg is-error' }, _('加载配置失败：') + S.errorText(e)));
 		body.appendChild(E('div', { 'class': 'sbe-home-modal-actions' }, [
 			E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('关闭'))
@@ -624,7 +609,7 @@ function renderSoftSourceForm(body, list, current) {
 
 	while (body.firstChild)
 		body.removeChild(body.firstChild);
-	body.appendChild(modalTitle(_('软件源配置')));
+	body.appendChild(S.modalTitle(_('软件源配置')));
 	body.appendChild(E('div', { 'class': 'sbe-home-form' }, [
 		E('div', { 'class': 'sbe-row' }, [
 			E('div', { 'class': 'sbe-label' }, _('当前软件源')),
@@ -643,22 +628,16 @@ function renderSoftSourceForm(body, list, current) {
 
 	saveBtn.addEventListener('click', function() {
 		errBox.style.display = 'none';
-		if (!sel.value) { showErr(errBox, _('请选择软件源')); return; }
+		if (!sel.value) { S.showErr(errBox, _('请选择软件源')); return; }
 		saveBtn.disabled = true;
 		S.callHome('softsource-set', { softSourceIdentity: sel.value }).then(function() {
 			renderSimpleSuccess(body, _('软件源配置'), _('配置成功！'));
 		}).catch(function(e) {
 			saveBtn.disabled = false;
-			showErr(errBox, _('配置失败：') + S.errorText(e));
+			S.showErr(errBox, _('配置失败：') + S.errorText(e));
 		});
 	});
 }
-
-function showErr(box, msg) {
-	box.textContent = msg || '';
-	box.style.display = msg ? '' : 'none';
-}
-
 
 /* ---------------- view ---------------- */
 
@@ -671,7 +650,9 @@ return view.extend({
 
 	render: function(data) {
 		var portBox = E('div', { 'class': 'sbe-home-ports' });
-		renderPorts(portBox, (data && data.ports) || []);
+		var ports = (data && data.ports) || [];
+		var portsSig = JSON.stringify(ports);
+		renderPorts(portBox, ports);
 
 		var timer = null;
 		if (window.__sbeHomeTimer) {
@@ -682,9 +663,14 @@ return view.extend({
 			if (document.hidden)
 				return;
 			S.callHome('ports').then(function(r) {
-				renderPorts(portBox, (r && r.ports) || []);
+				var next = (r && r.ports) || [];
+				var sig = JSON.stringify(next);
+				if (sig === portsSig)
+					return;
+				portsSig = sig;
+				renderPorts(portBox, next);
 			}).catch(function() {});
-		}, 10000);
+		}, 30000);
 		window.__sbeHomeTimer = timer;
 		window.addEventListener('beforeunload', function() {
 			if (window.__sbeHomeTimer)

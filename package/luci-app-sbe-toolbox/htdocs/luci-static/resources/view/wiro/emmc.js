@@ -16,12 +16,6 @@ var callConfirmNet = rpc.declare({
 	expect: {}
 });
 
-function confirmNetSoon() {
-	window.setTimeout(function() {
-		callConfirmNet().catch(function() {});
-	}, 2500);
-}
-
 function vendorCN(v) {
 	if (!v) return '-';
 	if (v.indexOf('Toshiba') >= 0) return '东芝 / 铠侠 (Toshiba / Kioxia)';

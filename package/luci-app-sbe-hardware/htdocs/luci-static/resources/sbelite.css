@@ -33,7 +33,7 @@
 .sbe-home-tile{padding:12px 10px;height:auto;width:100%;line-height:18px;white-space:normal;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
 .sbe-home-tile svg{width:24px;height:24px;color:var(--primary-color-high,#1976d2)}
 .sbe-home-loading{padding:10px 0;color:var(--text-color-medium,#666)}
-.sbe-home-modal-title{margin:0 0 14px!important}
+.sbe-modal-title{margin:0 0 14px!important}
 .sbe-home-form .sbe-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
 .sbe-home-form .sbe-label{flex:0 0 140px;text-align:right;color:var(--text-color-high,#404040)}
 .sbe-home-form .sbe-input{flex:1 1 180px;min-width:0}
@@ -69,7 +69,6 @@
 .sbe-dm-grid-label.is-right{text-align:right}
 .sbe-dm-grid-field{min-width:0}
 .sbe-dm-grid-field input[type="text"]{width:100%;max-width:300px}
-.sbe-dm-modal-title{margin:0 0 14px!important}
 .sbe-dm-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-color-low,#ddd)}
 .sbe-dm-msg{padding:4px 0;color:var(--text-color-medium,#666)}
 .sbe-dm-msg.is-error{color:var(--error-color-high,#d00000)}

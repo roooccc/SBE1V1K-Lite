@@ -4,25 +4,28 @@
 # (to apply time schedules). Idempotent: only rewrites nftables/tc when the
 # effective state changed or the kernel rules disappeared.
 
-CONF=sbe_lanctrl
-STATE_BLOCK=/tmp/sbe_lanctrl_blocked
-STATE_TC_HASH=/tmp/sbe_lanctrl_tc_hash
-STATE_TC_LAN=/tmp/sbe_lanctrl_tc_lan
-STATE_TC_WAN=/tmp/sbe_lanctrl_tc_wan
-STATE_PRIO_HASH=/tmp/sbe_lanctrl_prio_hash
-STATE_PRIO_IPS=/tmp/sbe_lanctrl_prio_ips
-TC_ENTRIES=/tmp/sbe_lanctrl_tc_entries
-NFT_INIT=/tmp/sbe_lanctrl_init.nft
-NFT_SET=/tmp/sbe_lanctrl_set.nft
-NFT_PRIO=/tmp/sbe_lanctrl_prio.nft
+STATE_DIR=${SBE_LANCTRL_STATE_DIR:-/tmp}
+ETC_DIR=${SBE_LANCTRL_ETC_DIR:-/etc}
+FUNCTIONS_SH=${SBE_LANCTRL_FUNCTIONS_SH:-/lib/functions.sh}
+CONF=${SBE_LANCTRL_CONF:-sbe_lanctrl}
+STATE_BLOCK=$STATE_DIR/sbe_lanctrl_blocked
+STATE_TC_HASH=$STATE_DIR/sbe_lanctrl_tc_hash
+STATE_TC_LAN=$STATE_DIR/sbe_lanctrl_tc_lan
+STATE_TC_WAN=$STATE_DIR/sbe_lanctrl_tc_wan
+STATE_PRIO_HASH=$STATE_DIR/sbe_lanctrl_prio_hash
+STATE_PRIO_IPS=$STATE_DIR/sbe_lanctrl_prio_ips
+TC_ENTRIES=$STATE_DIR/sbe_lanctrl_tc_entries
+NFT_INIT=$STATE_DIR/sbe_lanctrl_init.nft
+NFT_SET=$STATE_DIR/sbe_lanctrl_set.nft
+NFT_PRIO=$STATE_DIR/sbe_lanctrl_prio.nft
 
-TC=/sbin/tc
+TC=${SBE_LANCTRL_TC:-/sbin/tc}
 [ -x "$TC" ] || TC=$(command -v tc 2>/dev/null)
-IP=/sbin/ip
+IP=${SBE_LANCTRL_IP:-/sbin/ip}
 [ -x "$IP" ] || IP=$(command -v ip 2>/dev/null)
-NFT=/usr/sbin/nft
+NFT=${SBE_LANCTRL_NFT:-/usr/sbin/nft}
 [ -x "$NFT" ] || NFT=$(command -v nft 2>/dev/null)
-CONNTRACK=/usr/sbin/conntrack
+CONNTRACK=${SBE_LANCTRL_CONNTRACK:-/usr/sbin/conntrack}
 [ -x "$CONNTRACK" ] || CONNTRACK=$(command -v conntrack 2>/dev/null)
 
 to_min() {
@@ -141,8 +144,8 @@ now_min=$(to_min "$now_hm") || now_min=0
 : > "$TC_ENTRIES"
 blocked_list=""
 
-if [ -f "/etc/config/$CONF" ] && [ -f /lib/functions.sh ]; then
-	. /lib/functions.sh
+if [ -f "$ETC_DIR/config/$CONF" ] && [ -f "$FUNCTIONS_SH" ]; then
+	. "$FUNCTIONS_SH"
 	config_load "$CONF"
 	config_foreach process_speed speed
 fi

@@ -643,14 +643,7 @@ function enrich_list_devices(out) {
 }
 
 let ep = ARGV[0] || '';
-let body = ARGV[1];
-if (body == null) {
-	try {
-		body = readfile('/dev/stdin') || '';
-	} catch (e) {
-		body = '';
-	}
-}
+let body = ARGV[1] || '';
 let out;
 if (ep == 'listDevices')
 	out = enrich_list_devices(api_list_devices());

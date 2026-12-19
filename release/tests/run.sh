@@ -40,6 +40,11 @@ trap 'rm -rf "$W"' EXIT
 say "shell syntax"
 bash -n release/mkrelease.sh release/build.sh release/tests/run.sh || fail "bash -n release scripts"
 bash -n feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call || fail "bash -n package-manager-call"
+for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
+	 release/tests/test_watchdogs.sh release/tests/test_core_feed.sh \
+	 release/tests/test_wiro_fetch.sh; do
+	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
+done
 for f in \
 	package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply \
 	package/luci-app-sbe-hardware/root/etc/init.d/sbe-lanctrl \
@@ -77,7 +82,8 @@ for f in \
 	package/sbe1v1k-lite-defaults/files/usr/share/wiro/enrich_clients.uc \
 	package/sbe1v1k-lite-defaults/files/usr/share/wiro/sync_leases.uc \
 	package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox \
-	package/luci-app-sbe-toolbox/root/www/cgi-bin/wiro-mesh-sync; do
+	package/luci-app-sbe-toolbox/root/www/cgi-bin/wiro-mesh-sync \
+	release/tests/test_wiro_fetch.uc; do
 	[ -f "$f" ] || continue
 	if ! "$UCODE" -L "$MOCK" -L "$LIBDIR" -c -o "$W/out.uc" "$f" >"$W/ucerr" 2>&1; then
 		fail "ucode syntax $f: $(head -n 5 "$W/ucerr" | tr '\n' ' ')"
@@ -96,7 +102,7 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 	say "JS syntax"
 	for f in \
 		package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware/*.js \
-		package/luci-app-sbe-hardware/htdocs/luci-static/resources/sbelite/common.js \
+		package/sbe1v1k-lite-defaults/files/www/luci-static/resources/sbelite/common.js \
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/wiro/*.js \
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js; do
 		[ -f "$f" ] || continue
@@ -123,6 +129,27 @@ if ! TEST_UCI_STATE="$W/uci-state.json" \
      TEST_LAN="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc" \
      "$UCODE" -L "$MOCK" -L "$LIBDIR" release/tests/test_api_mock.uc; then
 	fail "test_api_mock.uc"
+fi
+
+# ---- 5b. shell / sync regression tests -------------------------------------
+say "sbe-lanctrl-apply mock tests"
+if ! sh release/tests/test_lanctrl_apply.sh; then
+	fail "test_lanctrl_apply.sh"
+fi
+
+say "watchdog mock tests"
+if ! sh release/tests/test_watchdogs.sh; then
+	fail "test_watchdogs.sh"
+fi
+
+say "core feed pruning mock tests"
+if ! sh release/tests/test_core_feed.sh; then
+	fail "test_core_feed.sh"
+fi
+
+say "wiro sync fetch mock tests"
+if ! UCODE="$UCODE" LIBDIR="$LIBDIR" sh release/tests/test_wiro_fetch.sh; then
+	fail "test_wiro_fetch.sh"
 fi
 
 # ---- 6. native package manager IPv4 preference ------------------------------

@@ -5,8 +5,10 @@ iface=${2:-wan}
 case "$dev" in
 	*[!a-zA-Z0-9_.-]*|.|..) exit 1 ;;
 esac
-net="/sys/class/net/$dev"
-marker=/etc/sbe-wan-txwatch.last-reboot
+net="${SBE_TXWATCH_NET_DIR:-/sys/class/net}/$dev"
+marker=${SBE_TXWATCH_MARKER:-/etc/sbe-wan-txwatch.last-reboot}
+dmesg_log=${SBE_TXWATCH_DMESG_LOG:-/etc/sbe-wan-txwatch-last.log}
+reboot_cmd=${SBE_TXWATCH_REBOOT:-reboot}
 
 log() {
 	logger -t sbe-wan-txwatch -p "daemon.$1" "$dev: $2"
@@ -81,11 +83,17 @@ reboot_if_allowed() {
 		log err 'TX still stalled; reboot suppressed: cannot persist reboot marker'
 		return
 	fi
-	dmesg | tail -n 400 > /etc/sbe-wan-txwatch-last.log 2>/dev/null
+	dmesg | tail -n 400 > "$dmesg_log" 2>/dev/null
 	sync
 	log crit "TX still stalled (tx_packets=$tx, tx_dropped=$drops); rebooting"
-	reboot || log err 'reboot command failed'
+	"$reboot_cmd" || log err 'reboot command failed'
 }
+
+# Test hook: allow the regression suite to source the helper functions
+# without entering the infinite watchdog loop.
+if [ "${SBE_TXWATCH_LIB_ONLY:-0}" = "1" ]; then
+	return 0 2>/dev/null || exit 0
+fi
 
 prev_tx=
 prev_drops=

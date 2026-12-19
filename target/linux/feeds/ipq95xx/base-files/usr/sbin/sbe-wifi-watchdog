@@ -49,7 +49,7 @@ drop_mesh() {
 # counter of this run only: a fault that comes back on every boot (ART,
 # firmware, hardware) would otherwise reboot the unit every five minutes
 # and cut the LAN each time. Same marker scheme as sbe-wan-txwatch.
-marker=/etc/sbe-wifi-recovery.last-reboot
+marker=${SBE_WIFI_WATCHDOG_MARKER:-/etc/sbe-wifi-recovery.last-reboot}
 
 reboot_allowed() {
 	local now last tmp
@@ -83,6 +83,12 @@ reboot_allowed() {
 	fi
 	return 0
 }
+
+# Test hook: allow the regression suite to source the helper functions
+# without entering the infinite supervisor loop.
+if [ "${SBE_WIFI_WATCHDOG_LIB_ONLY:-0}" = "1" ]; then
+	return 0 2>/dev/null || exit 0
+fi
 
 stuck=0
 while sleep 2; do

@@ -3,6 +3,7 @@
 'require rpc';
 'require ui';
 'require wiro.ui as W';
+'require sbelite.common as S';
 
 var callStatus = rpc.declare({
 	object: 'sbe-toolbox',
@@ -15,12 +16,6 @@ var callConfirmNet = rpc.declare({
 	method: 'confirm_net',
 	expect: {}
 });
-
-function confirmNetSoon() {
-	window.setTimeout(function() {
-		callConfirmNet().catch(function() {});
-	}, 2500);
-}
 
 var callApplyRoaming = rpc.declare({
 	object: 'sbe-toolbox',
@@ -185,7 +180,7 @@ function renderRoamingPage(roam, onRefresh) {
 				iotChk.checked
 			).then(function(res) {
 				if (res && res.ok) {
-					confirmNetSoon();
+					S.confirmNetSoon(2500, callConfirmNet);
 					ui.addNotification(null, E('p', res.message || '无线漫游设置已生效'), 'info');
 				} else {
 					ui.addNotification(null, E('p', (res && res.error) || '保存失败，请检查参数'), 'error');

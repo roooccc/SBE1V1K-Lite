@@ -7,7 +7,7 @@ start_service() {
 	local board enabled device iface
 	read -r board 2>/dev/null < /tmp/sysinfo/board_name || return 0
 	case "$board" in
-		askey,sbe1v1k|askey,sbe1v1k|spectrum,sbe1v1k) ;;
+		askey,sbe1v1k|spectrum,sbe1v1k) ;;
 		*) return 0 ;;
 	esac
 

@@ -9,27 +9,6 @@ var LANCTRL_CMD = '/usr/libexec/sbe-lanctrl.uc';
 
 
 
-function openModal(children) {
-	ui.showModal(null, children, 'sbe-dm-modal');
-	var dlg = document.querySelector('#modal_overlay .modal');
-	if (dlg) {
-		var h = dlg.querySelector('h4');
-		if (h && !h.textContent.trim())
-			h.style.display = 'none';
-	}
-	return dlg;
-}
-
-function modalTitle(text) {
-	return E('h2', { 'class': 'sbe-dm-modal-title' }, text);
-}
-
-function showErr(box, msg) {
-	box.textContent = msg || '';
-	box.style.display = msg ? '' : 'none';
-}
-
-
 function normMac(v) {
 	v = (v || '').trim().replace(/-/g, ':').toUpperCase();
 	return /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(v) ? v : '';
@@ -215,7 +194,7 @@ function openSpeedModal(opts) {
 		applyLabelColumnWidth(grid);
 	}
 
-	body.appendChild(modalTitle(title));
+	body.appendChild(S.modalTitle(title));
 	body.appendChild(grid);
 	body.appendChild(errBox);
 	body.appendChild(E('div', { 'class': 'sbe-dm-modal-actions' }, [
@@ -224,7 +203,7 @@ function openSpeedModal(opts) {
 	]));
 
 	drawGrid();
-	openModal([ body ]);
+	S.openModal([ body ]);
 	applyLabelColumnWidth(grid);
 
 	saveBtn.addEventListener('click', function() {
@@ -232,23 +211,23 @@ function openSpeedModal(opts) {
 		var ip = locked ? cfg.ip : ipInput.value.trim();
 		var mac = locked ? cfg.mac : normMac(macInput.value);
 		if (!locked) {
-			if (!S.isIPv4(ip)) { showErr(errBox, _('请输入正确的IP地址')); return; }
-			if (!mac) { showErr(errBox, _('请输入正确的MAC地址')); return; }
+			if (!S.isIPv4(ip)) { S.showErr(errBox, _('请输入正确的IP地址')); return; }
+			if (!mac) { S.showErr(errBox, _('请输入正确的MAC地址')); return; }
 		}
 		var blocked = !!blockedCb.checked;
 		var up = parseInt(upInput.value, 10) || 0;
 		var down = parseInt(downInput.value, 10) || 0;
 		if (!blocked) {
-			if (!(up > 0)) { showErr(errBox, _('请输入正确的上传速度')); return; }
-			if (!(down > 0)) { showErr(errBox, _('请输入正确的下载速度')); return; }
+			if (!(up > 0)) { S.showErr(errBox, _('请输入正确的上传速度')); return; }
+			if (!(down > 0)) { S.showErr(errBox, _('请输入正确的下载速度')); return; }
 		}
 		var time_on = Array.isArray(cfg.slots) && cfg.slots.length > 0;
 		if (time_on) {
-			if (!cfg.days || cfg.days.length == 0) { showErr(errBox, _('请至少选择一天')); return; }
+			if (!cfg.days || cfg.days.length == 0) { S.showErr(errBox, _('请至少选择一天')); return; }
 			for (var i = 0; i < cfg.slots.length; i++) {
 				var s = cfg.slots[i] || {};
 				if (!validHM(s.start) || !validHM(s.end)) {
-					showErr(errBox, _('时间格式错误，请使用 HH:MM'));
+					S.showErr(errBox, _('时间格式错误，请使用 HH:MM'));
 					return;
 				}
 			}
@@ -274,7 +253,7 @@ function openSpeedModal(opts) {
 				opts.onSaved();
 		}).catch(function(e) {
 			saveBtn.disabled = false;
-			showErr(errBox, _('保存失败：') + S.errorText(e));
+			S.showErr(errBox, _('保存失败：') + S.errorText(e));
 		});
 	});
 }
@@ -300,7 +279,7 @@ function openTagModal(tag, isEdit, onSaved) {
 	gwInput.value = state.gateway;
 	var saveBtn = E('button', { 'class': 'btn cbi-button cbi-button-positive important', 'type': 'button' }, _('保存'));
 
-	body.appendChild(modalTitle(isEdit ? _('编辑 DHCP 标签') : _('添加 DHCP 标签')));
+	body.appendChild(S.modalTitle(isEdit ? _('编辑 DHCP 标签') : _('添加 DHCP 标签')));
 	body.appendChild(E('div', { 'class': 'sbe-dm-form-row' }, [
 		E('div', { 'class': 'sbe-dm-form-label' }, _('标签标题')),
 		E('div', { 'class': 'sbe-dm-form-field' }, [ titleInput ])
@@ -318,20 +297,20 @@ function openTagModal(tag, isEdit, onSaved) {
 		E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, _('取消')),
 		saveBtn
 	]));
-	openModal([ body ]);
+	S.openModal([ body ]);
 
 	saveBtn.addEventListener('click', function() {
 		errBox.style.display = 'none';
 		var title = titleInput.value.trim();
 		var name = nameInput.value.trim();
 		var gw = gwInput.value.trim();
-		if (!title) { showErr(errBox, _('请输入标签标题')); return; }
-		if (!name) { showErr(errBox, _('请输入标签 ID')); return; }
+		if (!title) { S.showErr(errBox, _('请输入标签标题')); return; }
+		if (!name) { S.showErr(errBox, _('请输入标签 ID')); return; }
 		if (!/^[A-Za-z0-9_]+$/.test(name) || /^(lan|wan|wan6|odhcpd|dhcpd|t_auto)$/.test(name)) {
-			showErr(errBox, _('标签 ID 仅支持字母、数字、下划线，且不能使用保留名称'));
+			S.showErr(errBox, _('标签 ID 仅支持字母、数字、下划线，且不能使用保留名称'));
 			return;
 		}
-		if (!S.isIPv4(gw)) { showErr(errBox, _('请输入正确的网关地址')); return; }
+		if (!S.isIPv4(gw)) { S.showErr(errBox, _('请输入正确的网关地址')); return; }
 		var payload = {
 			action: isEdit ? 'modify' : 'add',
 			tagTitle: title,
@@ -346,7 +325,7 @@ function openTagModal(tag, isEdit, onSaved) {
 				onSaved();
 		}).catch(function(e) {
 			saveBtn.disabled = false;
-			showErr(errBox, _('保存失败：') + S.errorText(e));
+			S.showErr(errBox, _('保存失败：') + S.errorText(e));
 		});
 	});
 }
@@ -670,7 +649,7 @@ return view.extend({
 			saveDhcpBtn.addEventListener('click', function() {
 				dhcpErr.style.display = 'none';
 				if (dhcpCb.checked && !S.isIPv4(gwSel.value)) {
-					showErr(dhcpErr, _('请选择网关地址'));
+					S.showErr(dhcpErr, _('请选择网关地址'));
 					return;
 				}
 				saveDhcpBtn.disabled = true;
@@ -682,7 +661,7 @@ return view.extend({
 					loadDhcpTab();
 				}).catch(function(e) {
 					saveDhcpBtn.disabled = false;
-					showErr(dhcpErr, _('保存失败：') + S.errorText(e));
+					S.showErr(dhcpErr, _('保存失败：') + S.errorText(e));
 				});
 			});
 

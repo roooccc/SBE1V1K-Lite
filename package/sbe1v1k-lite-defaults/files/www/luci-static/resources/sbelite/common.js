@@ -115,11 +115,39 @@ function ensureStyle(href, id) {
 	document.head.appendChild(link);
 }
 
-function confirmNetSoon(delay) {
+function openModal(children, cls) {
+	ui.showModal(null, children, cls || 'sbe-modal');
+	var dlg = document.querySelector('#modal_overlay .modal');
+	if (dlg) {
+		var h = dlg.querySelector('h4');
+		if (h && !h.textContent.trim())
+			h.style.display = 'none';
+	}
+	return dlg;
+}
+
+function modalTitle(text, cls) {
+	return E('h2', { 'class': cls || 'sbe-modal-title' }, text);
+}
+
+function showErr(box, msg) {
+	box.textContent = msg || '';
+	box.style.display = msg ? '' : 'none';
+}
+
+function confirmNetSoon(delay, confirmFn) {
+	function run() {
+		try {
+			var p = confirmFn ? confirmFn() : callHome('net-confirm');
+			return (p && p.catch) ? p : Promise.resolve(p);
+		} catch (e) {
+			return Promise.reject(e);
+		}
+	}
 	window.setTimeout(function() {
-		callHome('net-confirm').catch(function() {
+		run().catch(function() {
 			window.setTimeout(function() {
-				callHome('net-confirm').catch(function() {});
+				run().catch(function() {});
 			}, 3000);
 		});
 	}, delay || 2500);
@@ -137,5 +165,8 @@ return baseclass.extend({
 	intToIp4: intToIp4,
 	poolFromConfig: poolFromConfig,
 	ensureStyle: ensureStyle,
+	openModal: openModal,
+	modalTitle: modalTitle,
+	showErr: showErr,
 	confirmNetSoon: confirmNetSoon
 });

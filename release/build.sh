@@ -141,11 +141,9 @@ if [ -f "$TARGET_DIR/etc/config/sbe_tuning" ]; then
         "$TARGET_DIR/etc/config/sbe_tuning"
 fi
 CORE_DST=$TARGET_DIR/usr/lib/sbe-core-feed
-rm -rf "$CORE_DST"
-mkdir -p "$CORE_DST"
-cp "$CORE_SRC"/*.ipk "$CORE_SRC"/Packages "$CORE_SRC"/Packages.gz \
-   "$CORE_SRC"/Packages.sig "$CORE_DST"/
-say "offline core feed: $(ls "$CORE_DST"/*.ipk | wc -l) packages, $(du -sh "$CORE_DST" | cut -f1)"
+release/core-feed.sh "$CORE_SRC" "$TARGET_DIR" "$CORE_DST" > "$LOG/core-feed.log" 2>&1 ||
+	die "core feed staging (see $LOG/core-feed.log)"
+say "$(cat "$LOG/core-feed.log")"
 rm -f "$KDIR"/root.squashfs
 make -j"$JOBS" target/install > "$LOG/image-refresh.log" 2>&1 ||
 	die "image re-assembly (see $LOG/image-refresh.log)"

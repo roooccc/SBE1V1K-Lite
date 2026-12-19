@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-sbe-hardware
 PKG_VERSION:=1.3
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 PKG_LICENSE:=GPL-2.0
 PKG_MAINTAINER:=SBE1V1K-Lite
 
@@ -28,8 +28,6 @@ endef
 define Package/luci-app-sbe-hardware/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/sbe-hardware
 	$(CP) ./htdocs/luci-static/resources/view/sbe-hardware/*.js $(1)/www/luci-static/resources/view/sbe-hardware/
-	$(INSTALL_DIR) $(1)/www/luci-static/resources/sbelite
-	$(CP) ./htdocs/luci-static/resources/sbelite/* $(1)/www/luci-static/resources/sbelite/
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/sbelite.css $(1)/www/luci-static/resources/sbelite.css
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(CP) ./root/usr/share/luci/menu.d/*.json $(1)/usr/share/luci/menu.d/
