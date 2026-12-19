@@ -13,7 +13,8 @@ return view.extend({
 	render: function() {
 		var m1 = new form.Map('sbe_tuning', _('Wi-Fi / CPU 性能选项'),
 			_('所有选项默认保持稳定优先。开启 Wi-Fi 性能模式会新增一个 WPA3-SAE MLO SSID（5G+6G）；原来的开放/OWE 网络保留给老设备。NAT/加速设置请在「网络 → Turbo ACC 网络加速」中管理。'));
-		var s1 = m1.section(form.NamedSection, 'tuning', 'tuning', _('Wi-Fi 7 / CPU / 网络调优'));
+		var s1 = m1.section(form.NamedSection, 'tuning', 'tuning');
+		s1.hidetitle = true;
 		var o;
 
 		o = s1.option(form.Flag, 'wifi_performance', _('启用 Wi-Fi 7 性能模式'),
