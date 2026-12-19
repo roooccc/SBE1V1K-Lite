@@ -69,7 +69,7 @@ chk "C2 no syslog-ng (logd only)"      '[ ! -e "$R/usr/sbin/syslog-ng" ] && [ -x
 chk "C3 no bluetooth stack"            '[ ! -e "$R/usr/bin/cpcd" ] && [ ! -e "$R/usr/sbin/bluetoothd" ]'
 chk "C4 sbe1v1k-lite-defaults present"    '[ -x "$R/usr/sbin/factory-wireless-layout" ]'
 chk "C6 port LEDs + offload hotplug" '[ -x "$R/etc/init.d/sbe-port-leds" ] && [ -x "$R/etc/hotplug.d/iface/30-sbe-offload" ]'
-chk "C7 offline core feed (block-mount + signed index)" '[ -f "$R/usr/lib/sbe-core-feed/Packages.sig" ] && ls "$R"/usr/lib/sbe-core-feed/block-mount_*.ipk > /dev/null 2>&1 && [ "$(ls "$R"/usr/lib/sbe-core-feed/kmod-*.ipk | wc -l)" -gt 100 ]'
+chk "C7 offline core feed (signed index + pruned installed payloads)" '[ -f "$R/usr/lib/sbe-core-feed/Packages.sig" ] && grep -q "^Package: block-mount$" "$R/usr/lib/sbe-core-feed/Packages" && ! ls "$R"/usr/lib/sbe-core-feed/block-mount_*.ipk > /dev/null 2>&1 && ls "$R"/usr/lib/sbe-core-feed/libstdcpp6_*.ipk > /dev/null 2>&1 && [ "$(ls "$R"/usr/lib/sbe-core-feed/kmod-*.ipk | wc -l)" -gt 100 ]'
 chk "C8 opkg reads the offline feed" 'grep -q "^src/gz sbe_core file:///usr/lib/sbe-core-feed$" "$R/etc/uci-defaults/96-sbe-environment"'
 chk "C9 offline feed reaches upgraded units" '[ -x "$R/etc/uci-defaults/97-sbe-core-feed" ]'
 chk "C10 WAN TX watchdog configured and enabled at boot" '[ -x "$R/usr/sbin/sbe-wan-txwatch" ] && [ -x "$R/etc/init.d/sbe-wan-txwatch" ] && grep -q "option enabled .1.$" "$R/etc/config/sbe-wan-txwatch" && [ -L "$R/etc/rc.d/S99sbe-wan-txwatch" ]'
