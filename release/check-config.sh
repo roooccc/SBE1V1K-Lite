@@ -44,6 +44,11 @@ for p in kmod-qca-nss-macsec wpad-macsec wpad-macsec-noextns \
 	deny "CONFIG_PACKAGE_$p=y"
 	deny "CONFIG_PACKAGE_$p=m"
 done
+for p in ell libzstd libtirpc gpiod-tools libgpiod i2c-tools libi2c \
+	rng-tools iputils-tracepath iputils-tracepath6; do
+	deny "CONFIG_PACKAGE_$p=y"
+	deny "CONFIG_PACKAGE_$p=m"
+done
 if grep -q '^CONFIG_PACKAGE_uboot-.*ipq9574.*=y' "$C"; then echo 'check-config: reference-board U-Boot packages selected (stale target metadata?)'; fail=1; fi
 grep -q '^CONFIG_VERSION_NUMBER="[0-9]' "$C" || { echo "check-config: no version"; fail=1; }
 [ $fail = 0 ] && echo "check-config: OK"

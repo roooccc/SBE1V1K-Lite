@@ -174,6 +174,11 @@ else
 endif
   DEPENDS+= +PACKAGE_kmod-qca-debug-uio:kmod-qca-debug-uio
   FILES:=$(PKG_BUILD_DIR)/drivers/net/wireless/ath/ath12k/ath12k.ko
+ifeq ($(CONFIG_TARGET_ipq95xx),y)
+  # SBE1V1K uses QCN9224 (ath12k_wifi7). wifi8 is only for QCN9625/QCN9589
+  # (PCI 0x1113/0x1114) and wifi6/sa_test are unused QCN extensions.
+  FILES+=$(PKG_BUILD_DIR)/drivers/net/wireless/ath/ath12k/wifi7/ath12k_wifi7.ko
+else
 ifeq ($(CONFIG_KERNEL_IPQ_MEM_PROFILE),256)
 ifneq ($(CONFIG_TARGET_ipq96xx),y)
   FILES+=$(PKG_BUILD_DIR)/drivers/net/wireless/ath/ath12k/wifi7/ath12k_wifi7.ko
@@ -193,6 +198,7 @@ ifeq ($(CONFIG_PACKAGE_QCN_EXTN),y)
 ifneq ($(CONFIG_KERNEL_IPQ_MEM_PROFILE),256)
   FILES+=$(PKG_BUILD_DIR)/drivers/net/wireless/ath/ath12k/qcn_extns/wifi6/ath12k_wifi6.ko \
          $(PKG_BUILD_DIR)/drivers/net/wireless/ath/ath12k/qcn_extns/sa_test/sa_test.ko
+endif
 endif
 endif
   AUTOLOAD:=$(call AutoProbe,ath12k ath12k_wifi7 $(if $(filter y, $(CONFIG_PACKAGE_ATHDEBUG)),ath_debug))

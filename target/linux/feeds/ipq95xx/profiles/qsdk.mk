@@ -55,6 +55,8 @@ SBE1V1K_LITE_DROP := \
 	kmod-usb-net kmod-usb-net-rtl8152 kmod-input-evdev kmod-gpio-pcf857x \
 	kmod-usb3 kmod-usb-phy-ipq807x kmod-usb-dwc3-qcom-internal \
 	kmod-ath11k zram-swap sysstat \
+	i2c-tools libi2c iputils-tracepath iputils-tracepath6 libtirpc \
+	rng-tools ell gpiod-tools libgpiod libzstd \
 	luci-app-ddns ddns-scripts ddns-scripts-services luci-i18n-ddns-zh-cn \
 	tcpdump file openssl-util libmagic libpcap1 tailscale zerotier \
 	luci-app-passwall passwall passwall_server luci-i18n-passwall-zh-cn \
