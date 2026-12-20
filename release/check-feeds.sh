@@ -29,7 +29,12 @@ grep -v '^#' "$LOCK" | while read -r name url commit; do
 		patch -d "$p" -p1 -s --no-backup-if-mismatch < "$x" || {
 			echo "check-feeds: $name: $(basename "$x") does not apply to $commit"; exit 1; }
 	done
-	if ! diff -qr -x .git "$p" "$d" > "$tmp/$name.diff"; then
+	# luci-base builds helper tools (lemon/jsmin/po2lmo) and generates
+	# plural_formula.* inside its source tree; those are build outputs, not
+	# feed source changes, so ignore them when comparing the worktree.
+	if ! diff -qr -x .git -x lemon -x jsmin -x jsmin.o -x lmo.o \
+		-x plural_formula.c -x plural_formula.h -x plural_formula.o \
+		-x po2lmo -x po2lmo.o "$p" "$d" > "$tmp/$name.diff"; then
 		echo "check-feeds: $name worktree differs from $commit + release/patches/feeds/$name:"
 		head -n 20 "$tmp/$name.diff" | sed 's/^/  /'
 		exit 1

@@ -58,6 +58,14 @@ say "running host-side tests"
 release/tests/run.sh > "$LOG/tests.log" 2>&1 || die "tests failed (see $LOG/tests.log)"
 
 # ---- 4. build --------------------------------------------------------------
+# Feed packages patched by release/patches/feeds do not notice patch content
+# changes in their .prepared/.built stamps (seen 2026-12-20: a new LuCI patch
+# for luci-mod-status/luci-app-firewall stayed out of the image until those
+# packages were cleaned manually). Clean affected packages whenever a feed's
+# patch set or pinned feed commit changes.
+say "checking feed patch stamps"
+release/clean-feed-patched-packages.sh || die "clean feed packages after release patch change"
+
 # Packages built from a pre-patched tree under qca/src (LOCAL_SRC copied in
 # Build/Prepare) are not rebuilt when only that tree changes: a hostapd
 # fix in qca/src never reached the image (2026-11-13). Clean them when the

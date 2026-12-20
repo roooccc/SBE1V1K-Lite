@@ -314,7 +314,9 @@ read_inputs()
 		if [ "$pname" = "QSDK_OpenSync" ]; then
 			cp $TOP_DIR/opensync/ipq-patches/qca/src/linux-6.6/local_kernel_netfilter_fix.patch $TOP_DIR/target/linux/feeds/patches-6.6/2000-local_kernel_netfilter_fix.patch
 		fi
-		rsync -a --exclude='.git' $TOP_DIR/target/linux/feeds/files-6.6 $TOP_DIR/target/linux/feeds/${qsdk_target}/
+		if [ -d "$TOP_DIR/target/linux/feeds/files-6.6" ]; then
+			rsync -a --exclude='.git' "$TOP_DIR/target/linux/feeds/files-6.6" "$TOP_DIR/target/linux/feeds/${qsdk_target}/"
+		fi
 		rsync -a --exclude='.git' $TOP_DIR/target/linux/feeds/patches-6.6 $TOP_DIR/target/linux/feeds/${qsdk_target}/
 		rm -rf $TOP_DIR/target/linux/generic/files/ $TOP_DIR/target/linux/generic/backport-6.6 $TOP_DIR/target/linux/generic/hack-6.6 $TOP_DIR/target/linux/generic/pending-6.6
 		echo "# CONFIG_LINUX_IS_FLATTENED_TREE is not set"  >> $TOP_DIR/.config

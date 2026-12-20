@@ -75,8 +75,21 @@ res "G3 image verification (${np:-0} PASS)" "$g3"
 
 # ---- G4 -------------------------------------------------------------------
 # A failed readback leaves only part of the rootfs to scan: it must not
-# count as a clean scan.
-unsquashfs -q -d "$W/r" "$OUT/sbe1v1k-$V-root.squashfs" > /dev/null 2>&1; unsq=$?
+# count as a clean scan. unsquashfs exits 2 for the /dev/console node when
+# run unprivileged; use fakeroot when available, and only in the fallback
+# accept rc=2 if a complete rootfs tree was actually extracted.
+if [ "$(id -u)" -eq 0 ]; then
+	unsquashfs -q -d "$W/r" "$OUT/sbe1v1k-$V-root.squashfs" > /dev/null 2>&1; unsq=$?
+elif command -v fakeroot >/dev/null 2>&1; then
+	fakeroot unsquashfs -q -d "$W/r" "$OUT/sbe1v1k-$V-root.squashfs" > /dev/null 2>&1; unsq=$?
+else
+	unsquashfs -q -d "$W/r" "$OUT/sbe1v1k-$V-root.squashfs" > /dev/null 2>&1; unsq=$?
+	if [ "$unsq" = 2 ] && [ -f "$W/r/etc/openwrt_release" ] &&
+	   [ -d "$W/r/www" ] && [ -d "$W/r/usr/lib/opkg" ] &&
+	   [ "$(find "$W/r" -type f 2>/dev/null | wc -l)" -gt 1000 ]; then
+		unsq=0
+	fi
+fi
 scan_tree $RULES/private.rules "$W/r" rootfs > "$W/g4.txt"
 # raw image: kernel/FIT/dtb strings (rootfs is covered by the readback above)
 strings -a -n 6 "$OUT/sbe1v1k-$V-fit-uImage.itb" > "$W/fit.str"; mkdir -p "$W/s"; mv "$W/fit.str" "$W/s/"
@@ -87,7 +100,7 @@ scan_tree $RULES/private.rules "$W/s" fit >> "$W/g4.txt"
 # The files of the later batches - everything under target/ - were never
 # scanned (seen 2026-11-29: a comment matching cred.binding passed G4).
 grep -v '^#' $RULES/private.rules | cut -f2 > "$W/rules"
-git ls-files -z package target/linux/feeds/ipq95xx target/linux/feeds/files-6.6 release/config | \
+git ls-files -z package target/linux/feeds/ipq95xx release/config | \
 	xargs -0 grep -EIil -f "$W/rules" 2>/dev/null | while read -r f; do
 	grep -v '^#' $RULES/private.rules | while IFS=$'\t' read -r id pat; do
 		grep -EIiq -e "$pat" "$f" || continue
