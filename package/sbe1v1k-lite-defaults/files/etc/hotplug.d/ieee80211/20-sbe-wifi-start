@@ -1,0 +1,15 @@
+#!/bin/sh
+# SBE1V1K-Lite: start radios once on a cold boot. On a fresh config
+# 01-wifi-detect generates /etc/config/wireless after netifd has already
+# started (S20network), so netifd has no wireless devices loaded yet and
+# 10-wifi-detect does not touch /tmp/.wifi_needs_restart. A warm boot with an
+# existing config lets netifd bring the radios up itself; do nothing there.
+# This script runs after 10-wifi-detect, so a translation/upgrade restart it
+# already triggered is visible in network.wireless status too.
+[ "${ACTION:-}" = "add" ] || exit 0
+[ -s /etc/config/wireless ] || exit 0
+if ubus call network.wireless status 2>/dev/null | grep -q '"up":'; then
+	exit 0
+fi
+/sbin/wifi up >/dev/null 2>&1
+exit 0

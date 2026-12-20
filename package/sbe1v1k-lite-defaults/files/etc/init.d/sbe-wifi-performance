@@ -22,7 +22,9 @@ get_bool() {
 }
 
 apply() {
-	local perf he40 key ssid b s prev
+	local perf he40 key ssid b s prev noreload=0
+	[ "${1:-}" = "noreload" ] && noreload=1
+	[ "$(uci -q get wireless.radio0_band0)" = "wifi-device" ] || return 0
 	perf=$(get_bool wifi_performance)
 	he40=$(get_bool wifi_2g_he40)
 
@@ -88,11 +90,11 @@ apply() {
 	if [ -n "$(uci changes wireless)" ]; then
 		uci commit wireless
 		log "applying Wi-Fi settings (performance=$perf he40=$he40)"
-		wifi reload >/dev/null 2>&1 &
+		[ "$noreload" = 1 ] || wifi reload >/dev/null 2>&1 &
 	fi
 }
 
-start() { apply; }
+start() { apply noreload; }
 stop() { return 0; }
 apply_cmd() { apply; }
 clear() {

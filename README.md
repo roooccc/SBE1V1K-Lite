@@ -6,9 +6,9 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 ## 下载
 
-最新固件与刷机说明见 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases/latest)（当前版本 **v1.5.13**）。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发。
+最新固件与刷机说明见 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases/latest)（当前版本 **v1.5.14**）。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发。
 
-v1.5.13 继续精简固件体积（清理离线 core-feed 残留与未使用包、移除本机不使用的 ath12k 模块，体积约减少 3 MiB），修复启动/服务日志报错，更新 6GHz Mesh 组网与无线漫游页面；Nikki/Mihomo 默认关闭，用户在「服务 → Nikki」手动开启；保持 Wiro 2.1 适配、Linux 6.6.116 与 1594 个内核补丁。
+v1.5.14 修复首次启动时无线配置迁移/重载与网卡首次拉起并发导致 5G 反复重启、DFS CAC 重新计时（5G 信号出现慢、已连接站点延迟显示、手机连上后跳到其他 5G 信号）的问题：无线配置修正在 uci-defaults 或 ieee80211 hotplug 的 10-wifi-detect 之前完成，启动阶段不再并发触发 `wifi reload`，冷启动生成配置后只拉起一次无线。其余内容与 v1.5.13 相同：继续精简固件体积（清理离线 core-feed 残留与未使用包、移除本机不使用的 ath12k 模块，体积约减少 3 MiB），修复启动/服务日志报错，更新 6GHz Mesh 组网与无线漫游页面；Nikki/Mihomo 默认关闭，用户在「服务 → Nikki」手动开启；保持 Wiro 2.1 适配、Linux 6.6.116 与 1594 个内核补丁。
 
 ## 主要功能
 

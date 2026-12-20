@@ -52,6 +52,7 @@ for f in \
 	package/luci-app-sbe-hardware/root/etc/uci-defaults/99-sbe-lanctrl-cron \
 	package/sbe1v1k-lite-defaults/files/etc/init.d/* \
 	package/sbe1v1k-lite-defaults/files/etc/hotplug.d/iface/* \
+	package/sbe1v1k-lite-defaults/files/etc/hotplug.d/ieee80211/* \
 	package/sbe1v1k-lite-defaults/files/lib/functions/*.sh \
 	package/sbe1v1k-lite-defaults/files/usr/sbin/* \
 	package/sbe1v1k-lite-defaults/files/etc/uci-defaults/* \

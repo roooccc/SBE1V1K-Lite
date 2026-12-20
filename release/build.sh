@@ -81,7 +81,8 @@ for spec in \
 	qca/src/mac80211:package/feeds/qca_wlan_open/mac80211 \
 	qca/feeds/wlan-open/mac80211/ath.mk:package/feeds/qca_wlan_open/mac80211 \
 	qca/feeds/wlan-open/mac80211/wifi-scripts/files:package/feeds/qca_wlan_open/wifi-scripts \
-	qca/feeds/nss/clients/qca-nss-ecm/files:package/feeds/qca_nss/qca-nss-ecm; do
+	qca/feeds/nss/clients/qca-nss-ecm/files:package/feeds/qca_nss/qca-nss-ecm \
+	package/sbe1v1k-lite-defaults/files:package/sbe1v1k-lite-defaults; do
 	src=${spec%%:*}; pkg=${spec#*:}
 	id=$(git rev-parse "HEAD:$src")
 	stamp="tmp/.sbe-src-$(echo "$src" | tr / _)"
