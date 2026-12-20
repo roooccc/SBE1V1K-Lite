@@ -9,6 +9,13 @@ USE_PROCD=1
 
 sync_companions() {
 	local b o w changed=
+	# Keep 5GHz off UNII-2e (100-144): mainland China clients do not scan
+	# those DFS channels, and radar events under country=US can jump there.
+	local ch5=$(uci -q get wireless.radio0_band1.channels)
+	if [ -z "$ch5" ] || [ "$ch5" = "36-165" ]; then
+		uci set wireless.radio0_band1.channels='36-64 149-165'
+		changed=1
+	fi
 	for b in 0 1; do
 		o=default_radio0_band$b
 		w=owe_radio0_band$b

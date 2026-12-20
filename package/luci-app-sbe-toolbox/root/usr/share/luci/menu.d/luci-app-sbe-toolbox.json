@@ -31,5 +31,16 @@
 		"depends": {
 			"acl": [ "luci-app-sbe-toolbox" ]
 		}
+	},
+	"admin/network/game-qos": {
+		"title": "游戏低延迟",
+		"order": 37,
+		"action": {
+			"type": "view",
+			"path": "wiro/gameqos2"
+		},
+		"depends": {
+			"acl": [ "luci-app-sbe-toolbox" ]
+		}
 	}
 }

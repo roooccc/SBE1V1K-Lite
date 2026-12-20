@@ -2,6 +2,8 @@
 /etc/sbe-wifi-width-v2
 /etc/sbe-tcp-cubic-v1
 /etc/sbe-wifi-stability-v3
+/etc/sbe-5g-chanlist-v1
 /etc/config/sbe_tuning
 /etc/config/wiro_devices
+/etc/config/wiro_qos
 /etc/config/sbe_lanctrl

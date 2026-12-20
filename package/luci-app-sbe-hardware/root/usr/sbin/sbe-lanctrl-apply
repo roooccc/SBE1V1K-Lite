@@ -28,6 +28,15 @@ NFT=${SBE_LANCTRL_NFT:-/usr/sbin/nft}
 CONNTRACK=${SBE_LANCTRL_CONNTRACK:-/usr/sbin/conntrack}
 [ -x "$CONNTRACK" ] || CONNTRACK=$(command -v conntrack 2>/dev/null)
 
+# Wiro PPE hardware QoS (wiro-qos) owns the WAN root qdisc (ppehtb 1:10/1:20)
+# while enabled. Keep LAN download shaping active, but leave WAN qdisc and
+# priority classification alone so the two features do not fight each other.
+qos_active=0
+if command -v uci >/dev/null 2>&1 &&
+   [ "$(uci -q get wiro_qos.global.enabled 2>/dev/null)" = "1" ]; then
+	qos_active=1
+fi
+
 to_min() {
 	hm=$1
 	h=${hm%%:*}
@@ -195,6 +204,8 @@ EOF
 fi
 
 # ---- tc/htb: per-device download (LAN egress) and upload (WAN/default egress) ----
+# With Wiro PPE QoS active only the LAN download htb is managed; WAN belongs
+# to the ppehtb hardware queues installed by wiro-qos.
 tc_hash=$(md5sum "$TC_ENTRIES" 2>/dev/null | awk '{print $1}')
 old_tc_hash=$(cat "$STATE_TC_HASH" 2>/dev/null || true)
 
@@ -215,21 +226,24 @@ if [ -s "$TC_ENTRIES" ]; then
 		need_tc=0
 	else
 		$TC qdisc show dev "$lang" 2>/dev/null | grep -q 'qdisc htb' || need_tc=1
-		if [ -n "$wand" ] && [ "$wand" != "$lang" ]; then
+		if [ "$qos_active" != "1" ] && [ -n "$wand" ] && [ "$wand" != "$lang" ]; then
 			$TC qdisc show dev "$wand" 2>/dev/null | grep -q 'qdisc htb' || need_tc=1
 		fi
 	fi
 
 	if [ "$need_tc" = "1" ] && [ -n "$TC" ]; then
-		for dev in "$lang" "$wand"; do
-			[ -n "$dev" ] && $TC qdisc del dev "$dev" root >/dev/null 2>&1 || true
-		done
+		if [ -n "$lang" ]; then
+			$TC qdisc del dev "$lang" root >/dev/null 2>&1 || true
+		fi
+		if [ "$qos_active" != "1" ] && [ -n "$wand" ] && [ "$wand" != "$lang" ]; then
+			$TC qdisc del dev "$wand" root >/dev/null 2>&1 || true
+		fi
 		if [ -n "$IP" ] && $IP link show "$lang" >/dev/null 2>&1; then
 			$TC qdisc add dev "$lang" root handle 1: htb default 1 >/dev/null 2>&1 || true
 			$TC class add dev "$lang" parent 1: classid 1:1 htb rate 100000mbit ceil 100000mbit >/dev/null 2>&1 || true
 		fi
 		wan_ok=0
-		if [ -n "$wand" ] && [ "$wand" != "$lang" ] && [ -n "$IP" ] && $IP link show "$wand" >/dev/null 2>&1; then
+		if [ "$qos_active" != "1" ] && [ -n "$wand" ] && [ "$wand" != "$lang" ] && [ -n "$IP" ] && $IP link show "$wand" >/dev/null 2>&1; then
 			wan_ok=1
 			$TC qdisc add dev "$wand" root handle 1: htb default 1 >/dev/null 2>&1 || true
 			$TC class add dev "$wand" parent 1: classid 1:1 htb rate 100000mbit ceil 100000mbit >/dev/null 2>&1 || true
@@ -251,7 +265,11 @@ if [ -s "$TC_ENTRIES" ]; then
 		done < "$TC_ENTRIES"
 		echo "$tc_hash" > "$STATE_TC_HASH"
 		echo "$lang" > "$STATE_TC_LAN"
-		echo "$wand" > "$STATE_TC_WAN"
+		if [ "$qos_active" = "1" ]; then
+			rm -f "$STATE_TC_WAN"
+		else
+			echo "$wand" > "$STATE_TC_WAN"
+		fi
 	fi
 else
 	if [ -n "$old_tc_hash" ] && [ -n "$TC" ]; then
@@ -260,11 +278,15 @@ else
 		if [ -n "$old_lan" ]; then
 			$TC qdisc del dev "$old_lan" root >/dev/null 2>&1 || true
 		fi
-		if [ -n "$old_wan" ] && [ "$old_wan" != "$old_lan" ]; then
+		if [ "$qos_active" != "1" ] && [ -n "$old_wan" ] && [ "$old_wan" != "$old_lan" ]; then
 			$TC qdisc del dev "$old_wan" root >/dev/null 2>&1 || true
 		fi
 		rm -f "$STATE_TC_HASH" "$STATE_TC_LAN" "$STATE_TC_WAN"
 	fi
+fi
+# Never carry a stale WAN ownership record while PPE QoS owns the WAN qdisc.
+if [ "$qos_active" = "1" ]; then
+	rm -f "$STATE_TC_WAN"
 fi
 
 # ---- nftables: forward priority marking for PPE/ECM host-assisted qdisc ----
@@ -275,7 +297,22 @@ fi
 # postrouting hook) so upload shaping also works after SNAT.
 if [ -n "$NFT" ]; then
 	old_prio_hash=$(cat "$STATE_PRIO_HASH" 2>/dev/null || true)
-	if [ -s "$TC_ENTRIES" ]; then
+	if [ "$qos_active" = "1" ]; then
+		# PPE QoS uses classes 1:10/1:20 on WAN; drop Lite's software-friendly
+		# 1:11+ priority table and flush flows that may still carry those marks.
+		if [ -n "$CONNTRACK" ] && [ -f "$STATE_PRIO_IPS" ]; then
+			while read -r tip; do
+				[ -n "$tip" ] || continue
+				$CONNTRACK -D -s "$tip" >/dev/null 2>&1 || true
+				$CONNTRACK -D -d "$tip" >/dev/null 2>&1 || true
+			done < "$STATE_PRIO_IPS"
+		fi
+		if [ -f "$STATE_PRIO_HASH" ] || [ -f "$STATE_PRIO_IPS" ] ||
+		   $NFT list table inet sbe_lanctrl_prio >/dev/null 2>&1; then
+			$NFT delete table inet sbe_lanctrl_prio >/dev/null 2>&1 || true
+		fi
+		rm -f "$STATE_PRIO_HASH" "$STATE_PRIO_IPS"
+	elif [ -s "$TC_ENTRIES" ]; then
 		prio_hash=$(prio_rules | md5sum 2>/dev/null | awk '{print $1}')
 		need_prio=0
 		if [ "$prio_hash" != "$old_prio_hash" ]; then

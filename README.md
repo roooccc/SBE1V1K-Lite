@@ -7,14 +7,14 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 ## 主要功能
 
 - **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6 / 开源 ath12k
-- **Wi-Fi 7**：2.4G HE40、5G EHT160、6G EHT320、MLO、OWE 过渡；支持可选 Wi-Fi 7 性能模式（WPA3-SAE MLO SSID）
+- **Wi-Fi 7**：2.4G HE40、5G EHT160、6G EHT320、MLO、OWE 过渡；支持可选 Wi-Fi 7 性能模式（WPA3-SAE MLO SSID）；5GHz 默认锁定 36-64 / 149-165 信道白名单，避免 DFS 雷达避让跳到国行终端不扫描的 UNII-2e（100-144）
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **无线中继**：WISP / NAT 中继（扫描选择 2.4G/5G 上游 Wi-Fi，其余频段继续发射扩展 Wi-Fi）；保留 `网络 → 无线` 的多 SSID 能力，在 AP 频段仍可配置多个 Wi-Fi（不同 SSID/密码或访客、IoT 专用网络）
-- **加速**：QCA NSS ECM/PPE 硬件转发；Turbo ACC 页面管理 QCA 硬件加速、Fullcone NAT、BBR 等
+- **加速**：QCA NSS ECM/PPE 硬件转发；`状态 → 概览` 显示 PPE/ECM 实时流表计数；`网络 → 游戏低延迟` 使用 Qualcomm `ppehtb`/`ppepfifo` 硬件队列（1:10 游戏/VIP、1:20 普通）；Turbo ACC 页面管理 QCA 硬件加速、Fullcone NAT、BBR 等
 - **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI；原生首页（`admin/home`）、设备管理、网络向导、性能选项
 - **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
-- **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游
+- **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟
 - **网络服务**：AdBlock、UPnP、Turbo ACC
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
@@ -75,7 +75,10 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
   - `网络 → 无线中继`：WISP / NAT 无线中继。点击「扫描」搜索附近 Wi-Fi 并选择 2.4G 或 5G 上游网络，填写上游密码；可选填扩展 Wi-Fi 名称/密码（留空则沿用上游；6GHz 扩展固定使用 WPA3-SAE）。保存并应用后，本机使用所选频段以 STA 连接上游，其余频段继续作为 AP 发射扩展 Wi-Fi，并将 `wwan` 加入 WAN 防火墙区域共享上游网络；同时自动关闭与 STA+AP 冲突的 Wi-Fi 7 性能模式（MLO），关闭中继时恢复中继前的无线配置
     - **多 Wi-Fi / 多 SSID**：中继模式不限制只能使用一个 Wi-Fi。中继页只维护上游 STA 和各频段的默认扩展网络（`default_radio0_band*`），不会删除其它无线接口；仍可进入 `网络 → 无线` 为各频段分别设置不同 SSID/密码，或点击对应射频的「添加」创建多个 AP SSID（例如访客 / IoT 专用 Wi-Fi）。上游频段此时作为 STA 使用，多 SSID 请在其余 AP 频段配置。注意：在 `网络 → 无线` 手动调整扩展网络后，不要再点中继页的「保存并应用」，否则扩展频段的默认 SSID/密码会被中继页重新覆盖
   - `网络 → Turbo ACC 网络加速`：QCA 硬件加速（PPE + SFE）、Shortcut-FE、Fullcone NAT、IPv6 Full Cone NAT、BBR
+  - `网络 → 游戏低延迟`：高通 PPE 硬件队列 QoS（游戏/语音小包优先、VIP 设备优先、上传带宽整形），默认关闭；开启后由 PPE 硬件队列接管 WAN 上传，设备管理中的上传限速会暂时让位（下载限速继续生效）
+  - `网络 → 防火墙`：区域「常规设置」提供显性的「IPv6 地址伪装（NAT66）」开关
   - `网络 → 6GHz Mesh 组网`、`网络 → 无线漫游配置`
+- **状态**：`状态 → 概览` 显示「硬件转发 (高通 PPE/ECM)」状态与流表计数（PPE 硬件流 / SFE 加速流 / 总追踪连接数）
 - **服务**：`服务 → Nikki`：应用配置、订阅/配置档案、Mixin、代理配置、配置编辑器、日志
 - **系统**：
   - `系统 → 性能选项`：Wi-Fi 7 性能模式（MLO SSID / 2.4G HE40）、CPU 调频（governor / 采样间隔 / 上调阈值）与网络调优（Mesh fast_xmit 策略、conntrack 上限）；NAT 设置请到 Turbo ACC 页面

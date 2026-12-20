@@ -50,6 +50,7 @@ for f in \
 	package/luci-app-sbe-hardware/root/etc/init.d/sbe-lanctrl \
 	package/luci-app-sbe-hardware/root/etc/uci-defaults/99-sbe-lanctrl-cron \
 	package/sbe1v1k-lite-defaults/files/etc/init.d/* \
+	package/sbe1v1k-lite-defaults/files/etc/hotplug.d/iface/* \
 	package/sbe1v1k-lite-defaults/files/usr/sbin/* \
 	package/sbe1v1k-lite-defaults/files/etc/uci-defaults/* \
 	package/sbe-pppoe-padt/files/ip-up \

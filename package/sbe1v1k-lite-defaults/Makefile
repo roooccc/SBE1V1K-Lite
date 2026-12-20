@@ -8,7 +8,7 @@ define Package/sbe1v1k-lite-defaults
   CATEGORY:=Base system
   TITLE:=SBE1V1K-Lite 2.0 factory defaults (LAN 30.1 + per-unit wireless layout)
   # 99-z-overlay-selfheal formats the overlay partition with mkfs.ext4
-  DEPENDS:=+e2fsprogs
+  DEPENDS:=+e2fsprogs +wiro-ppe-qos
   PKGARCH:=all
 endef
 define Build/Prepare
@@ -32,6 +32,9 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-wifi-performance $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-opkg-db $(1)/etc/init.d/
 	$(INSTALL_BIN) ./files/etc/init.d/sbe-uboot-guard $(1)/etc/init.d/
+	$(INSTALL_BIN) ./files/etc/init.d/wiro-qos $(1)/etc/init.d/
+	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface
+	$(INSTALL_BIN) ./files/etc/hotplug.d/iface/95-wiro-qos $(1)/etc/hotplug.d/iface/
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-wireless-relay $(1)/usr/sbin/
 	$(INSTALL_DIR) $(1)/etc/rc.d
 	ln -sf ../init.d/sbe-opkg-db $(1)/etc/rc.d/S13sbe-opkg-db

@@ -12,13 +12,14 @@ ART=/dev/mmcblk0p20
 BASE=$(dd if=$ART bs=512 count=1 2>/dev/null | head -c 6 | hexdump -v -e '6/1 ":%02x"' | cut -c2-)
 [ -n "$BASE" ] || exit 0
 
-# Skip the wireless-config wait entirely on normal boots. All three markers
-# are created by the one-time migration/factory-layout passes below; if they
-# are present there is nothing to do.
+# Skip the wireless-config wait entirely on normal boots. All markers are
+# created by the one-time migration/factory-layout passes below; if they are
+# present there is nothing to do.
 DONE=/etc/sbe-factory-wireless-v1
 MIG=/etc/sbe-wifi-width-v2
 STAB=/etc/sbe-wifi-stability-v3
-[ -e $DONE ] && [ -e $MIG ] && [ -e $STAB ] && exit 0
+MIG5G=/etc/sbe-5g-chanlist-v1
+[ -e $DONE ] && [ -e $MIG ] && [ -e $STAB ] && [ -e $MIG5G ] && exit 0
 
 # idempotence + boot readiness: wifi-scripts generates the wireless config
 # asynchronously after ath12k probes and loads its firmware/caldata.  On a
@@ -60,6 +61,23 @@ if [ ! -e $MIG ]; then
     /sbin/wifi reload >/dev/null 2>&1
     logger -t factory-wireless "migrated: 2.4G EHT40, 5G EHT160, OWE transition removed"
   fi
+fi
+
+# One-time 5GHz DFS channel whitelist migration (Wiro 2.1):
+# Under country=US with EHT160, hostapd defaults to chanlist=36-165; if radar
+# hits DFS channels 52-64, hostapd jumps to 100-128 (UNII-2e), which mainland
+# China (CN) phones/IoT devices do not scan. Restrict to 36-64 149-165 while
+# keeping country=US so 6GHz 320MHz remains unaffected.
+MIG5G=/etc/sbe-5g-chanlist-v1
+if [ ! -e $MIG5G ]; then
+  cur_ch=$(uci -q get wireless.radio0_band1.channels)
+  if [ -z "$cur_ch" ] || [ "$cur_ch" = "36-165" ]; then
+    uci set wireless.radio0_band1.channels='36-64 149-165'
+    uci commit wireless
+    /sbin/wifi reload >/dev/null 2>&1
+    logger -t factory-wireless "migrated: 5G chanlist locked to 36-64 149-165 (blocked UNII-2e 100-144)"
+  fi
+  touch $MIG5G
 fi
 
 # One-time client-stability defaults (v3). Only options that are not set
@@ -128,6 +146,7 @@ uci -q delete wireless.default_radio0_band1.owe_transition_ifname
 uci -q delete wireless.owe_radio0_band0
 uci -q delete wireless.owe_radio0_band1
 touch /etc/sbe-wifi-width-v2
+touch /etc/sbe-5g-chanlist-v1
 touch $DONE
 uci commit wireless
 

@@ -19,6 +19,14 @@ cat > "$BIN/uci" <<'EOF'
 case "$*" in
 	"-q get network.lan.device") echo "${MOCK_LAN_DEV:-br-lan}" ;;
 	"-q get network.wan.device") echo "${MOCK_WAN_DEV:-eth1}" ;;
+	"-q get wiro_qos.global.enabled")
+		if [ -f "$MOCK_CONFIG_DIR/config/wiro_qos" ] &&
+		   grep -qE "option[[:space:]]+enabled[[:space:]]+'1'" "$MOCK_CONFIG_DIR/config/wiro_qos"; then
+			echo 1
+		else
+			exit 1
+		fi
+		;;
 	*) exit 1 ;;
 esac
 EOF
@@ -123,6 +131,13 @@ EOF
 
 write_conf() {
 	cat > "$ETC/config/sbe_lanctrl"
+}
+
+write_qos() {
+	cat > "$ETC/config/wiro_qos" <<EOF
+config qos 'global'
+	option enabled '$1'
+EOF
 }
 
 run_apply() {
@@ -285,6 +300,89 @@ check "empty config deletes prio table" has "$MOCK/nft.log" "delete table inet s
 check "empty config flushes old client" has "$MOCK/conntrack.log" "-D -s 192.168.30.141"
 check "empty config removes prio state" test ! -e "$STATE/sbe_lanctrl_prio_ips"
 check "empty config removes tc state" test ! -e "$STATE/sbe_lanctrl_tc_hash"
+
+# PPE hardware QoS enabled: LAN download shaping stays, WAN qdisc is owned by
+# wiro-qos, and Lite's old 1:11+ priority table is removed so it cannot clash
+# with ppehtb classes 1:10/1:20.
+write_conf <<'EOF'
+config speed 's2'
+	option mac 'BC:5F:F4:C9:E0:B1'
+	option ip '192.168.30.141'
+	option enabled '1'
+	option download '10'
+	option upload '10'
+	option blocked '0'
+	option time_enabled '0'
+EOF
+write_qos 0
+reset_logs
+run_apply
+check "baseline before QoS creates eth1 htb" has "$MOCK/tc.log" "qdisc add dev eth1 root handle 1: htb default 1"
+check "baseline before QoS creates prio table" has "$MOCK/prio.nft" "ip saddr 192.168.30.141 meta priority set 1:11"
+
+write_qos 1
+rm -f "$MOCK/qdisc.eth1"   # wiro-qos replaced the WAN htb root with ppehtb
+reset_logs
+run_apply
+check "QoS enabled does not touch WAN qdisc" lacks "$MOCK/tc.log" "dev eth1"
+check "QoS enabled removes old prio table" has "$MOCK/nft.log" "delete table inet sbe_lanctrl_prio"
+check "QoS enabled drops prio state" test ! -e "$STATE/sbe_lanctrl_prio_ips"
+check "QoS enabled drops WAN ownership state" test ! -e "$STATE/sbe_lanctrl_tc_wan"
+check "QoS enabled keeps LAN ownership state" has "$STATE/sbe_lanctrl_tc_lan" "br-lan"
+check "QoS enabled flushes old marked flows" has "$MOCK/conntrack.log" "-D -s 192.168.30.141"
+
+# Rate change while QoS is active: only br-lan is rebuilt; eth1 is untouched.
+write_conf <<'EOF'
+config speed 's2'
+	option mac 'BC:5F:F4:C9:E0:B1'
+	option ip '192.168.30.141'
+	option enabled '1'
+	option download '20'
+	option upload '5'
+	option blocked '0'
+	option time_enabled '0'
+EOF
+reset_logs
+run_apply
+check "QoS active rate change rebuilds br-lan htb" has "$MOCK/tc.log" "class replace dev br-lan parent 1: classid 1:11 htb rate 20000kbit ceil 20000kbit"
+check "QoS active rate change leaves eth1 alone" lacks "$MOCK/tc.log" "dev eth1"
+check "QoS active rate change creates no prio table" lacks "$MOCK/nft.log" "-f "
+
+# Idempotent follow-up while QoS stays enabled.
+reset_logs
+run_apply
+check "QoS active second run no tc rebuild" lacks "$MOCK/tc.log" "qdisc add"
+check "QoS active second run no tc delete" lacks "$MOCK/tc.log" "qdisc del"
+check "QoS active second run no nft reload" lacks "$MOCK/nft.log" "-f "
+check "QoS active second run no flow flush" test ! -s "$MOCK/conntrack.log"
+
+# Removing all limits while QoS is enabled must not delete the ppehtb root.
+write_conf <<'EOF'
+EOF
+reset_logs
+run_apply
+check "QoS active empty config deletes br-lan qdisc" has "$MOCK/tc.log" "qdisc del dev br-lan root"
+check "QoS active empty config keeps WAN root" lacks "$MOCK/tc.log" "dev eth1"
+check "QoS active empty config clears tc state" test ! -e "$STATE/sbe_lanctrl_tc_hash"
+
+# Turning QoS back off restores WAN upload shaping and priority marking.
+write_conf <<'EOF'
+config speed 's2'
+	option mac 'BC:5F:F4:C9:E0:B1'
+	option ip '192.168.30.141'
+	option enabled '1'
+	option download '10'
+	option upload '10'
+	option blocked '0'
+	option time_enabled '0'
+EOF
+write_qos 0
+rm -f "$MOCK/qdisc.eth1"   # wiro-qos clear removed ppehtb
+reset_logs
+run_apply
+check "QoS disabled restores eth1 htb" has "$MOCK/tc.log" "qdisc add dev eth1 root handle 1: htb default 1"
+check "QoS disabled restores upload class" has "$MOCK/tc.log" "class replace dev eth1 parent 1: classid 1:11 htb rate 10000kbit ceil 10000kbit"
+check "QoS disabled restores prio rule" has "$MOCK/prio.nft" "ip saddr 192.168.30.141 meta priority set 1:11"
 
 if [ "$fails" -eq 0 ]; then
 	echo "lanctrl-apply mock tests: $total PASS"
