@@ -42,5 +42,14 @@ jobs:
           sudo ldconfig
           ucode -e "import { readfile } from 'fs'; print('ucode fs module ok\n');"
 
+      - name: Fetch pinned LuCI package-manager-call
+        run: |
+          pm=feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
+          mkdir -p "$(dirname "$pm")"
+          curl -fsSL -o "$pm" \
+            https://raw.githubusercontent.com/openwrt/luci/aa4865e8e6472d6ba68e541688065fc2235bbd83/applications/luci-app-package-manager/root/usr/libexec/package-manager-call
+          chmod +x "$pm"
+          patch -d feeds/luci -p1 -s --no-backup-if-mismatch < release/patches/feeds/luci/0011-sbe-package-manager-ipv4.patch
+
       - name: Host release tests
         run: UCODE=/usr/local/bin/ucode release/tests/run.sh
