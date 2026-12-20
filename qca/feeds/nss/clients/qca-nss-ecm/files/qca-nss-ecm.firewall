@@ -16,8 +16,12 @@
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #
 
-iptables -nvL FORWARD | grep -q "physdev" && iptables -Z FORWARD 1
-iptables -nvL FORWARD | grep -q "physdev" || iptables -I FORWARD -m physdev --physdev-is-bridged -j ACCEPT
+# SBE1V1K-Lite drops the legacy physdev match packages; only touch the
+# legacy iptables rule when the match is actually available.
+if iptables -m physdev --help >/dev/null 2>&1; then
+	iptables -nvL FORWARD | grep -q "physdev" && iptables -Z FORWARD 1
+	iptables -nvL FORWARD | grep -q "physdev" || iptables -I FORWARD -m physdev --physdev-is-bridged -j ACCEPT
+fi
 
 if grep -q "fw3" /etc/init.d/firewall; then
 	iptables -nvL | grep -q "Chain RATE-LIMIT" && iptables -F RATE-LIMIT

@@ -15,6 +15,7 @@ get_mem_profile() {
 is_service_disabled() {
 	local profile="$(get_mem_profile)"
 	local svc="$1"
+	[ -n "$profile" ] && [ -r "/etc/mem-profile.d/$profile" ] || return 1
 	grep -qx "$svc" "/etc/mem-profile.d/$profile"
 }
 

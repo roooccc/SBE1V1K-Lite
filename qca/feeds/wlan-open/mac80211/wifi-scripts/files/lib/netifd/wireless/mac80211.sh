@@ -25,6 +25,10 @@ configure_mcast_denylist() {
 	local vap="$1"
 	local action="$2"
 
+	# SBE1V1K-Lite has no QSDK wlanconfig helper; skip quietly instead of
+	# logging "wlanconfig: not found" for every VAP.
+	command -v wlanconfig >/dev/null 2>&1 || return 0
+
 	logger -t mcast-config "HMMC Multicast Deny List $action on $vap"
 
 	# --- IPv4 Deny List ---
