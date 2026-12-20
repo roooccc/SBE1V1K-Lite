@@ -3,7 +3,7 @@
 @media (max-width: 768px) { .wiro-pad { padding: 4px 14px 14px; } }
 .wiro-sec-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 24px 8px; }
 .wiro-sec-head h2 { margin: 0 !important; padding: 0 !important; }
-.wiro-sec-sub { font-size: 12.5px; opacity: 0.72; margin-top: 3px; }
+.wiro-sec-sub { font-size: 12.5px; opacity: 0.72; margin-top: 3px; line-height: 1.45; }
 .wiro-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 18px; border-radius: 8px; background: var(--background-color-low, rgba(128,128,128,0.06)); border: 1px solid var(--border-color-low, rgba(128,128,128,0.14)); border-left: 4px solid var(--primary, #5e72e4); margin-bottom: 14px; max-width: 960px; }
 .wiro-banner[data-tone="ok"] { border-left-color: #2dce89; }
 .wiro-banner[data-tone="warn"] { border-left-color: #fb6340; }
@@ -32,15 +32,39 @@
 .wiro-pill[data-tone="warn"] { background: rgba(251,99,64,0.16); color: #d9532f; }
 .wiro-pill[data-tone="crit"] { background: rgba(245,54,92,0.16); color: #d9254a; }
 .wiro-pill[data-tone="muted"] { background: rgba(136,152,170,0.15); color: inherit; opacity: 0.85; }
-.wiro-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 680px; width: 100%; margin: 2px 0 4px; }
+.wiro-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 960px; width: 100%; margin: 0; }
 @media (max-width: 720px) { .wiro-choices { grid-template-columns: 1fr; } }
-.wiro-choice { cursor: pointer; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--border-color-low, rgba(128,128,128,0.24)); background: var(--background-color-low, rgba(128,128,128,0.03)); transition: border-color 0.16s, background 0.16s; user-select: none; text-align: left; }
+.wiro-choice { cursor: pointer; padding: 12px 14px; border-radius: 9px; border: 1.5px solid var(--border-color-low, rgba(128,128,128,0.24)); background: var(--background-color-low, rgba(128,128,128,0.03)); transition: border-color 0.16s, background 0.16s, box-shadow 0.16s; user-select: none; text-align: left; }
 .wiro-choice:hover { border-color: var(--primary, #5e72e4); }
 .wiro-choice.is-active { border-color: var(--primary, #5e72e4); background: rgba(94,114,228,0.08); box-shadow: 0 0 0 1px rgba(94,114,228,0.25); }
-.wiro-choice-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
-.wiro-choice-desc { font-size: 12px; opacity: 0.75; line-height: 1.45; }
+.wiro-choice-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; margin-bottom: 5px; line-height: 1.35; }
+.wiro-choice-desc { font-size: 12.5px; opacity: 0.75; line-height: 1.5; }
+.wiro-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; max-width: 960px; width: 100%; margin-top: 16px; }
+@media (max-width: 720px) { .wiro-form-grid { grid-template-columns: 1fr; gap: 14px; } }
+.wiro-field { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+.wiro-field.is-wide { grid-column: 1 / -1; }
+.wiro-field-label { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+.wiro-field-help { font-size: 12px; opacity: 0.72; line-height: 1.5; }
+.wiro-field .cbi-input-text, .wiro-field .cbi-input-select { width: 100%; box-sizing: border-box; min-height: 34px; }
+.wiro-field .cbi-input-text.is-short { width: 140px; }
+.wiro-field.is-wide > .cbi-input-text, .wiro-field.is-wide > .cbi-input-select { max-width: 480px; }
+.wiro-form-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; padding-top: 14px; margin-top: 2px; border-top: 1px solid var(--border-color-low, rgba(128,128,128,0.16)); }
+@media (max-width: 720px) { .wiro-form-group { grid-template-columns: 1fr; gap: 14px; } }
+.wiro-form-group-title { grid-column: 1 / -1; font-size: 13px; font-weight: 700; opacity: 0.82; line-height: 1.35; }
+.wiro-check-card { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.wiro-check-card input[type="checkbox"] { margin: 2px 0 0; width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+.wiro-check-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.wiro-check-desc { font-size: 12px; opacity: 0.72; line-height: 1.5; margin-top: 2px; }
+.wiro-note { max-width: 960px; font-size: 13px; line-height: 1.6; opacity: 0.86; }
+.wiro-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 8px; max-width: 960px; }
+.wiro-step { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.55; }
+.wiro-step-num { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; font-weight: 700; background: rgba(94,114,228,0.14); color: var(--primary, #5e72e4); }
+.wiro-empty { padding: 6px 0; font-size: 13px; line-height: 1.6; opacity: 0.74; }
+.wiro-table-wrap { max-width: 960px; overflow-x: auto; }
+.wiro-table-wrap .table { margin: 0; }
 .wiro-btn-sm { padding: 4px 12px !important; font-size: 12.5px !important; line-height: 1.5 !important; min-width: auto !important; height: auto !important; }
-.wiro-actions { padding: 12px 24px 18px; display: flex; justify-content: flex-start; gap: 10px; }
+.wiro-actions { padding: 12px 24px 18px; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-start; gap: 12px; }
+.wiro-action-hint { font-size: 12px; opacity: 0.68; line-height: 1.45; }
 .wiro-tips { margin: 0; padding-left: 20px; line-height: 1.85; font-size: 13px; opacity: 0.85; }
 .wiro-modal-kv { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
 .wiro-modal-kv tr { border-bottom: 1px solid var(--border-color-low, rgba(128,128,128,0.14)); }
