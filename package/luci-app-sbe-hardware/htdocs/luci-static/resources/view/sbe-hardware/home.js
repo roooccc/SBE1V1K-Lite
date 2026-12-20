@@ -37,7 +37,7 @@ function actionCard(title, subtitle, tag, href, svg) {
 				E('div', { 'class': 'sbe-home-action-sub' }, subtitle),
 				tag ? E('div', { 'class': 'sbe-home-action-tags' }, [
 					E('span', { 'class': 'sbe-home-tag' }, tag)
-				]) : null
+				]) : ''
 			])
 		]),
 		iconSpan(SVG_ARROW, 'sbe-home-arrow')
@@ -74,11 +74,11 @@ function renderPorts(container, ports) {
 			E('div', { 'class': 'sbe-home-port-info' }, [
 				E('div', { 'class': 'sbe-home-port-name' }, [
 					(p.name || '') + ifs,
-					up ? null : E('span', { 'class': 'sbe-home-port-down-tag' }, _('已断开'))
+					up ? '' : E('span', { 'class': 'sbe-home-port-down-tag' }, _('已断开'))
 				]),
 				E('div', { 'class': 'sbe-home-port-status' }, [
 					E('span', { 'class': 'sbe-home-port-state' }, up ? _('已连接') : _('未连接')),
-					(up && p.linkSpeed) ? E('span', { 'class': 'sbe-home-port-speed' }, p.linkSpeed) : null
+					(up && p.linkSpeed) ? E('span', { 'class': 'sbe-home-port-speed' }, p.linkSpeed) : ''
 				])
 			])
 		]));
@@ -487,7 +487,7 @@ function renderPortConfigForm(body, d) {
 			info.push(p.linkSpeed);
 		headerCells.push(E('th', { 'class': 'th sbe-portcfg-col' }, [
 			E('div', { 'class': 'sbe-portcfg-dev' }, p.name || ''),
-			info.length ? E('div', { 'class': 'sbe-portcfg-state' + (up ? '' : ' is-down') }, info.join(' · ')) : null
+			info.length ? E('div', { 'class': 'sbe-portcfg-state' + (up ? '' : ' is-down') }, info.join(' · ')) : ''
 		]));
 	});
 
@@ -709,5 +709,9 @@ return view.extend({
 			netSection,
 			config
 		]);
-	}
+	},
+
+	handleSave: null,
+	handleSaveApply: null,
+	handleReset: null
 });

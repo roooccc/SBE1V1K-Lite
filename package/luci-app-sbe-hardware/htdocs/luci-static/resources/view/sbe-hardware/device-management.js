@@ -762,5 +762,9 @@ return view.extend({
 		renderTabs();
 		loadTab();
 		return root;
-	}
+	},
+
+	handleSave: null,
+	handleSaveApply: null,
+	handleReset: null
 });
