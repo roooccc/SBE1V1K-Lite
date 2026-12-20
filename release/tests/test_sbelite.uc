@@ -6,10 +6,11 @@
 
 import {
 	trim, as_list, valid_ipv4, ip4_int, int_ip4, mask_prefix, prefix_mask,
-	valid_mask, pool_bounds, parse_json_body,
-	soft_find_by_url, soft_current_from_raw, rewrite_url, rewrite_feed_line,
-	rewrite_feed_content, parse_leases, parse_arp, is_random_mac,
-	line_url, arr_has, sync_token_from_key
+	valid_mask, pool_bounds, pool_range, bool_true, bool_true_default,
+	parse_json_body, soft_find_by_url, soft_current_from_raw, rewrite_url,
+	rewrite_feed_line, rewrite_feed_content, parse_leases, parse_arp,
+	is_random_mac, line_url, arr_has, sync_token_from_key,
+	enrich_client_record, enrich_device_list, mesh_peer_allowed, token_matches
 } from 'sbelite';
 
 let fails = 0;
@@ -114,6 +115,67 @@ eq('sync token multi-block', sync_token_from_key('0123456789abcdef0123456789abcd
 	'1afd7e335185f198191aba20526a50d3e233d7f30076276d92adcb296b1a9d59');
 eq('sync token long utf8', sync_token_from_key('密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码'),
 	'24248b3a878ded669b7bfb5b8d53dfad78e97009d67743e465636db18bd57f3e');
+
+// pool_range (shared by homepage JS/ucode)
+let pr1 = pool_range('192.168.30.1', '255.255.255.0', '192.168.30.100', '192.168.30.249');
+eq('pool_range /24 offset', pr1.startOffset, 100);
+eq('pool_range /24 limit', pr1.limit, 150);
+eq('pool_range rejects network start', pool_range('192.168.30.1', '255.255.255.0', '192.168.30.0', '192.168.30.9'), null);
+eq('pool_range rejects broadcast end', pool_range('192.168.30.1', '255.255.255.0', '192.168.30.100', '192.168.30.255'), null);
+eq('pool_range rejects inverted', pool_range('192.168.30.1', '255.255.255.0', '192.168.30.120', '192.168.30.100'), null);
+eq('pool_range rejects bad ip', pool_range('192.168.30.300', '255.255.255.0', '192.168.30.100', '192.168.30.120'), null);
+
+// bool helpers
+eq('bool_true true', bool_true(true), true);
+eq('bool_true 1', bool_true(1), true);
+eq('bool_true string 1', bool_true('1'), true);
+eq('bool_true string true', bool_true('true'), true);
+eq('bool_true 0', bool_true(0), false);
+eq('bool_true false', bool_true(false), false);
+eq('bool_true_default null', bool_true_default(null, true), true);
+eq('bool_true_default false', bool_true_default(false, true), false);
+
+// client/device enrichment shared logic
+let al = { 'aa:bb:cc:dd:ee:ff': { alias: '客厅电视', note: 'living' } };
+let md = {
+	'aa:bb:cc:dd:ee:ff': { ip: '192.168.30.20', host: 'tv', alias: 'main-tv', note: 'm' },
+	'11:22:33:44:55:66': { ip: '192.168.30.21', host: 'phone', alias: '', note: '' }
+};
+let vend = { 'aa:bb:cc:dd:ee:ff': 'Xiaomi', '11:22:33:44:55:66': 'Apple' };
+let c1 = { mac: 'AA:BB:CC:DD:EE:FF', hostname: 'old', vendor: '' };
+enrich_client_record(c1, al, md, vend, '', { fill_meta: true, unknown_hostname: true });
+eq('enrich alias wins', c1.hostname, '客厅电视');
+eq('enrich ip from main', c1.ip, '192.168.30.20');
+eq('enrich note', c1.note, 'living');
+eq('enrich vendor', c1.vendor, 'Xiaomi');
+eq('enrich device_name raw host', c1.device_name, 'old');
+let c2 = { mac: '11:22:33:44:55:66', hostname: '', vendor: '' };
+enrich_client_record(c2, {}, {}, vend, '', { fill_meta: true, unknown_hostname: true });
+eq('enrich vendor fallback', c2.hostname, 'Apple');
+let c3 = { mac: '22:33:44:55:66:77', hostname: '', vendor: '' };
+enrich_client_record(c3, {}, {}, {}, '', { fill_meta: true, unknown_hostname: true });
+eq('enrich unknown fallback', c3.hostname, '未知设备');
+let dl = { result: { devices: [
+	{ mac: 'aa:bb:cc:dd:ee:ff', ip: '192.168.30.20', hostname: 'old', vendor: '' },
+	{ mac: '11:22:33:44:55:66', ip: '192.168.30.21', hostname: '*', vendor: '' }
+] } };
+enrich_device_list(dl, al, md, '192.168.30.1');
+eq('enrich_device_list alias', dl.result.devices[0].hostname, '客厅电视');
+eq('enrich_device_list main host', dl.result.devices[1].hostname, 'phone');
+
+// mesh sync peers/token helpers
+eq('mesh peer LAN v4', mesh_peer_allowed('192.168.30.10'), true);
+eq('mesh peer 10/8', mesh_peer_allowed('10.1.2.3'), true);
+eq('mesh peer 172.16', mesh_peer_allowed('172.20.1.1'), true);
+eq('mesh peer 172.32 rejected', mesh_peer_allowed('172.32.1.1'), false);
+eq('mesh peer mapped v4', mesh_peer_allowed('::ffff:192.168.30.10'), true);
+eq('mesh peer public rejected', mesh_peer_allowed('8.8.8.8'), false);
+eq('mesh peer empty allowed', mesh_peer_allowed(''), true);
+eq('token match', token_matches('abcdef0123', 'abcdef0123'), true);
+eq('token case-insensitive', token_matches('ABCDEF0123', 'abcdef0123'), true);
+eq('token mismatch', token_matches('abcdef0124', 'abcdef0123'), false);
+eq('token length mismatch', token_matches('abc', 'abcd'), false);
+eq('token empty rejected', token_matches('', ''), false);
 
 print(`${total - fails} PASS / ${fails} FAIL (total ${total})\n`);
 exit(fails ? 1 : 0);

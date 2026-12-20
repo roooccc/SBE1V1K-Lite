@@ -15,7 +15,10 @@ log() { logger -t sbe-wifi-performance "$*"; }
 get_bool() {
 	local v
 	v=$(uci -q get "sbe_tuning.tuning.$1")
-	[ "$v" = 1 ] && echo 1 || echo 0
+	case "$v" in
+		1|true|on|yes) echo 1 ;;
+		*) echo 0 ;;
+	esac
 }
 
 apply() {
@@ -94,6 +97,7 @@ stop() { return 0; }
 apply_cmd() { apply; }
 clear() {
 	uci -q set sbe_tuning.tuning.wifi_performance='0'
+	uci -q set sbe_tuning.tuning.wifi_2g_he40='0'
 	uci -q commit sbe_tuning
 	apply
 }

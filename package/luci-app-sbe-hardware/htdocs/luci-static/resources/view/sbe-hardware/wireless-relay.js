@@ -114,7 +114,7 @@ return view.extend({
 
 		o = s.option(form.Value, 'ext_ssid', _('扩展 Wi-Fi 名称'), _('留空则与上游 Wi-Fi 名称相同。'));
 		o.rmempty = true;
-		o.placeholder = '留空则与上游 SSID 相同';
+		o.placeholder = _('留空则与上游 SSID 相同');
 
 		o = s.option(form.Value, 'ext_key', _('扩展 Wi-Fi 密码'), _('留空则使用上游 Wi-Fi 密码；至少 8 位。6GHz 扩展网络使用 WPA3-SAE。'));
 		o.password = true;

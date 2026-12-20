@@ -8,13 +8,15 @@ START=98
 USE_PROCD=1
 
 sync_companions() {
-	local b o w changed=
+	local b o w changed='' ch_changed='' owe_changed=''
 	# Keep 5GHz off UNII-2e (100-144): mainland China clients do not scan
 	# those DFS channels, and radar events under country=US can jump there.
-	local ch5=$(uci -q get wireless.radio0_band1.channels)
+	local ch5
+	ch5=$(uci -q get wireless.radio0_band1.channels || true)
 	if [ -z "$ch5" ] || [ "$ch5" = "36-165" ]; then
 		uci set wireless.radio0_band1.channels='36-64 149-165'
 		changed=1
+		ch_changed=1
 	fi
 	for b in 0 1; do
 		o=default_radio0_band$b
@@ -22,15 +24,23 @@ sync_companions() {
 		if uci -q get wireless.$w >/dev/null; then
 			uci -q delete wireless.$w
 			changed=1
+			owe_changed=1
 		fi
 		if uci -q get wireless.$o.owe_transition_ifname >/dev/null; then
 			uci -q delete wireless.$o.owe_transition_ifname
 			changed=1
+			owe_changed=1
 		fi
 	done
 	[ -n "$changed" ] || return 0
 	uci commit wireless
-	logger -t sbe-wifi-guard "removed legacy OWE-transition companion"
+	if [ -n "$ch_changed" ] && [ -n "$owe_changed" ]; then
+		logger -t sbe-wifi-guard "locked 5GHz channel list and removed legacy OWE-transition companion"
+	elif [ -n "$ch_changed" ]; then
+		logger -t sbe-wifi-guard "locked 5GHz channel list to 36-64 149-165"
+	else
+		logger -t sbe-wifi-guard "removed legacy OWE-transition companion"
+	fi
 	/sbin/wifi reload >/dev/null 2>&1 &
 }
 

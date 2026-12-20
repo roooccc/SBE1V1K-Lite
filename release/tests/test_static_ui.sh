@@ -1,0 +1,75 @@
+#!/bin/sh
+# Static UI/backend contract checks for the custom Lite LuCI pages.
+set -u
+
+TOP=$(cd "$(dirname "$0")/../.." && pwd)
+VIEWS="$TOP/package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware"
+TBOX="$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/wiro"
+RES="$TOP/package/luci-app-sbe-hardware/htdocs/luci-static/resources"
+
+fails=0
+total=0
+check() {
+	name=$1
+	shift
+	total=$((total + 1))
+	if ! "$@"; then
+		fails=$((fails + 1))
+		echo "FAIL: $name"
+	fi
+}
+has() { grep -qF -- "$2" "$1"; }
+lacks() { ! grep -qF -- "$2" "$1"; }
+
+# Custom views that do not use LuCI form.Map must hide the generic footer.
+for f in "$VIEWS/home.js" "$VIEWS/device-management.js" \
+         "$TBOX/emmc.js" "$TBOX/mesh.js" "$TBOX/roaming.js" "$TBOX/gameqos2.js"; do
+	n=${f#"$TOP"/}
+	check "$n hides save footer" has "$f" 'handleSave: null'
+	check "$n hides apply footer" has "$f" 'handleSaveApply: null'
+	check "$n hides reset footer" has "$f" 'handleReset: null'
+done
+
+# Home page split: view keeps layout/polling, modals live in a shared module.
+check "home view imports modal module" has "$VIEWS/home.js" "'require sbelite.home-modals as HM'"
+check "home modal module exists" test -f "$RES/sbelite/home-modals.js"
+check "home view calls modal module" has "$VIEWS/home.js" 'HM.openLanModal'
+check "hardware Makefile installs modal module" has "$TOP/package/luci-app-sbe-hardware/Makefile" 'htdocs/luci-static/resources/sbelite/*.js'
+
+# CSS is a static file, not a giant injected JS string.
+check "wiro ui.js links ui.css" has "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js" '/luci-static/resources/wiro/ui.css'
+check "wiro ui.css exists" test -f "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.css"
+check "wiro ui.js has no injected style blob" lacks "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js" '.wiro-pad { padding'
+
+# Toolbox menu paths must resolve to view files.
+for pair in \
+	"wiro/emmc:emmc.js" \
+	"wiro/mesh:mesh.js" \
+	"wiro/roaming:roaming.js" \
+	"wiro/gameqos2:gameqos2.js"; do
+	want=${pair%%:*}; file=${pair#*:}
+	check "menu $want exists" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/luci/menu.d/luci-app-sbe-toolbox.json" "\"path\": \"$want\""
+	check "view $file exists" test -f "$TBOX/$file"
+done
+
+# qos_status/apply_qos must be granted by ACL and exposed by rpcd backend.
+check "acl grants qos_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" 'qos_status'
+check "acl grants apply_qos" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" 'apply_qos'
+check "toolbox exposes qos_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'qos_status:'
+check "toolbox validates WAN ifname" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'valid_ifname'
+
+# Mesh sync accepts tokens only from the header and uses shared helpers.
+MESH="$TOP/package/luci-app-sbe-toolbox/root/www/cgi-bin/wiro-mesh-sync"
+check "mesh sync has no query token" lacks "$MESH" 'QUERY_STRING'
+check "mesh sync uses mesh_peer_allowed" has "$MESH" 'mesh_peer_allowed'
+check "mesh sync uses token_matches" has "$MESH" 'token_matches'
+
+# Source-side C44 equivalent: no h1/h3/h4/h5/h6 headings in custom views/resources.
+check "views avoid non-h2 headings" sh -c '! grep -rqE "E\(.h[13456].\)|<h[13456][ >]" "$1" "$2" "$3"' _ "$VIEWS" "$TBOX" "$TOP/package/sbe1v1k-lite-defaults/files/www/luci-static/resources"
+
+if [ "$fails" -eq 0 ]; then
+	echo "static UI contract tests: $total PASS"
+	exit 0
+fi
+echo "static UI contract tests: $((total - fails)) PASS / $fails FAIL"
+exit 1

@@ -60,24 +60,24 @@ return view.extend({
 		var modes = [
 			{
 				id: 'off',
-				title: '关闭加速',
-				tag: '默认',
+				title: _('关闭加速'),
+				tag: _('默认'),
 				tone: 'muted',
-				desc: '不做限速和排队，按原样全速转发（不影响日常上网和测速）。'
+				desc: _('不做限速和排队，按原样全速转发（不影响日常上网和测速）。')
 			},
 			{
 				id: 'balanced',
-				title: '游戏优先',
-				tag: '推荐',
+				title: _('游戏优先'),
+				tag: _('推荐'),
 				tone: 'ok',
-				desc: '家里有人下载或看 4K 视频时，自动让游戏和语音先走，防止 460ms 跳 Ping。'
+				desc: _('家里有人下载或看 4K 视频时，自动让游戏和语音先走，防止 460ms 跳 Ping。')
 			},
 			{
 				id: 'strict',
-				title: '极致稳 Ping',
-				tag: '小上传推荐',
+				title: _('极致稳 Ping'),
+				tag: _('小上传推荐'),
 				tone: 'info',
-				desc: '留出更多上传余量，适合宽带上传 ≤ 100Mbps 的家庭，延迟波动最小。'
+				desc: _('留出更多上传余量，适合宽带上传 ≤ 100Mbps 的家庭，延迟波动最小。')
 			}
 		];
 
@@ -111,26 +111,26 @@ return view.extend({
 
 		// Concise live status line (only prominent when enabled)
 		var statusBadge = hw.active
-			? W.pill('已开启 · 游戏优先已放行 ' + (hw.game_pkts || 0) + ' 包（' + fmtBytes(hw.game_bytes || 0) + '）', 'ok')
-			: W.pill('当前未开启', 'muted');
+			? W.pill(_('已开启 · 游戏优先已放行 ') + (hw.game_pkts || 0) + _(' 包（') + fmtBytes(hw.game_bytes || 0) + '）', 'ok')
+			: W.pill(_('当前未开启'), 'muted');
 
 		detailWrap.appendChild(E('div', { 'class': 'cbi-value', 'style': 'margin-top:12px;' }, [
-			E('label', { 'class': 'cbi-value-title' }, '宽带上传速度 (Mbps)'),
+			E('label', { 'class': 'cbi-value-title' }, _('宽带上传速度 (Mbps)')),
 			E('div', { 'class': 'cbi-value-field' }, [
 				E('div', { 'style': 'display:flex;align-items:center;gap:8px;' }, [
 					upInput,
 					E('span', { 'style': 'opacity:0.75;font-size:13px;' }, 'Mbps')
 				]),
-				E('div', { 'class': 'cbi-value-description' }, '填写你家宽带的实际上传速度（普通千兆宽带一般填 30～100；不确定可先填 50）。只控制外网上传，不影响内网万兆传文件。')
+				E('div', { 'class': 'cbi-value-description' }, _('填写你家宽带的实际上传速度（普通千兆宽带一般填 30～100；不确定可先填 50）。只控制外网上传，不影响内网万兆传文件。'))
 			])
 		]));
 
 		detailWrap.appendChild(E('div', { 'class': 'cbi-value' }, [
-			E('label', { 'class': 'cbi-value-title' }, '自动识别游戏和语音'),
+			E('label', { 'class': 'cbi-value-title' }, _('自动识别游戏和语音')),
 			E('div', { 'class': 'cbi-value-field' }, [
 				E('label', { 'style': 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;' }, [
 					autoGameChk,
-					E('span', {}, '开启（自动优先放行王者荣耀、LOL、主机联机与微信语音，不与代理冲突）')
+					E('span', {}, _('开启（自动优先放行王者荣耀、LOL、主机联机与微信语音，不与代理冲突）'))
 				])
 			])
 		]));
@@ -158,16 +158,16 @@ return view.extend({
 
 		var devTable = E('table', { 'class': 'table' }, [
 			E('tr', { 'class': 'tr table-titles' }, [
-				E('th', { 'class': 'th' }, '设备名称 / 品牌'),
-				E('th', { 'class': 'th' }, 'IP / MAC 地址'),
-				E('th', { 'class': 'th' }, '加速状态'),
-				E('th', { 'class': 'th right' }, '优先加速')
+				E('th', { 'class': 'th' }, _('设备名称 / 品牌')),
+				E('th', { 'class': 'th' }, _('IP / MAC 地址')),
+				E('th', { 'class': 'th' }, _('加速状态')),
+				E('th', { 'class': 'th right' }, _('优先加速'))
 			])
 		]);
 
 		if (devList.length === 0) {
 			devTable.appendChild(E('tr', { 'class': 'tr placeholder' }, [
-				E('td', { 'class': 'td', 'colspan': '4' }, '当前暂无在线设备')
+				E('td', { 'class': 'td', 'colspan': '4' }, _('当前暂无在线设备'))
 			]));
 		} else {
 			devList.forEach(function(d) {
@@ -180,17 +180,17 @@ return view.extend({
 					E('div', { 'style': 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;' }, [
 						E('strong', {}, name),
 						showVendor ? W.pill(d.vendor, d.is_random_mac ? 'warn' : 'info') : '',
-						d.offline ? W.pill('离线', 'muted') : ''
+						d.offline ? W.pill(_('离线'), 'muted') : ''
 					])
 				]);
 
 				var ipMacCell = E('td', { 'class': 'td', 'style': 'text-align:left;font-size:12.5px;opacity:0.82;' }, [
-					E('div', {}, d.ip || '未分配 IP'),
+					E('div', {}, d.ip || _('未分配 IP')),
 					E('div', { 'style': 'font-family:monospace;font-size:11.5px;opacity:0.75;' }, mac)
 				]);
 
 				var stCell = E('td', { 'class': 'td' }, [
-					isVip ? W.pill('游戏优先', 'ok') : W.pill('普通', 'muted')
+					isVip ? W.pill(_('游戏优先'), 'ok') : W.pill(_('普通'), 'muted')
 				]);
 				vipStatusCells[mac] = stCell;
 
@@ -201,13 +201,13 @@ return view.extend({
 				});
 				cb.addEventListener('change', function() {
 					stCell.innerHTML = '';
-					stCell.appendChild(cb.checked ? W.pill('游戏优先', 'ok') : W.pill('普通', 'muted'));
+					stCell.appendChild(cb.checked ? W.pill(_('游戏优先'), 'ok') : W.pill(_('普通'), 'muted'));
 				});
 				vipChecks[mac] = cb;
 
 				var actCell = E('td', { 'class': 'td right' }, [
 					E('label', { 'style': 'display:inline-flex;align-items:center;cursor:pointer;font-size:13px;white-space:nowrap;' }, [
-						cb, E('span', {}, '设为优先')
+						cb, E('span', {}, _('设为优先'))
 					])
 				]);
 
@@ -235,27 +235,27 @@ return view.extend({
 			).then(function(res) {
 				btn.disabled = false;
 				if (res && res.ok) {
-					ui.addNotification(null, E('p', res.message || '设置已生效'), 'info');
+					ui.addNotification(null, E('p', res.message || _('设置已生效')), 'info');
 					window.setTimeout(function() { window.location.reload(); }, 600);
 				} else {
-					ui.addNotification(null, E('p', '保存失败：' + ((res && res.error) || '未知错误')), 'error');
+					ui.addNotification(null, E('p', _('保存失败：') + ((res && res.error) || _('未知错误'))), 'error');
 				}
 			}).catch(function(err) {
 				btn.disabled = false;
-				ui.addNotification(null, E('p', '请求失败：' + String(err)), 'error');
+				ui.addNotification(null, E('p', _('请求失败：') + String(err)), 'error');
 			});
 		}
 
 		var saveBtn = E('button', {
 			'class': 'btn cbi-button cbi-button-apply',
 			'click': function() { doSave(saveBtn); }
-		}, '保存并应用');
+		}, _('保存并应用'));
 
 		var modeSection = E('div', { 'class': 'cbi-section' }, [
 			E('div', { 'class': 'wiro-sec-head' }, [
 				E('div', {}, [
-					E('h2', {}, '加速模式'),
-					E('div', { 'class': 'wiro-sec-sub' }, '选一个适合你家的模式，点击底部「保存并应用」即刻生效（高通硬件队列加速，不占 CPU）')
+					E('h2', {}, _('加速模式')),
+					E('div', { 'class': 'wiro-sec-sub' }, _('选一个适合你家的模式，点击底部「保存并应用」即刻生效（高通硬件队列加速，不占 CPU）'))
 				]),
 				statusBadge
 			]),
@@ -269,16 +269,16 @@ return view.extend({
 		var devSection = E('div', { 'class': 'cbi-section' }, [
 			E('div', { 'class': 'wiro-sec-head' }, [
 				E('div', {}, [
-					E('h2', {}, '优先加速的设备（可选）'),
-					E('div', { 'class': 'wiro-sec-sub' }, '勾选你用来打游戏的手机、电脑或游戏主机（共 ' + devList.length + ' 台设备），勾选后点击上方「保存并应用」')
+					E('h2', {}, _('优先加速的设备（可选）')),
+					E('div', { 'class': 'wiro-sec-sub' }, _('勾选你用来打游戏的手机、电脑或游戏主机（共 ') + devList.length + _(' 台设备），勾选后点击上方「保存并应用」'))
 				])
 			]),
 			E('div', { 'class': 'wiro-pad' }, [devTable])
 		]);
 
 		return E('div', { 'class': 'cbi-map' }, [
-			E('h2', { 'name': 'content' }, '游戏低延迟'),
-			E('div', { 'class': 'cbi-map-descr' }, '家里有人下载或看高清视频时，自动优先放行游戏和语音，减少延迟跳变与 460ms 卡顿。开启后由 PPE 硬件队列接管 WAN 上传，设备管理中的上传限速会暂时让位（下载限速不受影响）。'),
+			E('h2', { 'name': 'content' }, _('游戏低延迟')),
+			E('div', { 'class': 'cbi-map-descr' }, _('家里有人下载或看高清视频时，自动优先放行游戏和语音，减少延迟跳变与 460ms 卡顿。开启后由 PPE 硬件队列接管 WAN 上传，设备管理中的上传限速会暂时让位（下载限速不受影响）。')),
 			modeSection,
 			devSection
 		]);

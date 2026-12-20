@@ -65,6 +65,11 @@ for feeddir in release/patches/feeds/*; do
 			echo "would clean package/feeds/$feed/$pkg"
 			continue
 		fi
+		# Nothing to clean on a fresh tree; skip the expensive make
+		# metadata check for packages that have no build directory yet.
+		if ! find build_dir/target-* -maxdepth 1 -type d -name "$pkg" -print -quit 2>/dev/null | grep -q .; then
+			continue
+		fi
 		say "release/patches/feeds/$feed changed: cleaning package/feeds/$feed/$pkg"
 		make "package/feeds/$feed/$pkg/clean" >/dev/null 2>&1 ||
 			{ echo "[build] FAIL: clean package/feeds/$feed/$pkg after release patch change" >&2; exit 1; }

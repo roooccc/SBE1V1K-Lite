@@ -17,7 +17,7 @@ define Build/Compile
 endef
 define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_DIR) $(1)/usr/share/ucode
-	$(INSTALL_DATA) ./files/usr/share/ucode/sbelite.uc $(1)/usr/share/ucode/sbelite.uc
+	$(CP) ./files/usr/share/ucode/. $(1)/usr/share/ucode/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/sbelite
 	$(INSTALL_DATA) ./files/www/luci-static/resources/sbelite/common.js $(1)/www/luci-static/resources/sbelite/common.js
 	$(INSTALL_DIR) $(1)/usr/share/wiro
@@ -43,6 +43,8 @@ define Package/sbe1v1k-lite-defaults/install
 	$(CP) ./files/etc/uci-defaults/. $(1)/etc/uci-defaults/
 	$(INSTALL_DIR) $(1)/etc/config
 	$(CP) ./files/etc/config/. $(1)/etc/config/
+	$(INSTALL_DIR) $(1)/lib/functions
+	$(INSTALL_DATA) ./files/lib/functions/sbe-common.sh $(1)/lib/functions/sbe-common.sh
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
 	$(INSTALL_DATA) ./files/lib/upgrade/keep.d/sbe1v1k-lite-defaults $(1)/lib/upgrade/keep.d/
 	$(INSTALL_DIR) $(1)/etc/sysctl.d

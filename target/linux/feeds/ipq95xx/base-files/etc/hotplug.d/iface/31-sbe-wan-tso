@@ -10,18 +10,9 @@ case "$INTERFACE" in
 	wan|wan6) ;;
 	*) exit 0 ;;
 esac
-wan_device() {
-	local dev
-	dev=$(uci -q get network.wan.device 2>/dev/null || true)
-	[ -n "$dev" ] || dev=$(uci -q get network.wan.ifname 2>/dev/null || true)
-	dev=${dev%% *}
-	case "$dev" in
-		eth[0-9]*) ;;
-		*) dev=eth1 ;;
-	esac
-	echo "$dev"
-}
-wan=$(wan_device)
+SBE_COMMON_SH=${SBE_COMMON_SH:-/lib/functions/sbe-common.sh}
+. "$SBE_COMMON_SH"
+wan=$(sbe_wan_device)
 [ -e "/sys/class/net/$wan" ] || exit 0
 (
 	sleep 5

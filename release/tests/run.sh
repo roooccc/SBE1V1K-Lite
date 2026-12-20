@@ -42,7 +42,8 @@ bash -n release/mkrelease.sh release/build.sh release/tests/run.sh || fail "bash
 bash -n feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call || fail "bash -n package-manager-call"
 for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_watchdogs.sh release/tests/test_core_feed.sh \
-	 release/tests/test_wiro_fetch.sh; do
+	 release/tests/test_wiro_fetch.sh release/tests/test_config_guards.sh \
+	 release/tests/test_static_ui.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
@@ -51,6 +52,7 @@ for f in \
 	package/luci-app-sbe-hardware/root/etc/uci-defaults/99-sbe-lanctrl-cron \
 	package/sbe1v1k-lite-defaults/files/etc/init.d/* \
 	package/sbe1v1k-lite-defaults/files/etc/hotplug.d/iface/* \
+	package/sbe1v1k-lite-defaults/files/lib/functions/*.sh \
 	package/sbe1v1k-lite-defaults/files/usr/sbin/* \
 	package/sbe1v1k-lite-defaults/files/etc/uci-defaults/* \
 	package/sbe-pppoe-padt/files/ip-up \
@@ -103,6 +105,7 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 	say "JS syntax"
 	for f in \
 		package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware/*.js \
+		package/luci-app-sbe-hardware/htdocs/luci-static/resources/sbelite/*.js \
 		package/sbe1v1k-lite-defaults/files/www/luci-static/resources/sbelite/common.js \
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/wiro/*.js \
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js; do
@@ -113,6 +116,35 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 	done
 else
 	fail "JS syntax check requires node (install nodejs or set NODE=/path/to/node)"
+fi
+
+# ---- 3b. static UI contract tests ------------------------------------------
+say "static UI contract tests"
+if ! sh release/tests/test_static_ui.sh; then
+	fail "test_static_ui.sh"
+fi
+
+# ---- 3c. shellcheck (optional locally, required in CI) ---------------------
+say "shellcheck"
+if command -v shellcheck >/dev/null 2>&1; then
+	for f in \
+		release/clean-feed-patched-packages.sh \
+		package/sbe1v1k-lite-defaults/files/lib/functions/sbe-common.sh \
+		package/sbe1v1k-lite-defaults/files/etc/init.d/sbe-wifi-performance \
+		package/sbe1v1k-lite-defaults/files/etc/init.d/sbe-wifi-guard \
+		package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply \
+		target/linux/feeds/ipq95xx/base-files/usr/sbin/sbe-wan-txwatch \
+		target/linux/feeds/ipq95xx/base-files/usr/sbin/sbe-wifi-watchdog \
+		target/linux/feeds/ipq95xx/base-files/etc/init.d/sbe-10g-offload \
+		target/linux/feeds/ipq95xx/base-files/etc/hotplug.d/iface/30-sbe-offload \
+		target/linux/feeds/ipq95xx/base-files/etc/hotplug.d/iface/31-sbe-wan-tso; do
+		[ -f "$f" ] || continue
+		if ! shellcheck -s dash -x -S warning -e SC1090,SC1091,SC2034 "$f" >"$W/scheck" 2>&1; then
+			fail "shellcheck $f: $(grep -m1 'SC[0-9]' "$W/scheck" | tr '\n' ' ')"
+		fi
+	done
+else
+	say "shellcheck not installed; skipping (CI installs it)"
 fi
 
 # ---- 4. ucode unit tests ---------------------------------------------------
@@ -141,6 +173,11 @@ fi
 say "watchdog mock tests"
 if ! sh release/tests/test_watchdogs.sh; then
 	fail "test_watchdogs.sh"
+fi
+
+say "config guard mock tests"
+if ! sh release/tests/test_config_guards.sh; then
+	fail "test_config_guards.sh"
 fi
 
 say "core feed pruning mock tests"

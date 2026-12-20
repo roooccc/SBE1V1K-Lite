@@ -11,17 +11,8 @@ EXTRA_COMMANDS="recheck apply"
 EXTRA_HELP="	recheck	Re-enable GSO on LAN ports where boot turned it off
 	apply	Apply current WAN/LAN offload settings"
 
-wan_device() {
-    local dev
-    dev=$(uci -q get network.wan.device 2>/dev/null || true)
-    [ -n "$dev" ] || dev=$(uci -q get network.wan.ifname 2>/dev/null || true)
-    dev=${dev%% *}
-    case "$dev" in
-        eth[0-9]*) ;;
-        *) dev=eth1 ;;
-    esac
-    echo "$dev"
-}
+sbe_common=${SBE_COMMON_SH:-/lib/functions/sbe-common.sh}
+. "$sbe_common"
 
 # The WAN gets no segmentation offload: with TSO on, router-terminated TCP
 # (OpenClash, iStore downloads) put TSO/fraglist frames on the 2.5G nss-dp
@@ -31,8 +22,8 @@ wan_device() {
 apply() {
     command -v ethtool >/dev/null 2>&1 || return 0
     local dev wan
-    wan=$(wan_device)
-    for dev in eth0 eth1 eth2 eth3; do
+    wan=$(sbe_wan_device)
+    for dev in $(sbe_eth_devices); do
         [ "$dev" = "$wan" ] && continue
         [ -e "/sys/class/net/$dev" ] || continue
         ethtool -K "$dev" gro on gso on tso on 2>/dev/null || true
@@ -48,8 +39,8 @@ recheck() {
     local delay dev wan
     for delay in 30 60; do
         sleep $delay
-        wan=$(wan_device)
-        for dev in eth0 eth1 eth2 eth3; do
+        wan=$(sbe_wan_device)
+        for dev in $(sbe_eth_devices); do
             [ "$dev" = "$wan" ] && continue
             [ -e "/sys/class/net/$dev" ] || continue
             ethtool -k "$dev" 2>/dev/null | grep -q '^generic-segmentation-offload: off' || continue

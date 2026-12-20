@@ -5,7 +5,8 @@ import { readfile, writefile, access } from 'fs';
 import { cursor } from 'uci';
 import {
 	trim, as_list, valid_ipv4, parse_json_body, parse_leases, parse_arp,
-	wiro_read_aliases, wiro_main_devices, enrich_device_list
+	bool_true, bool_true_default, wiro_read_aliases, wiro_main_devices,
+	enrich_device_list
 } from 'sbelite';
 
 const LIMITS_CONF = 'sbe_lanctrl';
@@ -34,20 +35,6 @@ function norm_hm(s) {
 	if (h < 0 || h > 23 || mi < 0 || mi > 59)
 		return '';
 	return sprintf('%02d:%02d', h, mi);
-}
-
-function bool_true(v) {
-	if (v == true || v == 1)
-		return true;
-	if (v == '1' || v == 'true')
-		return true;
-	return false;
-}
-
-function bool_true_default(v, defv) {
-	if (v == null)
-		return defv;
-	return bool_true(v);
 }
 
 function err(msg) {

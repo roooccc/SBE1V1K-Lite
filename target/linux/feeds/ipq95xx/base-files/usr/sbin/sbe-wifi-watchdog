@@ -49,39 +49,12 @@ drop_mesh() {
 # counter of this run only: a fault that comes back on every boot (ART,
 # firmware, hardware) would otherwise reboot the unit every five minutes
 # and cut the LAN each time. Same marker scheme as sbe-wan-txwatch.
+sbe_common=${SBE_COMMON_SH:-/lib/functions/sbe-common.sh}
+[ -r "$sbe_common" ] && . "$sbe_common"
 marker=${SBE_WIFI_WATCHDOG_MARKER:-/etc/sbe-wifi-recovery.last-reboot}
 
 reboot_allowed() {
-	local now last tmp
-	now=$(date +%s)
-	last=0
-	if [ -e "$marker" ] && ! read -r last < "$marker"; then
-		logger -t sbe-wifi-watchdog "reboot suppressed: cannot read $marker"
-		return 1
-	fi
-	# Fail closed if the wall clock looks unset, went backwards, or the
-	# marker is malformed. Never reboot unless the marker is durable.
-	case "$now:$last" in
-		*[!0-9:]*|:*|*:|0*|*:0?*)
-			logger -t sbe-wifi-watchdog "reboot suppressed: invalid clock or marker"
-			return 1 ;;
-	esac
-	if [ "${#now}" -gt 12 ] || [ "${#last}" -gt 12 ] ||
-		[ "$now" -lt 1704067200 ] || [ "$last" -gt "$now" ]; then
-		logger -t sbe-wifi-watchdog "reboot suppressed: clock unset or behind $marker"
-		return 1
-	fi
-	if [ "$((now - last))" -lt 21600 ]; then
-		logger -t sbe-wifi-watchdog "reboot suppressed: rate-limited (6 h)"
-		return 1
-	fi
-	tmp=$(mktemp "$marker.XXXXXX") || return 1
-	if ! { printf '%s\n' "$now" > "$tmp" && mv -f "$tmp" "$marker" && sync; }; then
-		rm -f "$tmp"
-		logger -t sbe-wifi-watchdog "reboot suppressed: cannot persist $marker"
-		return 1
-	fi
-	return 0
+	sbe_reboot_allowed "$marker" sbe-wifi-watchdog
 }
 
 # Test hook: allow the regression suite to source the helper functions
@@ -100,6 +73,7 @@ while sleep 2; do
 		eval "was=\${rec_$key:-0} pending=\${mesh_$key}"
 		if [ "$(cat "$f" 2>/dev/null)" = 1 ]; then
 			busy=1
+			# shellcheck disable=SC2154
 			if [ "$was" = 0 ]; then
 				radios=$(mesh_radios "$pci")
 				phy=$(chip_phy "$pci")

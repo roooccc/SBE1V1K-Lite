@@ -18,20 +18,20 @@ var callConfirmNet = rpc.declare({
 
 function vendorCN(v) {
 	if (!v) return '-';
-	if (v.indexOf('Toshiba') >= 0) return '东芝 / 铠侠 (Toshiba / Kioxia)';
-	if (v.indexOf('Samsung') >= 0) return '三星 (Samsung)';
-	if (v.indexOf('SK Hynix') >= 0) return '海力士 (SK Hynix)';
-	if (v.indexOf('Micron') >= 0) return '美光 (Micron)';
-	if (v.indexOf('SanDisk') >= 0) return '闪迪 / 西部数据';
-	if (v.indexOf('Kingston') >= 0) return '金士顿 (Kingston)';
+	if (v.indexOf('Toshiba') >= 0) return _('东芝 / 铠侠 (Toshiba / Kioxia)');
+	if (v.indexOf('Samsung') >= 0) return _('三星 (Samsung)');
+	if (v.indexOf('SK Hynix') >= 0) return _('海力士 (SK Hynix)');
+	if (v.indexOf('Micron') >= 0) return _('美光 (Micron)');
+	if (v.indexOf('SanDisk') >= 0) return _('闪迪 / 西部数据');
+	if (v.indexOf('Kingston') >= 0) return _('金士顿 (Kingston)');
 	return v;
 }
 
 function renderContent(emmc, onRefresh) {
 	if (!emmc || !emmc.present) {
 		return E('div', { 'class': 'cbi-section' }, [
-			E('h2', {}, '未检测到内置闪存'),
-			E('p', {}, '当前设备未读取到 eMMC 硬件信息。')
+			E('h2', {}, _('未检测到内置闪存')),
+			E('p', {}, _('当前设备未读取到 eMMC 硬件信息。'))
 		]);
 	}
 
@@ -47,10 +47,10 @@ function renderContent(emmc, onRefresh) {
 	var wearTone = wearMax <= 40 ? 'ok' : (wearMax <= 70 ? 'warn' : 'crit');
 
 	var bannerTone = eol.level === 'ok' ? 'ok' : (eol.level === 'warn' ? 'warn' : (eol.level === 'crit' ? 'crit' : 'muted'));
-	var bannerTitle = eol.level === 'ok' ? '闪存状态健康' : (eol.level === 'warn' ? '闪存已出现老化预警' : (eol.level === 'crit' ? '闪存寿命即将耗尽，请尽快备份' : '闪存状态未知'));
+	var bannerTitle = eol.level === 'ok' ? _('闪存状态健康') : (eol.level === 'warn' ? _('闪存已出现老化预警') : (eol.level === 'crit' ? _('闪存寿命即将耗尽，请尽快备份') : _('闪存状态未知')));
 	var bannerSub = (lifeA.pct_max >= 0)
-		? ('当前预计剩余寿命约 ' + remLo + '%–' + remHi + '%。系统日志仅在内存中运行，不频繁写入闪存，正常家用可放心长期使用。')
-		: '备用块状态正常，颗粒未上报细粒度磨损百分比。';
+		? (_('当前预计剩余寿命约 ') + remLo + '%–' + remHi + _('%。系统日志仅在内存中运行，不频繁写入闪存，正常家用可放心长期使用。'))
+		: _('备用块状态正常，颗粒未上报细粒度磨损百分比。');
 
 	var availGB = ((ov.avail_mb || 0) / 1024).toFixed(2);
 	var totalGB = ((ov.total_mb || 0) / 1024).toFixed(2);
@@ -58,7 +58,7 @@ function renderContent(emmc, onRefresh) {
 	var ovTone = ovPct <= 70 ? 'ok' : (ovPct <= 88 ? 'warn' : 'crit');
 
 	var secOverview = E('div', { 'class': 'cbi-section' }, [
-		E('h2', {}, '健康概览'),
+		E('h2', {}, _('健康概览')),
 		E('div', { 'class': 'wiro-pad' }, [
 			E('div', { 'class': 'wiro-banner', 'data-tone': bannerTone }, [
 				E('div', {}, [
@@ -71,49 +71,49 @@ function renderContent(emmc, onRefresh) {
 				E('button', {
 					'class': 'btn cbi-button cbi-button-action wiro-btn-sm',
 					'click': onRefresh
-				}, '刷新数据')
+				}, _('刷新数据'))
 			]),
 			E('div', { 'class': 'wiro-stats' }, [
 				E('div', { 'class': 'wiro-stat' }, [
-					E('div', { 'class': 'wiro-stat-label' }, '闪存已磨损'),
-					E('div', { 'class': 'wiro-stat-val' }, lifeA.pct_max >= 0 ? (wearLo + '%–' + wearMax + '%') : '正常'),
+					E('div', { 'class': 'wiro-stat-label' }, _('闪存已磨损')),
+					E('div', { 'class': 'wiro-stat-val' }, lifeA.pct_max >= 0 ? (wearLo + '%–' + wearMax + '%') : _('正常')),
 					E('div', { 'class': 'wiro-bar-wrap' }, [
 						E('div', { 'class': 'wiro-bar-track' }, [
 							E('div', { 'class': 'wiro-bar-fill', 'data-tone': wearTone, 'style': 'width:' + Math.max(6, wearMax) + '%;' })
 						])
 					]),
-					E('div', { 'class': 'wiro-stat-hint' }, lifeA.pct_max >= 0 ? ('剩余约 ' + remLo + '%–' + remHi + '%') : '颗粒健康')
+					E('div', { 'class': 'wiro-stat-hint' }, lifeA.pct_max >= 0 ? (_('剩余约 ') + remLo + '%–' + remHi + '%') : _('颗粒健康'))
 				]),
 				E('div', { 'class': 'wiro-stat' }, [
-					E('div', { 'class': 'wiro-stat-label' }, '系统可用空间'),
+					E('div', { 'class': 'wiro-stat-label' }, _('系统可用空间')),
 					E('div', { 'class': 'wiro-stat-val' }, availGB + ' GB'),
 					E('div', { 'class': 'wiro-bar-wrap' }, [
 						E('div', { 'class': 'wiro-bar-track' }, [
 							E('div', { 'class': 'wiro-bar-fill', 'data-tone': ovTone, 'style': 'width:' + Math.max(4, ovPct) + '%;' })
 						])
 					]),
-					E('div', { 'class': 'wiro-stat-hint' }, '已用 ' + (ov.used_mb || 0) + ' MB / 共 ' + totalGB + ' GB (' + (ov.use_pct || '0%') + ')')
+					E('div', { 'class': 'wiro-stat-hint' }, _('已用 ') + (ov.used_mb || 0) + _(' MB / 共 ') + totalGB + ' GB (' + (ov.use_pct || '0%') + ')')
 				]),
 				E('div', { 'class': 'wiro-stat' }, [
-					E('div', { 'class': 'wiro-stat-label' }, '闪存防磨损保护'),
-					E('div', { 'class': 'wiro-stat-val' }, prot.logd_ram_only ? '已开启' : '未开启'),
-					E('div', { 'class': 'wiro-stat-hint' }, prot.logd_ram_only ? '系统日志仅写入内存，减少闪存擦写' : '建议保持 logd 运行在内存模式')
+					E('div', { 'class': 'wiro-stat-label' }, _('闪存防磨损保护')),
+					E('div', { 'class': 'wiro-stat-val' }, prot.logd_ram_only ? _('已开启') : _('未开启')),
+					E('div', { 'class': 'wiro-stat-hint' }, prot.logd_ram_only ? _('系统日志仅写入内存，减少闪存擦写') : _('建议保持 logd 运行在内存模式'))
 				])
 			])
 		])
 	]);
 
 	var rows = [
-		['颗粒厂商', vendorCN(emmc.vendor)],
-		['颗粒型号', emmc.name || '-'],
-		['闪存总容量', emmc.total_gib || '-'],
-		['出厂生产日期', W.formatDateCN(emmc.date)],
-		['备用块状态', eol.level === 'ok' ? W.pill('正常（未触发磨损预警）', 'ok') : W.pill(eol.label || '未知', bannerTone)],
-		['异常重启日志 (pstore)', prot.pstore_enabled ? W.pill('已开启（断电/重启后可查日志）', 'ok') : W.pill('未开启', 'muted')]
+		[_('颗粒厂商'), vendorCN(emmc.vendor)],
+		[_('颗粒型号'), emmc.name || '-'],
+		[_('闪存总容量'), emmc.total_gib || '-'],
+		[_('出厂生产日期'), W.formatDateCN(emmc.date)],
+		[_('备用块状态'), eol.level === 'ok' ? W.pill(_('正常（未触发磨损预警）'), 'ok') : W.pill(eol.label || _('未知'), bannerTone)],
+		[_('异常重启日志 (pstore)'), prot.pstore_enabled ? W.pill(_('已开启（断电/重启后可查日志）'), 'ok') : W.pill(_('未开启'), 'muted')]
 	];
 
 	var secDetail = E('div', { 'class': 'cbi-section' }, [
-		E('h2', {}, '闪存硬件信息'),
+		E('h2', {}, _('闪存硬件信息')),
 		E('table', { 'class': 'table' }, rows.map(function(r) {
 			return E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td', 'style': 'width:34%;font-weight:600;' }, r[0]),
@@ -144,8 +144,8 @@ return view.extend({
 		container.appendChild(renderContent(data && data.emmc, doRefresh));
 
 		return E('div', { 'class': 'cbi-map' }, [
-			E('h2', {}, 'eMMC 闪存健康度'),
-			E('div', { 'class': 'cbi-map-descr' }, '直接读取路由器内置 8GB 闪存的健康状态、磨损程度与可用空间（零写入开销）。'),
+			E('h2', {}, _('eMMC 闪存健康度')),
+			E('div', { 'class': 'cbi-map-descr' }, _('直接读取路由器内置 8GB 闪存的健康状态、磨损程度与可用空间（零写入开销）。')),
 			container
 		]);
 	},

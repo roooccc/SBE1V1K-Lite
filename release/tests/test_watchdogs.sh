@@ -5,6 +5,7 @@ set -u
 TOP=$(cd "$(dirname "$0")/../.." && pwd)
 WIFI_WD="$TOP/target/linux/feeds/ipq95xx/base-files/usr/sbin/sbe-wifi-watchdog"
 WAN_WD="$TOP/target/linux/feeds/ipq95xx/base-files/usr/sbin/sbe-wan-txwatch"
+export SBE_COMMON_SH="$TOP/package/sbe1v1k-lite-defaults/files/lib/functions/sbe-common.sh"
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 

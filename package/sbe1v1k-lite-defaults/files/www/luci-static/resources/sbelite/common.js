@@ -13,7 +13,7 @@ function parseScriptOutput(res) {
 		data = JSON.parse(out);
 	} catch (e) {}
 	if (!data)
-		throw new Error((res && res.stderr) || out || '返回数据为空');
+		throw new Error((res && res.stderr) || out || _('返回数据为空'));
 	return data;
 }
 
@@ -48,7 +48,7 @@ function callLan(ep, body) {
 }
 
 function errorText(e) {
-	return (e && (e.message || e)) || '未知错误';
+	return (e && (e.message || e)) || _('未知错误');
 }
 
 function notify(msg, type) {
@@ -102,6 +102,22 @@ function poolFromConfig(ip, mask, startOffset, limit) {
 	if (en > last)
 		en = last;
 	return { start: intToIp4(st), end: intToIp4(en) };
+}
+
+function poolRange(ip, mask, start, end) {
+	if (!isIPv4(ip) || !isValidMask(mask) || !isIPv4(start) || !isIPv4(end))
+		return null;
+	var block = 4294967296 - ip4ToInt(mask);
+	if (block < 4)
+		return null;
+	var ipn = ip4ToInt(ip);
+	var net = ipn - (ipn % block);
+	var last = net + block - 2;
+	var stn = ip4ToInt(start);
+	var enn = ip4ToInt(end);
+	if (stn <= net || enn > last || stn > enn)
+		return null;
+	return { startOffset: stn - net, limit: enn - stn + 1 };
 }
 
 function ensureStyle(href, id) {
@@ -164,6 +180,7 @@ return baseclass.extend({
 	ip4ToInt: ip4ToInt,
 	intToIp4: intToIp4,
 	poolFromConfig: poolFromConfig,
+	poolRange: poolRange,
 	ensureStyle: ensureStyle,
 	openModal: openModal,
 	modalTitle: modalTitle,

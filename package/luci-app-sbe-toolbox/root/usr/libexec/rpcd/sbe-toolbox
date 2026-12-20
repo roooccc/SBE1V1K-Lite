@@ -510,17 +510,21 @@ function apply_roaming(args) {
 	return { ok: true, updated: updated, message: `已更新 ${updated} 个 AP 接口的漫游参数，无线正在平滑重载` };
 }
 
+function valid_ifname(s) {
+	return match(s || '', /^[A-Za-z0-9_.-]+$/) != null;
+}
+
 function get_wan_phys_dev() {
 	let st_raw = trim(run_cmd('ubus call network.interface.wan status 2>/dev/null'));
 	if (st_raw) {
 		try {
 			let st = json(st_raw);
-			if (st && st.device) return st.device;
+			if (st && valid_ifname(st.device)) return st.device;
 		} catch (e) {}
 	}
 	let c = cursor();
 	let d = c.get('network', 'wan', 'device');
-	return d || 'eth1';
+	return valid_ifname(d) ? d : 'eth1';
 }
 
 function get_qos_status() {

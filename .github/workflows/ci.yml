@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake libjson-c-dev nodejs shellcheck
+
+      - name: Build host ucode (pinned to OpenWrt package revision)
+        run: |
+          git clone --filter=blob:none https://github.com/jow-/ucode.git /tmp/ucode
+          git -C /tmp/ucode checkout 3f64c8089bf3ea4847c96b91df09fbfcaec19e1d
+          cmake -S /tmp/ucode -B /tmp/ucode/build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DFS_SUPPORT=ON -DMATH_SUPPORT=ON -DSTRUCT_SUPPORT=ON -DDEBUG_SUPPORT=ON \
+            -DUCI_SUPPORT=OFF -DUBUS_SUPPORT=OFF -DULOOP_SUPPORT=OFF -DLOG_SUPPORT=OFF \
+            -DRESOLV_SUPPORT=OFF -DRTNL_SUPPORT=OFF -DNL80211_SUPPORT=OFF -DDIGEST_SUPPORT=OFF
+          cmake --build /tmp/ucode/build -j"$(nproc)"
+          sudo cmake --install /tmp/ucode/build
+          sudo ldconfig
+          ucode -e "import { readfile } from 'fs'; print('ucode fs module ok\n');"
+
+      - name: Host release tests
+        run: UCODE=/usr/local/bin/ucode release/tests/run.sh

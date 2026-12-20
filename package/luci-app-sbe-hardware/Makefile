@@ -29,6 +29,8 @@ define Package/luci-app-sbe-hardware/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/sbe-hardware
 	$(CP) ./htdocs/luci-static/resources/view/sbe-hardware/*.js $(1)/www/luci-static/resources/view/sbe-hardware/
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/sbelite.css $(1)/www/luci-static/resources/sbelite.css
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/sbelite
+	$(CP) ./htdocs/luci-static/resources/sbelite/*.js $(1)/www/luci-static/resources/sbelite/
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(CP) ./root/usr/share/luci/menu.d/*.json $(1)/usr/share/luci/menu.d/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d

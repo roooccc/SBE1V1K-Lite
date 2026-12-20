@@ -105,6 +105,29 @@ eq('lan-set rejects bad mask', r.success, 1);
 r = call_home('lan-set', { lanIp: '192.168.30.1', netMask: '255.255.255.0', enableDhcp: true, dhcpStart: '192.168.30.10', dhcpEnd: '192.168.30.5' });
 eq('lan-set rejects inverted pool', r.success, 1);
 
+// lan-set DHCP semantics: omitted enableDhcp keeps current state, explicit
+// true/false enables/disables DHCP consistently.
+r = call_home('lan-set', { lanIp: '192.168.30.1', netMask: '255.255.255.0' });
+eq('lan-set omitted dhcp succeeds', r.success, 0);
+eq('lan-set omitted dhcp keeps enabled', r.result.enableDhcp, true);
+eq('lan-set omitted dhcp not updated', r.result.dhcpUpdated, false);
+let st = json(readfile(getenv('TEST_UCI_STATE')) || '{}');
+eq('lan-set omitted dhcp leaves ignore 0', st.dhcp.lan.ignore, '0');
+r = call_home('lan-set', { lanIp: '192.168.30.1', netMask: '255.255.255.0', enableDhcp: false });
+eq('lan-set disable dhcp succeeds', r.success, 0);
+eq('lan-set disable dhcp result', r.result.enableDhcp, false);
+st = json(readfile(getenv('TEST_UCI_STATE')) || '{}');
+eq('lan-set disable dhcp writes ignore 1', st.dhcp.lan.ignore, '1');
+r = call_home('lan-set', { lanIp: '192.168.30.1', netMask: '255.255.255.0', enableDhcp: true, dhcpStart: '192.168.30.100', dhcpEnd: '192.168.30.200' });
+eq('lan-set enable dhcp succeeds', r.success, 0);
+eq('lan-set enable dhcp result', r.result.enableDhcp, true);
+eq('lan-set enable dhcp offset', r.result.startOffset, 100);
+eq('lan-set enable dhcp limit', r.result.limit, 101);
+st = json(readfile(getenv('TEST_UCI_STATE')) || '{}');
+eq('lan-set enable dhcp clears ignore', st.dhcp.lan.ignore, null);
+eq('lan-set enable dhcp start saved', st.dhcp.lan.start, '100');
+eq('lan-set enable dhcp limit saved', st.dhcp.lan.limit, '101');
+
 // dns-get / client-get
 r = call_home('dns-get');
 eq('dns-get success', r.success, 0);

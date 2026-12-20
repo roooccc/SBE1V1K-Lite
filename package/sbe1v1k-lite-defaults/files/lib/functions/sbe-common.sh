@@ -1,0 +1,63 @@
+#!/bin/sh
+# Shared shell helpers for SBE1V1K-Lite boot/network scripts.
+# Installed to /lib/functions/sbe-common.sh.
+
+# Resolve the configured WAN physical device (defaults to eth1).
+sbe_wan_device() {
+	local dev
+	dev=$(uci -q get network.wan.device 2>/dev/null || true)
+	[ -n "$dev" ] || dev=$(uci -q get network.wan.ifname 2>/dev/null || true)
+	dev=${dev%% *}
+	case "$dev" in
+		eth[0-9]*) ;;
+		*) dev=eth1 ;;
+	esac
+	printf '%s\n' "$dev"
+}
+
+# List existing physical Ethernet netdevs (eth0, eth1, ...).
+sbe_eth_devices() {
+	local d
+	for d in /sys/class/net/eth*; do
+		[ -e "$d" ] && printf '%s\n' "${d##*/}"
+	done
+}
+
+# sbe_reboot_allowed <marker> <log-tag>
+# Rate-limited (6h) durable reboot guard shared by the WAN/Wi-Fi watchdogs.
+# Returns 0 when a reboot may proceed (and persists the timestamp), 1 otherwise.
+sbe_reboot_allowed() {
+	local marker=$1 tag=$2 now last tmp
+	now=$(date +%s)
+	last=0
+	if [ -e "$marker" ] && ! read -r last < "$marker"; then
+		logger -t "$tag" -p daemon.err "reboot suppressed: cannot read $marker"
+		return 1
+	fi
+	# Fail closed if the wall clock looks unset, went backwards, or the marker
+	# is malformed. Never reboot unless the new timestamp is durable.
+	case "$now:$last" in
+		*[!0-9:]*|:*|*:|0*|*:0?*)
+			logger -t "$tag" -p daemon.err "reboot suppressed: invalid clock or marker"
+			return 1 ;;
+	esac
+	if [ "${#now}" -gt 12 ] || [ "${#last}" -gt 12 ] ||
+		[ "$now" -lt 1704067200 ] || [ "$last" -gt "$now" ]; then
+		logger -t "$tag" -p daemon.err "reboot suppressed: clock unset or behind $marker"
+		return 1
+	fi
+	if [ "$((now - last))" -lt 21600 ]; then
+		logger -t "$tag" -p daemon.err "reboot suppressed: rate-limited (6 h)"
+		return 1
+	fi
+	if ! tmp=$(mktemp "$marker.XXXXXX"); then
+		logger -t "$tag" -p daemon.err "reboot suppressed: cannot create $marker"
+		return 1
+	fi
+	if ! (printf '%s\n' "$now" > "$tmp" && mv -f "$tmp" "$marker" && sync); then
+		rm -f "$tmp"
+		logger -t "$tag" -p daemon.err "reboot suppressed: cannot persist $marker"
+		return 1
+	fi
+	return 0
+}

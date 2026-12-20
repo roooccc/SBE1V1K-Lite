@@ -3,19 +3,15 @@
 # after boot: ethtool -K can reset the live nss-dp link. The WAN port is
 # resolved from UCI so moving WAN through the homepage port card is safe.
 [ "$ACTION" = add ] || [ "$ACTION" = ifup ] || exit 0
-wan=$(uci -q get network.wan.device 2>/dev/null || true)
-[ -n "$wan" ] || wan=$(uci -q get network.wan.ifname 2>/dev/null || true)
-wan=${wan%% *}
-case "$wan" in
-	eth[0-9]*) ;;
-	*) wan=eth1 ;;
-esac
+SBE_COMMON_SH=${SBE_COMMON_SH:-/lib/functions/sbe-common.sh}
+. "$SBE_COMMON_SH"
+wan=$(sbe_wan_device)
 case "$DEVICENAME$DEVICE" in
 	*"$wan"*) exit 0 ;;
 	*eth[0-9]*) ;;
 	*) exit 0 ;;
 esac
-for dev in eth0 eth1 eth2 eth3; do
+for dev in $(sbe_eth_devices); do
 	[ "$dev" = "$wan" ] && continue
 	[ -e "/sys/class/net/$dev" ] || continue
 	ethtool -K "$dev" gro on gso on tso on 2>/dev/null || true
