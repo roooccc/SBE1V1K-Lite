@@ -3,8 +3,8 @@
 # uci_apply_defaults (S10boot) after /sbin/wifi config and before netifd
 # (S20network), so migrated/boot-fixed wireless settings are in place before
 # the radios start. On a cold boot the config is generated later by the
-# ieee80211 hotplug; 05-sbe-wifi-config runs the same steps there before
-# 10-wifi-detect starts the radios.
+# ieee80211 hotplug; 10-wifi-detect runs the same steps there before starting
+# any radio.
 [ -s /etc/config/wireless ] || exit 0
 [ -x /usr/sbin/factory-wireless-layout ] && /usr/sbin/factory-wireless-layout
 [ -x /etc/init.d/sbe-wifi-guard ] && /etc/init.d/sbe-wifi-guard sync

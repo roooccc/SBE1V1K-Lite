@@ -7,6 +7,15 @@
 [ "${ACTION}" = "add" ] && {
 	/sbin/wifi config
 
+	# SBE1V1K-Lite: apply boot wireless defaults right after wifi config and
+	# before any radio start. 01-wifi-detect in this image sources the
+	# optional ath-legacy-wifi-scripts helper /lib/wifi/mac80211.sh and aborts
+	# when it is absent, so this hook is the reliable place to finalize the
+	# freshly generated config (spectrum SSIDs, radios enabled, widths/channels).
+	/usr/sbin/factory-wireless-layout >/dev/null 2>&1
+	[ -x /etc/init.d/sbe-wifi-guard ] && /etc/init.d/sbe-wifi-guard sync >/dev/null 2>&1
+	[ -x /etc/init.d/sbe-wifi-performance ] && /etc/init.d/sbe-wifi-performance apply noreload >/dev/null 2>&1
+
 	# Trigger wifi if translation happened or if first boot after sysupgrade
 	if [ -f /tmp/.wifi_needs_restart ]; then
 		/sbin/wifi

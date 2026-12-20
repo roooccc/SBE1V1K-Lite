@@ -36,7 +36,6 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface
 	$(INSTALL_BIN) ./files/etc/hotplug.d/iface/95-wiro-qos $(1)/etc/hotplug.d/iface/
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/ieee80211
-	$(INSTALL_BIN) ./files/etc/hotplug.d/ieee80211/05-sbe-wifi-config $(1)/etc/hotplug.d/ieee80211/
 	$(INSTALL_BIN) ./files/etc/hotplug.d/ieee80211/20-sbe-wifi-start $(1)/etc/hotplug.d/ieee80211/
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-wireless-relay $(1)/usr/sbin/
 	$(INSTALL_DIR) $(1)/etc/rc.d

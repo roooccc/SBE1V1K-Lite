@@ -1,6 +1,6 @@
 #!/bin/sh
 # SBE1V1K-Lite: start radios once on a cold boot. On a fresh config
-# 01-wifi-detect generates /etc/config/wireless after netifd has already
+# 10-wifi-detect generates /etc/config/wireless after netifd has already
 # started (S20network), so netifd has no wireless devices loaded yet and
 # 10-wifi-detect does not touch /tmp/.wifi_needs_restart. A warm boot with an
 # existing config lets netifd bring the radios up itself; do nothing there.
