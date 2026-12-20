@@ -4,14 +4,20 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 > 本仓库是非官方社区固件，与 Spectrum、Charter、Askey、Qualcomm 无关。
 
+## 下载
+
+最新固件与刷机说明见 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases/latest)（当前版本 **v1.5.12**）。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发。
+
+v1.5.12 修复了首页/设备管理等自定义页面多余的保存页脚与 `null` 文本，并完成发布流程、模块拆分、共享 helper、接口加固与测试/CI 审计整改；保持 Wiro 2.1 适配、Linux 6.6.116 与 1594 个内核补丁。
+
 ## 主要功能
 
-- **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6 / 开源 ath12k
+- **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6.116（含 1594 个内核 CVE 回移补丁）/ 开源 ath12k
 - **Wi-Fi 7**：2.4G HE40、5G EHT160、6G EHT320、MLO、OWE 过渡；支持可选 Wi-Fi 7 性能模式（WPA3-SAE MLO SSID）；5GHz 默认锁定 36-64 / 149-165 信道白名单，避免 DFS 雷达避让跳到国行终端不扫描的 UNII-2e（100-144）
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **无线中继**：WISP / NAT 中继（扫描选择 2.4G/5G 上游 Wi-Fi，其余频段继续发射扩展 Wi-Fi）；保留 `网络 → 无线` 的多 SSID 能力，在 AP 频段仍可配置多个 Wi-Fi（不同 SSID/密码或访客、IoT 专用网络）
 - **加速**：QCA NSS ECM/PPE 硬件转发；`状态 → 概览` 显示 PPE/ECM 实时流表计数；`网络 → 游戏低延迟` 使用 Qualcomm `ppehtb`/`ppepfifo` 硬件队列（1:10 游戏/VIP、1:20 普通）；Turbo ACC 页面管理 QCA 硬件加速、Fullcone NAT、BBR 等
-- **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI；原生首页（`admin/home`）、设备管理、网络向导、性能选项
+- **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI 与 `_()` i18n；原生首页（`admin/home`）、设备管理、网络向导、性能选项；自定义页面统一 h2 标题
 - **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
 - **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟
@@ -19,7 +25,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
 - **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
-- **发布校验与测试**：`release/build.sh` 构建前运行宿主机测试；`release/mkrelease.sh` 对产物做 60+ 项校验
+- **发布校验与测试**：`release/build.sh` 构建前运行宿主机测试（静态 UI/配置守卫、shellcheck、单元与 mock 测试），并按 feed 补丁变更自动清理受影响包；`release/mkrelease.sh` 对产物做 70 项校验；`release/gate.sh` 执行发布门禁（干净工作树/tag、pin、私有数据与 UI 文案扫描）；GitHub Actions CI 在 push/PR 运行宿主机测试
 
 ## 已移除 / 精简的功能
 
@@ -96,7 +102,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 sudo apt update
 sudo apt install -y build-essential clang flex bison g++ gawk \
   gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
-  python3 python3-setuptools rsync swig unzip zlib1g-dev file wget nodejs
+  python3 python3-setuptools rsync swig unzip zlib1g-dev file wget nodejs shellcheck
 
 # 拉取固定版本的 feeds，然后按 seed 构建
 ./release/feeds.sh
@@ -111,7 +117,7 @@ make -j"$(nproc)"
 ./release/build.sh --allow-dirty -j"$(nproc)"
 ```
 
-构建前会执行宿主机测试（`release/tests/run.sh`：shell/ucode/JS 语法、共享库单元测试、mock API 测试）；产物在 `bin/targets/ipq95xx/generic/`，发布产物在 `bin/release/<version>/`。
+构建前会执行宿主机测试（`release/tests/run.sh`：shell/ucode/JS 语法、静态 UI 契约与配置守卫、sbelite/API/lanctrl/watchdog/core-feed/wiro-sync 单测与 mock 测试、shellcheck）；产物在 `bin/targets/ipq95xx/generic/`，发布产物在 `bin/release/<version>/`。
 
 ## 默认登录
 
