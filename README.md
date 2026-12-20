@@ -154,7 +154,7 @@ config tuning 'tuning'
 
 ## 配置与升级注意
 
-- **Nikki / Mihomo**：默认随系统启动（镜像内置 `/etc/rc.d/S99nikki` 启动链接）；配置文件位于 `/etc/nikki/`（`/etc/config/nikki`、`/etc/nikki/profiles/`、`/etc/nikki/subscriptions/`、`/etc/nikki/mixin.yaml` 等），升级时通过 `/lib/upgrade/keep.d/nikki` 保留；核心 `/usr/bin/mihomo` 随固件提供
+- **Nikki / Mihomo**：默认关闭（`/etc/config/nikki` 默认 `enabled='0'`），不会自动启动；需要时在 `服务 → Nikki` 页面开启并应用，或执行 `uci set nikki.config.enabled='1' && uci commit nikki && /etc/init.d/nikki restart`。镜像保留 `/etc/rc.d/S99nikki` 启动链接与核心 `/usr/bin/mihomo`，开启后可随系统启动；配置文件位于 `/etc/nikki/`（`/etc/config/nikki`、`/etc/nikki/profiles/`、`/etc/nikki/subscriptions/`、`/etc/nikki/mixin.yaml` 等），升级时通过 `/lib/upgrade/keep.d/nikki` 保留
 - **iStore / 软件包**：应用数据保留；iStore 自升级接口已禁用（避免覆盖定制「软件包」标签），日常请通过 iStore 的「软件包」标签或应用商店更新组件；「软件包」标签更新列表/安装/升级与 iStore 一样默认走 IPv4（`istore.istore.ipv4=1`），如 IPv6 正常可执行 `uci set istore.istore.ipv4='0' && uci commit istore` 恢复双栈
 - **Nikki 订阅 / GeoIP**：订阅编辑中的 User-Agent 默认使用 `clash.meta`（Mihomo 格式；部分服务商对 `clash` 返回空节点，可在订阅中手动修改）；GeoIP/GeoSite 数据默认使用固定提交的 jsDelivr 镜像下载（可在 Nikki 的「混入配置 → GeoX Config」中改回 GitHub 或自定义地址），避免默认 GitHub 下载超时导致核心测试失败、显示「未在运行」
 - **性能选项 / Turbo ACC**：`系统 → 性能选项` 负责 Wi-Fi 7、CPU 调频（governor / 采样间隔 / 上调阈值）、Mesh fast_xmit 策略与 conntrack 上限；Fullcone NAT、QCA ECM、Shortcut-FE、BBR 统一在 `网络 → Turbo ACC 网络加速`

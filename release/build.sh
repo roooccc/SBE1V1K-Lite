@@ -11,6 +11,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TOP=$PWD
+# Non-login build sessions do not always include the user-local bin directory.
+PATH="${HOME:-/root}/.local/bin:$PATH"
+export PATH
 ALLOW_DIRTY=0; JOBS=$(nproc)
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -53,8 +56,11 @@ make defconfig > "$LOG/defconfig.log" 2>&1 || die defconfig
 release/check-config.sh .config || die "config drift after defconfig"
 
 # ---- 3b. host-side tests ----------------------------------------------------
-# Shell/ucode/JS syntax, sbelite unit tests and mock API contract tests.
+# Shell/ucode/JS syntax, static UI/config guards, shellcheck, sbelite unit
+# tests and mock API contract tests. shellcheck is mandatory so the release
+# test record never silently skips it.
 say "running host-side tests"
+command -v shellcheck >/dev/null 2>&1 || die "shellcheck is required for host-side tests"
 release/tests/run.sh > "$LOG/tests.log" 2>&1 || die "tests failed (see $LOG/tests.log)"
 
 # ---- 4. build --------------------------------------------------------------

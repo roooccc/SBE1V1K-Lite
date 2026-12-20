@@ -124,9 +124,11 @@ if ! sh release/tests/test_static_ui.sh; then
 	fail "test_static_ui.sh"
 fi
 
-# ---- 3c. shellcheck (optional locally, required in CI) ---------------------
+# ---- 3c. shellcheck --------------------------------------------------------
 say "shellcheck"
-if command -v shellcheck >/dev/null 2>&1; then
+if ! command -v shellcheck >/dev/null 2>&1; then
+	fail "shellcheck not installed (install shellcheck for host tests)"
+else
 	for f in \
 		release/clean-feed-patched-packages.sh \
 		package/sbe1v1k-lite-defaults/files/lib/functions/sbe-common.sh \
@@ -143,8 +145,6 @@ if command -v shellcheck >/dev/null 2>&1; then
 			fail "shellcheck $f: $(grep -m1 'SC[0-9]' "$W/scheck" | tr '\n' ' ')"
 		fi
 	done
-else
-	say "shellcheck not installed; skipping (CI installs it)"
 fi
 
 # ---- 4. ucode unit tests ---------------------------------------------------
