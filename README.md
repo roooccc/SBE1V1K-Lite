@@ -6,9 +6,9 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 ## 下载
 
-最新固件与刷机说明见 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases/latest)（当前版本 **v1.5.12**）。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发。
+最新固件与刷机说明见 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases/latest)（当前版本 **v1.5.13**）。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发。
 
-v1.5.12 修复了首页/设备管理等自定义页面多余的保存页脚与 `null` 文本，并完成发布流程、模块拆分、共享 helper、接口加固与测试/CI 审计整改；保持 Wiro 2.1 适配、Linux 6.6.116 与 1594 个内核补丁。
+v1.5.13 继续精简固件体积（清理离线 core-feed 残留与未使用包、移除本机不使用的 ath12k 模块，体积约减少 3 MiB），修复启动/服务日志报错，更新 6GHz Mesh 组网与无线漫游页面；Nikki/Mihomo 默认关闭，用户在「服务 → Nikki」手动开启；保持 Wiro 2.1 适配、Linux 6.6.116 与 1594 个内核补丁。
 
 ## 主要功能
 
