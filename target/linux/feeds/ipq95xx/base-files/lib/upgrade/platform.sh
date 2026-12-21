@@ -31,7 +31,7 @@ RAMFS_COPY_BIN="/usr/bin/dumpimage /usr/sbin/ubiattach /usr/sbin/ubidetach
 #   P27 rootfs      squashfs, 122 MiB  (root=/dev/mmcblk0p27)
 #   P29 rootfs_data ext4 overlay, 512 MiB
 #   P40 rsvd_2      YYH chainloader FIT
-# No Wiro U-Boot string is required: any bootloader that loads the FIT and
+# No vendor U-Boot string is required: any bootloader that loads the FIT and
 # sets root=/dev/mmcblk0p27 is accepted.  Two image formats are handled:
 #   tar  - OpenWrt sysupgrade tar: CONTROL (BOARD=askey_sbe1v1k,
 #          SBE1V1K_LAYOUT=mainline), kernel FIT, squashfs root

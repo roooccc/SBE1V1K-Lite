@@ -10,7 +10,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/wiro-ppe-qos
   SECTION:=net
   CATEGORY:=Network
-  TITLE:=Wiro Qualcomm PPE Hardware QoS Netlink controller
+  TITLE:=SBE1V1K Qualcomm PPE Hardware QoS Netlink controller
   DEPENDS:=+kmod-qca-nss-ppe-qdisc
 endef
 

@@ -8,7 +8,7 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 最新固件与刷机说明见 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases/latest)（当前版本 **v1.5.15**）。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发。
 
-v1.5.15 修复 v1.5.14 冷启动默认无线配置未生效的问题：镜像中的 `01-wifi-detect` 会加载未安装的可选脚本 `/lib/wifi/mac80211.sh` 而提前退出，导致无线配置未被 SBE 出厂布局修正（SSID 变成 OpenWrt、2.4G/5G/6G 同名、所有频段默认关闭）。现已将出厂布局与迁移直接挂到必然执行的 `10-wifi-detect` 的 `wifi config` 之后、拉起无线之前，冷启动一次生成 `spectrum_2.4G` / `spectrum_5G` / `spectrum_6G` 并默认开启。v1.5.14 的首次启动无线并发重载修复、5G 反复重启/DFS CAC 重新计时修复保持包含；其余内容与 v1.5.13 相同：精简固件体积约 3 MiB、修复启动/服务日志报错、更新 6GHz Mesh 组网与无线漫游页面；Nikki/Mihomo 默认关闭，用户在「服务 → Nikki」手动开启；保持 Wiro 2.1 适配、Linux 6.6.116 与 1594 个内核补丁。
+v1.5.15 修复 v1.5.14 冷启动默认无线配置未生效的问题：镜像中的 `01-wifi-detect` 会加载未安装的可选脚本 `/lib/wifi/mac80211.sh` 而提前退出，导致无线配置未被 SBE 出厂布局修正（SSID 变成 OpenWrt、2.4G/5G/6G 同名、所有频段默认关闭）。现已将出厂布局与迁移直接挂到必然执行的 `10-wifi-detect` 的 `wifi config` 之后、拉起无线之前，冷启动一次生成 `spectrum_2.4G` / `spectrum_5G` / `spectrum_6G` 并默认开启。v1.5.14 的首次启动无线并发重载修复、5G 反复重启/DFS CAC 重新计时修复保持包含；其余内容与 v1.5.13 相同：精简固件体积约 3 MiB、修复启动/服务日志报错、更新 6GHz Mesh 组网与无线漫游页面；Nikki/Mihomo 默认关闭，用户在「服务 → Nikki」手动开启；保留 PPE 硬件 QoS、5GHz 信道锁定、NAT66 等既有特性，Linux 6.6.116 与 1594 个内核补丁。
 
 ## 主要功能
 
@@ -20,7 +20,7 @@ v1.5.15 修复 v1.5.14 冷启动默认无线配置未生效的问题：镜像中
 - **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI 与 `_()` i18n；原生首页（`admin/home`）、设备管理、网络向导、性能选项；自定义页面统一 h2 标题
 - **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
-- **Wiro 工具**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟
+- **系统工具箱**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟
 - **网络服务**：AdBlock、UPnP、Turbo ACC
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
@@ -117,7 +117,7 @@ make -j"$(nproc)"
 ./release/build.sh --allow-dirty -j"$(nproc)"
 ```
 
-构建前会执行宿主机测试（`release/tests/run.sh`：shell/ucode/JS 语法、静态 UI 契约与配置守卫、sbelite/API/lanctrl/watchdog/core-feed/wiro-sync 单测与 mock 测试、shellcheck）；产物在 `bin/targets/ipq95xx/generic/`，发布产物在 `bin/release/<version>/`。
+构建前会执行宿主机测试（`release/tests/run.sh`：shell/ucode/JS 语法、静态 UI 契约与配置守卫、sbelite/API/lanctrl/watchdog/core-feed/mesh-sync 单测与 mock 测试、shellcheck）；产物在 `bin/targets/ipq95xx/generic/`，发布产物在 `bin/release/<version>/`。
 
 ## 默认登录
 

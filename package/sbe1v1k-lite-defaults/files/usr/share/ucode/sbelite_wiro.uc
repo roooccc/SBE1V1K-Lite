@@ -1,6 +1,6 @@
 'use strict';
 
-// SBE1V1K-Lite shared ucode Wi-Fi/client/OUI and Wiro mesh-sync helpers.
+// SBE1V1K-Lite shared ucode Wi-Fi/client/OUI and mesh-sync helpers.
 import { readfile, writefile, access, stat } from 'fs';
 import { trim, valid_ipv4, run_cmd, spawn_bg } from 'sbelite_core';
 
@@ -103,7 +103,7 @@ export function lookup_vendors(macs) {
 	return result;
 };
 
-/* ---------------- Wiro mesh sync ---------------- */
+/* ---------------- mesh sync ---------------- */
 
 /*
  * Pure-ucode SHA-256 (the target has no ucode digest module; spawning

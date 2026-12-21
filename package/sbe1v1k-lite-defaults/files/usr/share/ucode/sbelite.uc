@@ -1,7 +1,7 @@
 'use strict';
 
 // SBE1V1K-Lite shared ucode facade. Kept as a single import name for the
-// callers and tests; implementation lives in sbelite_core/soft/wiro modules.
+// callers and tests; implementation lives in the sbelite_* modules.
 import * as core from 'sbelite_core';
 import * as soft from 'sbelite_soft';
 import * as wiro from 'sbelite_wiro';

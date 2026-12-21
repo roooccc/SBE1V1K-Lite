@@ -80,7 +80,7 @@ if [ ! -e $MIG ]; then
   fi
 fi
 
-# One-time 5GHz DFS channel whitelist migration (Wiro 2.1):
+# One-time 5GHz DFS channel whitelist migration:
 # Under country=US with EHT160, hostapd defaults to chanlist=36-165; if radar
 # hits DFS channels 52-64, hostapd jumps to 100-128 (UNII-2e), which mainland
 # China (CN) phones/IoT devices do not scan. Restrict to 36-64 149-165 while
