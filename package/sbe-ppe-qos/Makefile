@@ -1,13 +1,13 @@
 include $(TOPDIR)/rules.mk
 
-PKG_NAME:=wiro-ppe-qos
+PKG_NAME:=sbe-ppe-qos
 PKG_VERSION:=1.0
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
 
-define Package/wiro-ppe-qos
+define Package/sbe-ppe-qos
   SECTION:=net
   CATEGORY:=Network
   TITLE:=SBE1V1K Qualcomm PPE Hardware QoS Netlink controller
@@ -20,12 +20,12 @@ define Build/Prepare
 endef
 
 define Build/Compile
-	$(TARGET_CC) $(TARGET_CFLAGS) -Wall -Wextra -o $(PKG_BUILD_DIR)/wiro-ppe-qos $(PKG_BUILD_DIR)/wiro-ppe-qos.c
+	$(TARGET_CC) $(TARGET_CFLAGS) -Wall -Wextra -o $(PKG_BUILD_DIR)/sbe-ppe-qos $(PKG_BUILD_DIR)/sbe-ppe-qos.c
 endef
 
-define Package/wiro-ppe-qos/install
+define Package/sbe-ppe-qos/install
 	$(INSTALL_DIR) $(1)/usr/sbin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/wiro-ppe-qos $(1)/usr/sbin/wiro-ppe-qos
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/sbe-ppe-qos $(1)/usr/sbin/sbe-ppe-qos
 endef
 
-$(eval $(call BuildPackage,wiro-ppe-qos))
+$(eval $(call BuildPackage,sbe-ppe-qos))

@@ -2,7 +2,7 @@
 'require view';
 'require rpc';
 'require ui';
-'require wiro.ui as W';
+'require sbetoolbox.ui as W';
 
 var callQosStatus = rpc.declare({
 	object: 'sbe-toolbox',
@@ -56,7 +56,7 @@ return view.extend({
 			'checked': (cfg.small_pkt_prio !== false || cfg.game_udp_prio !== false) ? 'checked' : null
 		});
 
-		// Mode cards (identical layout to wiro/roaming.js)
+		// Mode cards (identical layout to sbetoolbox/roaming.js)
 		var modes = [
 			{
 				id: 'off',
@@ -91,19 +91,19 @@ return view.extend({
 			detailWrap.style.display = (curMode === 'off') ? 'none' : '';
 		}
 
-		var choiceGrid = E('div', { 'class': 'wiro-choices' }, modes.map(function(m) {
+		var choiceGrid = E('div', { 'class': 'sbe-choices' }, modes.map(function(m) {
 			var card = E('div', {
-				'class': 'wiro-choice' + (m.id === curMode ? ' is-active' : ''),
+				'class': 'sbe-choice' + (m.id === curMode ? ' is-active' : ''),
 				'click': function() {
 					curMode = m.id;
 					updateModeUI();
 				}
 			}, [
-				E('div', { 'class': 'wiro-choice-head' }, [
+				E('div', { 'class': 'sbe-choice-head' }, [
 					E('span', {}, m.title),
 					W.pill(m.tag, m.tone)
 				]),
-				E('div', { 'class': 'wiro-choice-desc' }, m.desc)
+				E('div', { 'class': 'sbe-choice-desc' }, m.desc)
 			]);
 			modeCards[m.id] = card;
 			return card;
@@ -252,28 +252,28 @@ return view.extend({
 		}, _('保存并应用'));
 
 		var modeSection = E('div', { 'class': 'cbi-section' }, [
-			E('div', { 'class': 'wiro-sec-head' }, [
+			E('div', { 'class': 'sbe-sec-head' }, [
 				E('div', {}, [
 					E('h2', {}, _('加速模式')),
-					E('div', { 'class': 'wiro-sec-sub' }, _('选一个适合你家的模式，点击底部「保存并应用」即刻生效（高通硬件队列加速，不占 CPU）'))
+					E('div', { 'class': 'sbe-sec-sub' }, _('选一个适合你家的模式，点击底部「保存并应用」即刻生效（高通硬件队列加速，不占 CPU）'))
 				]),
 				statusBadge
 			]),
-			E('div', { 'class': 'wiro-pad' }, [
+			E('div', { 'class': 'sbe-pad' }, [
 				choiceGrid,
 				detailWrap
 			]),
-			E('div', { 'class': 'wiro-actions' }, [saveBtn])
+			E('div', { 'class': 'sbe-actions' }, [saveBtn])
 		]);
 
 		var devSection = E('div', { 'class': 'cbi-section' }, [
-			E('div', { 'class': 'wiro-sec-head' }, [
+			E('div', { 'class': 'sbe-sec-head' }, [
 				E('div', {}, [
 					E('h2', {}, _('优先加速的设备（可选）')),
-					E('div', { 'class': 'wiro-sec-sub' }, _('勾选你用来打游戏的手机、电脑或游戏主机（共 ') + devList.length + _(' 台设备），勾选后点击上方「保存并应用」'))
+					E('div', { 'class': 'sbe-sec-sub' }, _('勾选你用来打游戏的手机、电脑或游戏主机（共 ') + devList.length + _(' 台设备），勾选后点击上方「保存并应用」'))
 				])
 			]),
-			E('div', { 'class': 'wiro-pad' }, [devTable])
+			E('div', { 'class': 'sbe-pad' }, [devTable])
 		]);
 
 		return E('div', { 'class': 'cbi-map' }, [

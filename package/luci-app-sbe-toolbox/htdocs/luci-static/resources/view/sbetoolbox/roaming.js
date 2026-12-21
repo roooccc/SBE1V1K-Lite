@@ -2,7 +2,7 @@
 'require view';
 'require rpc';
 'require ui';
-'require wiro.ui as W';
+'require sbetoolbox.ui as W';
 'require sbelite.common as S';
 
 var callStatus = rpc.declare({
@@ -34,20 +34,20 @@ var callSetDeviceName = rpc.declare({
 function openDeviceModal(c, onSaved) {
 	var aliasInput = E('input', {
 		'type': 'text',
-		'class': 'cbi-input-text wiro-modal-input',
+		'class': 'cbi-input-text sbe-modal-input',
 		'value': c.alias || '',
 		'placeholder': _('例如：客厅小米摄像机、我的 iPhone（支持中文）')
 	});
 	var noteInput = E('input', {
 		'type': 'text',
-		'class': 'cbi-input-text wiro-modal-input',
+		'class': 'cbi-input-text sbe-modal-input',
 		'value': c.note || '',
 		'placeholder': _('可选备注，例如：一楼客厅 / 固定设备')
 	});
 	var sig = W.signalInfo(c.signal);
 
 	ui.showModal(_('设备详情与改名'), [
-		E('table', { 'class': 'wiro-modal-kv' }, [
+		E('table', { 'class': 'sbe-modal-kv' }, [
 			E('tr', {}, [
 				E('td', {}, _('MAC 地址')),
 				E('td', {}, E('code', {}, c.mac))
@@ -72,13 +72,13 @@ function openDeviceModal(c, onSaved) {
 				E('td', {}, _('下载 ') + W.formatRate(c.tx_rate) + _(' / 上传 ') + W.formatRate(c.rx_rate))
 			])
 		]),
-		E('div', { 'class': 'wiro-modal-field' }, [
-			E('label', { 'class': 'wiro-modal-label' }, _('自定义名称')),
+		E('div', { 'class': 'sbe-modal-field' }, [
+			E('label', { 'class': 'sbe-modal-label' }, _('自定义名称')),
 			aliasInput,
-			E('div', { 'class': 'wiro-modal-hint' }, _('支持中文，保存后在「无线漫游配置」「终端设备管理」「首页设备管理」全部同步显示；留空恢复默认名称。'))
+			E('div', { 'class': 'sbe-modal-hint' }, _('支持中文，保存后在「无线漫游配置」「终端设备管理」「首页设备管理」全部同步显示；留空恢复默认名称。'))
 		]),
-		E('div', { 'class': 'wiro-modal-field' }, [
-			E('label', { 'class': 'wiro-modal-label' }, _('设备备注')),
+		E('div', { 'class': 'sbe-modal-field' }, [
+			E('label', { 'class': 'sbe-modal-label' }, _('设备备注')),
 			noteInput
 		]),
 		E('div', { 'style': 'margin-top:16px;display:flex;justify-content:flex-end;gap:8px;' }, [
@@ -111,10 +111,10 @@ function detectPreset(cfg) {
 }
 
 function field(label, control, help, extraClass) {
-	return E('div', { 'class': 'wiro-field' + (extraClass ? ' ' + extraClass : '') }, [
-		E('div', { 'class': 'wiro-field-label' }, label),
+	return E('div', { 'class': 'sbe-field' + (extraClass ? ' ' + extraClass : '') }, [
+		E('div', { 'class': 'sbe-field-label' }, label),
 		control,
-		help ? E('div', { 'class': 'wiro-field-help' }, help) : ''
+		help ? E('div', { 'class': 'sbe-field-help' }, help) : ''
 	]);
 }
 
@@ -146,13 +146,13 @@ function renderRoamingPage(roam, onRefresh) {
 
 	var mdRow = field(_('漫游分组码'), mdInput, _('4 位字母或数字（0-9 / a-f，默认 4f57）。开启「极速无缝切换」时，主路由和所有子路由必须填成同一个码。'));
 
-	var iotField = E('div', { 'class': 'wiro-field is-wide' }, [
-		E('div', { 'class': 'wiro-field-label' }, _('保护 2.4G 智能家居')),
-		E('label', { 'class': 'wiro-check-card' }, [
+	var iotField = E('div', { 'class': 'sbe-field is-wide' }, [
+		E('div', { 'class': 'sbe-field-label' }, _('保护 2.4G 智能家居')),
+		E('label', { 'class': 'sbe-check-card' }, [
 			iotChk,
 			E('div', {}, [
-				E('div', { 'class': 'wiro-check-title' }, _('开启保护（强烈建议）')),
-				E('div', { 'class': 'wiro-check-desc' }, _('不对 2.4G 频段启用 802.11r 和弱信号踢除，防止智能门锁、插座、扫地机等老设备掉线。'))
+				E('div', { 'class': 'sbe-check-title' }, _('开启保护（强烈建议）')),
+				E('div', { 'class': 'sbe-check-desc' }, _('不对 2.4G 频段启用 802.11r 和弱信号踢除，防止智能门锁、插座、扫地机等老设备掉线。'))
 			])
 		])
 	]);
@@ -166,7 +166,7 @@ function renderRoamingPage(roam, onRefresh) {
 
 	var choiceCards = modeDefs.map(function(d) {
 		var el = E('div', {
-			'class': 'wiro-choice' + (d.id === selectedMode ? ' is-active' : ''),
+			'class': 'sbe-choice' + (d.id === selectedMode ? ' is-active' : ''),
 			'click': function() {
 				selectedMode = d.id;
 				choiceCards.forEach(function(c, idx) {
@@ -175,16 +175,16 @@ function renderRoamingPage(roam, onRefresh) {
 				syncModeUI();
 			}
 		}, [
-			E('div', { 'class': 'wiro-choice-head' }, [
+			E('div', { 'class': 'sbe-choice-head' }, [
 				E('span', {}, d.title),
 				W.pill(d.tag, d.tone)
 			]),
-			E('div', { 'class': 'wiro-choice-desc' }, d.desc)
+			E('div', { 'class': 'sbe-choice-desc' }, d.desc)
 		]);
 		return el;
 	});
 
-	var choiceGrid = E('div', { 'class': 'wiro-choices' }, choiceCards);
+	var choiceGrid = E('div', { 'class': 'sbe-choices' }, choiceCards);
 
 	syncModeUI();
 
@@ -213,24 +213,24 @@ function renderRoamingPage(roam, onRefresh) {
 	}, _('保存并应用'));
 
 	var secConfig = E('div', { 'class': 'cbi-section' }, [
-		E('div', { 'class': 'wiro-sec-head' }, [
+		E('div', { 'class': 'sbe-sec-head' }, [
 			E('div', {}, [
 				E('h2', {}, _('漫游模式')),
-				E('div', { 'class': 'wiro-sec-sub' }, _('选择一个适合家里的漫游模式，保存后会自动同步到本机全部 Wi-Fi。'))
+				E('div', { 'class': 'sbe-sec-sub' }, _('选择一个适合家里的漫游模式，保存后会自动同步到本机全部 Wi-Fi。'))
 			]),
 			modeBadge
 		]),
-		E('div', { 'class': 'wiro-pad' }, [
+		E('div', { 'class': 'sbe-pad' }, [
 			choiceGrid,
-			E('div', { 'class': 'wiro-form-grid' }, [
+			E('div', { 'class': 'sbe-form-grid' }, [
 				mdRow,
 				rssiField,
 				iotField
 			])
 		]),
-		E('div', { 'class': 'wiro-actions' }, [
+		E('div', { 'class': 'sbe-actions' }, [
 			saveBtn,
-			E('span', { 'class': 'wiro-action-hint' }, _('应用后无线接口会平滑重载，当前连接的设备可能短暂重连'))
+			E('span', { 'class': 'sbe-action-hint' }, _('应用后无线接口会平滑重载，当前连接的设备可能短暂重连'))
 		])
 	]);
 
@@ -285,31 +285,31 @@ function renderRoamingPage(roam, onRefresh) {
 				]),
 				E('td', { 'class': 'td' }, [
 					E('button', {
-						'class': 'btn cbi-button cbi-button-action wiro-btn-sm',
+						'class': 'btn cbi-button cbi-button-action sbe-btn-sm',
 						'click': function() { openDeviceModal(c, onRefresh); }
 					}, _('详情 / 改名'))
 				])
 			]));
 		});
-		clientTable = E('div', { 'class': 'wiro-table-wrap' }, [
+		clientTable = E('div', { 'class': 'sbe-table-wrap' }, [
 			E('table', { 'class': 'table' }, clientRows)
 		]);
 	} else {
-		clientTable = E('div', { 'class': 'wiro-empty' }, _('当前没有无线设备连接到这台路由器。'));
+		clientTable = E('div', { 'class': 'sbe-empty' }, _('当前没有无线设备连接到这台路由器。'));
 	}
 
 	var secClients = E('div', { 'class': 'cbi-section' }, [
-		E('div', { 'class': 'wiro-sec-head' }, [
+		E('div', { 'class': 'sbe-sec-head' }, [
 			E('div', {}, [
 				E('h2', {}, _('已连接的无线设备')),
-				E('div', { 'class': 'wiro-sec-sub' }, summaryParts.join(' · '))
+				E('div', { 'class': 'sbe-sec-sub' }, summaryParts.join(' · '))
 			]),
 			E('button', {
-				'class': 'btn cbi-button cbi-button-action wiro-btn-sm',
+				'class': 'btn cbi-button cbi-button-action sbe-btn-sm',
 				'click': onRefresh
 			}, _('刷新列表'))
 		]),
-		E('div', { 'class': 'wiro-pad' }, [ clientTable ])
+		E('div', { 'class': 'sbe-pad' }, [ clientTable ])
 	]);
 
 	return E('div', {}, [ secConfig, secClients ]);

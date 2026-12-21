@@ -4,7 +4,7 @@
 // callers and tests; implementation lives in the sbelite_* modules.
 import * as core from 'sbelite_core';
 import * as soft from 'sbelite_soft';
-import * as wiro from 'sbelite_wiro';
+import * as mesh from 'sbelite_mesh';
 
 export const trim = core.trim;
 export const as_list = core.as_list;
@@ -32,16 +32,16 @@ export const soft_current_from_raw = soft.soft_current_from_raw;
 export const rewrite_url = soft.rewrite_url;
 export const rewrite_feed_line = soft.rewrite_feed_line;
 export const rewrite_feed_content = soft.rewrite_feed_content;
-export const is_random_mac = wiro.is_random_mac;
-export const parse_leases = wiro.parse_leases;
-export const parse_arp = wiro.parse_arp;
-export const lookup_vendors = wiro.lookup_vendors;
-export const sync_token_from_key = wiro.sync_token_from_key;
-export const wiro_read_key = wiro.wiro_read_key;
-export const wiro_read_aliases = wiro.wiro_read_aliases;
-export const fetch_wiro_main = wiro.fetch_wiro_main;
-export const wiro_main_devices = wiro.wiro_main_devices;
-export const enrich_client_record = wiro.enrich_client_record;
-export const enrich_device_list = wiro.enrich_device_list;
-export const mesh_peer_allowed = wiro.mesh_peer_allowed;
-export const token_matches = wiro.token_matches;
+export const is_random_mac = mesh.is_random_mac;
+export const parse_leases = mesh.parse_leases;
+export const parse_arp = mesh.parse_arp;
+export const lookup_vendors = mesh.lookup_vendors;
+export const sync_token_from_key = mesh.sync_token_from_key;
+export const mesh_read_key = mesh.mesh_read_key;
+export const mesh_read_aliases = mesh.mesh_read_aliases;
+export const fetch_mesh_main = mesh.fetch_mesh_main;
+export const mesh_main_devices = mesh.mesh_main_devices;
+export const enrich_client_record = mesh.enrich_client_record;
+export const enrich_device_list = mesh.enrich_device_list;
+export const mesh_peer_allowed = mesh.mesh_peer_allowed;
+export const token_matches = mesh.token_matches;

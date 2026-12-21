@@ -19,9 +19,9 @@ cat > "$BIN/uci" <<'EOF'
 case "$*" in
 	"-q get network.lan.device") echo "${MOCK_LAN_DEV:-br-lan}" ;;
 	"-q get network.wan.device") echo "${MOCK_WAN_DEV:-eth1}" ;;
-	"-q get wiro_qos.global.enabled")
-		if [ -f "$MOCK_CONFIG_DIR/config/wiro_qos" ] &&
-		   grep -qE "option[[:space:]]+enabled[[:space:]]+'1'" "$MOCK_CONFIG_DIR/config/wiro_qos"; then
+	"-q get sbe_qos.global.enabled")
+		if [ -f "$MOCK_CONFIG_DIR/config/sbe_qos" ] &&
+		   grep -qE "option[[:space:]]+enabled[[:space:]]+'1'" "$MOCK_CONFIG_DIR/config/sbe_qos"; then
 			echo 1
 		else
 			exit 1
@@ -134,7 +134,7 @@ write_conf() {
 }
 
 write_qos() {
-	cat > "$ETC/config/wiro_qos" <<EOF
+	cat > "$ETC/config/sbe_qos" <<EOF
 config qos 'global'
 	option enabled '$1'
 EOF
@@ -302,7 +302,7 @@ check "empty config removes prio state" test ! -e "$STATE/sbe_lanctrl_prio_ips"
 check "empty config removes tc state" test ! -e "$STATE/sbe_lanctrl_tc_hash"
 
 # PPE hardware QoS enabled: LAN download shaping stays, WAN qdisc is owned by
-# wiro-qos, and Lite's old 1:11+ priority table is removed so it cannot clash
+# sbe-qos, and Lite's old 1:11+ priority table is removed so it cannot clash
 # with ppehtb classes 1:10/1:20.
 write_conf <<'EOF'
 config speed 's2'
@@ -321,7 +321,7 @@ check "baseline before QoS creates eth1 htb" has "$MOCK/tc.log" "qdisc add dev e
 check "baseline before QoS creates prio table" has "$MOCK/prio.nft" "ip saddr 192.168.30.141 meta priority set 1:11"
 
 write_qos 1
-rm -f "$MOCK/qdisc.eth1"   # wiro-qos replaced the WAN htb root with ppehtb
+rm -f "$MOCK/qdisc.eth1"   # sbe-qos replaced the WAN htb root with ppehtb
 reset_logs
 run_apply
 check "QoS enabled does not touch WAN qdisc" lacks "$MOCK/tc.log" "dev eth1"
@@ -377,7 +377,7 @@ config speed 's2'
 	option time_enabled '0'
 EOF
 write_qos 0
-rm -f "$MOCK/qdisc.eth1"   # wiro-qos clear removed ppehtb
+rm -f "$MOCK/qdisc.eth1"   # sbe-qos clear removed ppehtb
 reset_logs
 run_apply
 check "QoS disabled restores eth1 htb" has "$MOCK/tc.log" "qdisc add dev eth1 root handle 1: htb default 1"

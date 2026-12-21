@@ -23,12 +23,12 @@ define Package/luci-app-sbe-toolbox/description
 endef
 
 define Package/luci-app-sbe-toolbox/install
-	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/wiro
-	$(CP) ./htdocs/luci-static/resources/view/wiro/*.js $(1)/www/luci-static/resources/view/wiro/
-	$(INSTALL_DIR) $(1)/www/luci-static/resources/wiro
-	$(CP) ./htdocs/luci-static/resources/wiro/* $(1)/www/luci-static/resources/wiro/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/sbetoolbox
+	$(CP) ./htdocs/luci-static/resources/view/sbetoolbox/*.js $(1)/www/luci-static/resources/view/sbetoolbox/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/sbetoolbox
+	$(CP) ./htdocs/luci-static/resources/sbetoolbox/* $(1)/www/luci-static/resources/sbetoolbox/
 	$(INSTALL_DIR) $(1)/www/cgi-bin
-	$(INSTALL_BIN) ./root/www/cgi-bin/wiro-mesh-sync $(1)/www/cgi-bin/wiro-mesh-sync
+	$(INSTALL_BIN) ./root/www/cgi-bin/sbe-mesh-sync $(1)/www/cgi-bin/sbe-mesh-sync
 	$(INSTALL_DIR) $(1)/usr/libexec/rpcd
 	$(INSTALL_BIN) ./root/usr/libexec/rpcd/sbe-toolbox $(1)/usr/libexec/rpcd/sbe-toolbox
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d

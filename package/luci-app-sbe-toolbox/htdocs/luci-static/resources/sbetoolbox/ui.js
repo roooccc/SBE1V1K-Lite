@@ -2,17 +2,17 @@
 'require baseclass';
 
 function injectStyle() {
-	if (document.getElementById('wiro-ui-style'))
+	if (document.getElementById('sbe-ui-style'))
 		return;
 	var link = document.createElement('link');
-	link.id = 'wiro-ui-style';
+	link.id = 'sbe-ui-style';
 	link.rel = 'stylesheet';
-	link.href = '/luci-static/resources/wiro/ui.css';
+	link.href = '/luci-static/resources/sbetoolbox/ui.css';
 	document.head.appendChild(link);
 }
 
 function pill(text, tone) {
-	return E('span', { 'class': 'wiro-pill', 'data-tone': tone || 'muted' }, text);
+	return E('span', { 'class': 'sbe-pill', 'data-tone': tone || 'muted' }, text);
 }
 
 function signalInfo(rssi) {

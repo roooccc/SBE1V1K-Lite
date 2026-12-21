@@ -105,16 +105,16 @@ eq('arp skip incomplete', arp['00:00:00:00:00:00'], null);
 eq('random mac', is_random_mac('aa:bb:cc:dd:ee:ff'), true);
 eq('global mac', is_random_mac('00:11:22:33:44:55'), false);
 
-// sync token: must match sha256("wiro-mesh-sync:" + key)
+// sync token: must match sha256("sbe-mesh-sync:" + key)
 eq('sync token empty', sync_token_from_key(''), '');
 eq('sync token ascii', sync_token_from_key('secret'),
-	'6e39068ad5d67f34dfdde586f7ca947727b67d7b29efac554c3a46e1e50b44c3');
+	'fcd7ae4bcd16cd1cc03dcd6ba46ca96c055aad370ba9bfeb6f2e73d0c6f33f13');
 eq('sync token utf8', sync_token_from_key('密码'),
-	'da6055dc2cabd8139ebf0a2eada9ef38c82baaf152f47b8294de0f2ad123f7a7');
+	'249e3bf59b9a9515311a4b4bb3c08a029b6ead1c4057b105f51b953af17b8868');
 eq('sync token multi-block', sync_token_from_key('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
-	'1afd7e335185f198191aba20526a50d3e233d7f30076276d92adcb296b1a9d59');
+	'921b15f6b1df2d32171b8ebcd0cb67d4092ae7c743ea6c05011fd2b04368d49f');
 eq('sync token long utf8', sync_token_from_key('密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码'),
-	'24248b3a878ded669b7bfb5b8d53dfad78e97009d67743e465636db18bd57f3e');
+	'68d80f7eaf94361e46bf2df5010a6b15740386b0c257d4dbcb41e0d5eb2259dc');
 
 // pool_range (shared by homepage JS/ucode)
 let pr1 = pool_range('192.168.30.1', '255.255.255.0', '192.168.30.100', '192.168.30.249');

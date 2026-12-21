@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runner for test_wiro_fetch.uc with a mock wget in PATH.
+# Runner for test_mesh_fetch.uc with a mock wget in PATH.
 set -u
 
 TOP=$(cd "$(dirname "$0")/../.." && pwd)
@@ -38,7 +38,7 @@ while [ "$#" -gt 0 ]; do
 	esac
 done
 echo invoked >> "$MOCK_WGET_LOG"
-if [ -f "$TEST_WIRO_DIR/fail-mode" ]; then
+if [ -f "$TEST_MESH_DIR/fail-mode" ]; then
 	[ -n "$out" ] && : > "$out"
 	exit 1
 fi
@@ -48,5 +48,5 @@ exit 0
 EOF
 chmod +x "$W/bin/wget"
 
-PATH="$W/bin:$PATH" TEST_WIRO_DIR="$W" MOCK_WGET_LOG="$W/wget.log" \
-	"$UCODE" -L "$LIBDIR" "$TOP/release/tests/test_wiro_fetch.uc"
+PATH="$W/bin:$PATH" TEST_MESH_DIR="$W" MOCK_WGET_LOG="$W/wget.log" \
+	"$UCODE" -L "$LIBDIR" "$TOP/release/tests/test_mesh_fetch.uc"

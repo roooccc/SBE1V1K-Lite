@@ -4,7 +4,7 @@
 import { readfile, access } from 'fs';
 import { cursor } from 'uci';
 import {
-	trim, parse_leases, parse_arp, wiro_read_key, sync_token_from_key,
+	trim, parse_leases, parse_arp, mesh_read_key, sync_token_from_key,
 	mesh_peer_allowed, token_matches
 } from 'sbelite';
 
@@ -20,11 +20,11 @@ if (!mesh_peer_allowed(remote))
 	forbidden('LAN only');
 
 // Authenticate with the shared token derived from the mesh key (or an
-// operator-provided /etc/sbe-wiro-sync.key file). The token is accepted only
+// operator-provided /etc/sbe-mesh-sync.key file). The token is accepted only
 // through the request header, never via the query string.
-let token = trim(getenv('HTTP_X_WIRO_TOKEN') || '');
+let token = trim(getenv('HTTP_X_SBE_TOKEN') || '');
 let keyc = cursor();
-let key = wiro_read_key(keyc);
+let key = mesh_read_key(keyc);
 let expected = sync_token_from_key(key);
 if (!token_matches(token, expected))
 	forbidden('authentication required');
@@ -58,10 +58,10 @@ c.foreach('dhcp', 'host', (s) => {
 	}
 });
 
-// Include custom aliases from wiro_devices
-if (access('/etc/config/wiro_devices')) {
-	c.load('wiro_devices');
-	c.foreach('wiro_devices', 'device', (s) => {
+// Include custom aliases from sbe_devices
+if (access('/etc/config/sbe_devices')) {
+	c.load('sbe_devices');
+	c.foreach('sbe_devices', 'device', (s) => {
 		if (!s.mac)
 			return;
 		let mac = lc(trim(s.mac));

@@ -4,7 +4,7 @@ set -u
 
 TOP=$(cd "$(dirname "$0")/../.." && pwd)
 VIEWS="$TOP/package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware"
-TBOX="$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/wiro"
+TBOX="$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/sbetoolbox"
 RES="$TOP/package/luci-app-sbe-hardware/htdocs/luci-static/resources"
 
 fails=0
@@ -37,16 +37,16 @@ check "home view calls modal module" has "$VIEWS/home.js" 'HM.openLanModal'
 check "hardware Makefile installs modal module" has "$TOP/package/luci-app-sbe-hardware/Makefile" 'htdocs/luci-static/resources/sbelite/*.js'
 
 # CSS is a static file, not a giant injected JS string.
-check "wiro ui.js links ui.css" has "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js" '/luci-static/resources/wiro/ui.css'
-check "wiro ui.css exists" test -f "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.css"
-check "wiro ui.js has no injected style blob" lacks "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js" '.wiro-pad { padding'
+check "toolbox ui.js links ui.css" has "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js" '/luci-static/resources/sbetoolbox/ui.css'
+check "toolbox ui.css exists" test -f "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.css"
+check "toolbox ui.js has no injected style blob" lacks "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js" '.sbe-pad { padding'
 
 # Toolbox menu paths must resolve to view files.
 for pair in \
-	"wiro/emmc:emmc.js" \
-	"wiro/mesh:mesh.js" \
-	"wiro/roaming:roaming.js" \
-	"wiro/gameqos2:gameqos2.js"; do
+	"sbetoolbox/emmc:emmc.js" \
+	"sbetoolbox/mesh:mesh.js" \
+	"sbetoolbox/roaming:roaming.js" \
+	"sbetoolbox/gameqos2:gameqos2.js"; do
 	want=${pair%%:*}; file=${pair#*:}
 	check "menu $want exists" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/luci/menu.d/luci-app-sbe-toolbox.json" "\"path\": \"$want\""
 	check "view $file exists" test -f "$TBOX/$file"
@@ -59,7 +59,7 @@ check "toolbox exposes qos_status" has "$TOP/package/luci-app-sbe-toolbox/root/u
 check "toolbox validates WAN ifname" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'valid_ifname'
 
 # Mesh sync accepts tokens only from the header and uses shared helpers.
-MESH="$TOP/package/luci-app-sbe-toolbox/root/www/cgi-bin/wiro-mesh-sync"
+MESH="$TOP/package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync"
 check "mesh sync has no query token" lacks "$MESH" 'QUERY_STRING'
 check "mesh sync uses mesh_peer_allowed" has "$MESH" 'mesh_peer_allowed'
 check "mesh sync uses token_matches" has "$MESH" 'token_matches'

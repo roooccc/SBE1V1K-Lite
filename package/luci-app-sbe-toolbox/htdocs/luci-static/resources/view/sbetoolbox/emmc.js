@@ -2,7 +2,7 @@
 'require view';
 'require rpc';
 'require ui';
-'require wiro.ui as W';
+'require sbetoolbox.ui as W';
 
 var callStatus = rpc.declare({
 	object: 'sbe-toolbox',
@@ -59,45 +59,45 @@ function renderContent(emmc, onRefresh) {
 
 	var secOverview = E('div', { 'class': 'cbi-section' }, [
 		E('h2', {}, _('健康概览')),
-		E('div', { 'class': 'wiro-pad' }, [
-			E('div', { 'class': 'wiro-banner', 'data-tone': bannerTone }, [
+		E('div', { 'class': 'sbe-pad' }, [
+			E('div', { 'class': 'sbe-banner', 'data-tone': bannerTone }, [
 				E('div', {}, [
-					E('div', { 'class': 'wiro-banner-title' }, [
-						E('span', { 'class': 'wiro-dot', 'data-tone': bannerTone }),
+					E('div', { 'class': 'sbe-banner-title' }, [
+						E('span', { 'class': 'sbe-dot', 'data-tone': bannerTone }),
 						E('span', {}, bannerTitle)
 					]),
-					E('div', { 'class': 'wiro-banner-sub' }, bannerSub)
+					E('div', { 'class': 'sbe-banner-sub' }, bannerSub)
 				]),
 				E('button', {
-					'class': 'btn cbi-button cbi-button-action wiro-btn-sm',
+					'class': 'btn cbi-button cbi-button-action sbe-btn-sm',
 					'click': onRefresh
 				}, _('刷新数据'))
 			]),
-			E('div', { 'class': 'wiro-stats' }, [
-				E('div', { 'class': 'wiro-stat' }, [
-					E('div', { 'class': 'wiro-stat-label' }, _('闪存已磨损')),
-					E('div', { 'class': 'wiro-stat-val' }, lifeA.pct_max >= 0 ? (wearLo + '%–' + wearMax + '%') : _('正常')),
-					E('div', { 'class': 'wiro-bar-wrap' }, [
-						E('div', { 'class': 'wiro-bar-track' }, [
-							E('div', { 'class': 'wiro-bar-fill', 'data-tone': wearTone, 'style': 'width:' + Math.max(6, wearMax) + '%;' })
+			E('div', { 'class': 'sbe-stats' }, [
+				E('div', { 'class': 'sbe-stat' }, [
+					E('div', { 'class': 'sbe-stat-label' }, _('闪存已磨损')),
+					E('div', { 'class': 'sbe-stat-val' }, lifeA.pct_max >= 0 ? (wearLo + '%–' + wearMax + '%') : _('正常')),
+					E('div', { 'class': 'sbe-bar-wrap' }, [
+						E('div', { 'class': 'sbe-bar-track' }, [
+							E('div', { 'class': 'sbe-bar-fill', 'data-tone': wearTone, 'style': 'width:' + Math.max(6, wearMax) + '%;' })
 						])
 					]),
-					E('div', { 'class': 'wiro-stat-hint' }, lifeA.pct_max >= 0 ? (_('剩余约 ') + remLo + '%–' + remHi + '%') : _('颗粒健康'))
+					E('div', { 'class': 'sbe-stat-hint' }, lifeA.pct_max >= 0 ? (_('剩余约 ') + remLo + '%–' + remHi + '%') : _('颗粒健康'))
 				]),
-				E('div', { 'class': 'wiro-stat' }, [
-					E('div', { 'class': 'wiro-stat-label' }, _('系统可用空间')),
-					E('div', { 'class': 'wiro-stat-val' }, availGB + ' GB'),
-					E('div', { 'class': 'wiro-bar-wrap' }, [
-						E('div', { 'class': 'wiro-bar-track' }, [
-							E('div', { 'class': 'wiro-bar-fill', 'data-tone': ovTone, 'style': 'width:' + Math.max(4, ovPct) + '%;' })
+				E('div', { 'class': 'sbe-stat' }, [
+					E('div', { 'class': 'sbe-stat-label' }, _('系统可用空间')),
+					E('div', { 'class': 'sbe-stat-val' }, availGB + ' GB'),
+					E('div', { 'class': 'sbe-bar-wrap' }, [
+						E('div', { 'class': 'sbe-bar-track' }, [
+							E('div', { 'class': 'sbe-bar-fill', 'data-tone': ovTone, 'style': 'width:' + Math.max(4, ovPct) + '%;' })
 						])
 					]),
-					E('div', { 'class': 'wiro-stat-hint' }, _('已用 ') + (ov.used_mb || 0) + _(' MB / 共 ') + totalGB + ' GB (' + (ov.use_pct || '0%') + ')')
+					E('div', { 'class': 'sbe-stat-hint' }, _('已用 ') + (ov.used_mb || 0) + _(' MB / 共 ') + totalGB + ' GB (' + (ov.use_pct || '0%') + ')')
 				]),
-				E('div', { 'class': 'wiro-stat' }, [
-					E('div', { 'class': 'wiro-stat-label' }, _('闪存防磨损保护')),
-					E('div', { 'class': 'wiro-stat-val' }, prot.logd_ram_only ? _('已开启') : _('未开启')),
-					E('div', { 'class': 'wiro-stat-hint' }, prot.logd_ram_only ? _('系统日志仅写入内存，减少闪存擦写') : _('建议保持 logd 运行在内存模式'))
+				E('div', { 'class': 'sbe-stat' }, [
+					E('div', { 'class': 'sbe-stat-label' }, _('闪存防磨损保护')),
+					E('div', { 'class': 'sbe-stat-val' }, prot.logd_ram_only ? _('已开启') : _('未开启')),
+					E('div', { 'class': 'sbe-stat-hint' }, prot.logd_ram_only ? _('系统日志仅写入内存，减少闪存擦写') : _('建议保持 logd 运行在内存模式'))
 				])
 			])
 		])

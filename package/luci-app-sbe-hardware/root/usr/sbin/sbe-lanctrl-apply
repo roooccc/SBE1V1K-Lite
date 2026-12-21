@@ -28,12 +28,12 @@ NFT=${SBE_LANCTRL_NFT:-/usr/sbin/nft}
 CONNTRACK=${SBE_LANCTRL_CONNTRACK:-/usr/sbin/conntrack}
 [ -x "$CONNTRACK" ] || CONNTRACK=$(command -v conntrack 2>/dev/null)
 
-# PPE hardware QoS (wiro-qos) owns the WAN root qdisc (ppehtb 1:10/1:20)
+# PPE hardware QoS (sbe-qos) owns the WAN root qdisc (ppehtb 1:10/1:20)
 # while enabled. Keep LAN download shaping active, but leave WAN qdisc and
 # priority classification alone so the two features do not fight each other.
 qos_active=0
 if command -v uci >/dev/null 2>&1 &&
-   [ "$(uci -q get wiro_qos.global.enabled 2>/dev/null)" = "1" ]; then
+   [ "$(uci -q get sbe_qos.global.enabled 2>/dev/null)" = "1" ]; then
 	qos_active=1
 fi
 
@@ -204,8 +204,8 @@ EOF
 fi
 
 # ---- tc/htb: per-device download (LAN egress) and upload (WAN/default egress) ----
-# With PPE QoS (wiro-qos) active only the LAN download htb is managed; WAN belongs
-# to the ppehtb hardware queues installed by wiro-qos.
+# With PPE QoS (sbe-qos) active only the LAN download htb is managed; WAN belongs
+# to the ppehtb hardware queues installed by sbe-qos.
 tc_hash=$(md5sum "$TC_ENTRIES" 2>/dev/null | awk '{print $1}')
 old_tc_hash=$(cat "$STATE_TC_HASH" 2>/dev/null || true)
 

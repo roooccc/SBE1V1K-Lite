@@ -1,5 +1,5 @@
 /*
- * wiro-ppe-qos: Lightweight Netlink controller for Qualcomm IPQ9574/IPQ5424
+ * sbe-ppe-qos: Lightweight Netlink controller for Qualcomm IPQ9574/IPQ5424
  * qca-nss-ppe-qdisc hardware queues (ppehtb + ppepfifo).
  *
  * Hierarchy on target physical egress device (e.g. eth1 WAN):

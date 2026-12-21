@@ -4,7 +4,7 @@
 import { readfile, access } from 'fs';
 import { cursor } from 'uci';
 import {
-	trim, lookup_vendors, wiro_read_aliases, wiro_main_devices,
+	trim, lookup_vendors, mesh_read_aliases, mesh_main_devices,
 	enrich_client_record, enrich_device_list
 } from 'sbelite';
 
@@ -22,8 +22,8 @@ try {
 	exit(0);
 }
 
-let aliases = wiro_read_aliases(cursor());
-let main_devs = wiro_main_devices(cursor(), '/tmp/wiro_main_leases.json', 10);
+let aliases = mesh_read_aliases(cursor());
+let main_devs = mesh_main_devices(cursor(), '/tmp/sbe_main_leases.json', 10);
 
 if (ARGV[0] == '--single') {
 	let obj = data.client ? data.client : data;

@@ -42,7 +42,7 @@ bash -n release/mkrelease.sh release/build.sh release/tests/run.sh || fail "bash
 bash -n feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call || fail "bash -n package-manager-call"
 for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_watchdogs.sh release/tests/test_core_feed.sh \
-	 release/tests/test_wiro_fetch.sh release/tests/test_config_guards.sh \
+	 release/tests/test_mesh_fetch.sh release/tests/test_config_guards.sh \
 	 release/tests/test_static_ui.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
@@ -83,11 +83,11 @@ say "ucode syntax"
 for f in \
 	package/luci-app-sbe-hardware/root/usr/libexec/sbe-home.uc \
 	package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc \
-	package/sbe1v1k-lite-defaults/files/usr/share/wiro/enrich_clients.uc \
-	package/sbe1v1k-lite-defaults/files/usr/share/wiro/sync_leases.uc \
+	package/sbe1v1k-lite-defaults/files/usr/share/sbe/enrich_clients.uc \
+	package/sbe1v1k-lite-defaults/files/usr/share/sbe/sync_leases.uc \
 	package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox \
-	package/luci-app-sbe-toolbox/root/www/cgi-bin/wiro-mesh-sync \
-	release/tests/test_wiro_fetch.uc; do
+	package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync \
+	release/tests/test_mesh_fetch.uc; do
 	[ -f "$f" ] || continue
 	if ! "$UCODE" -L "$MOCK" -L "$LIBDIR" -c -o "$W/out.uc" "$f" >"$W/ucerr" 2>&1; then
 		fail "ucode syntax $f: $(head -n 5 "$W/ucerr" | tr '\n' ' ')"
@@ -108,8 +108,8 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 		package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware/*.js \
 		package/luci-app-sbe-hardware/htdocs/luci-static/resources/sbelite/*.js \
 		package/sbe1v1k-lite-defaults/files/www/luci-static/resources/sbelite/common.js \
-		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/wiro/*.js \
-		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/wiro/ui.js; do
+		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/sbetoolbox/*.js \
+		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js; do
 		[ -f "$f" ] || continue
 		if ! "$NODE_BIN" -e "const fs=require('fs'); const s=fs.readFileSync(process.argv[1],'utf8'); try { new Function(s); } catch (e) { console.error(e.message); process.exit(1); }" "$f" >"$W/jserr" 2>&1; then
 			fail "JS syntax $f: $(head -n 3 "$W/jserr" | tr '\n' ' ')"
@@ -186,9 +186,9 @@ if ! sh release/tests/test_core_feed.sh; then
 	fail "test_core_feed.sh"
 fi
 
-say "wiro sync fetch mock tests"
-if ! UCODE="$UCODE" LIBDIR="$LIBDIR" sh release/tests/test_wiro_fetch.sh; then
-	fail "test_wiro_fetch.sh"
+say "mesh sync fetch mock tests"
+if ! UCODE="$UCODE" LIBDIR="$LIBDIR" sh release/tests/test_mesh_fetch.sh; then
+	fail "test_mesh_fetch.sh"
 fi
 
 # ---- 6. native package manager IPv4 preference ------------------------------

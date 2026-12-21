@@ -25,7 +25,7 @@ function default_data() {
 		},
 		'sbe-wan-txwatch': { wan: { '.type': 'watchdog', enabled: '1', device: 'eth1' } },
 		wireless: {},
-		wiro_devices: {}
+		sbe_devices: {}
 	};
 }
 

@@ -5,7 +5,7 @@ import { readfile, writefile, access } from 'fs';
 import { cursor } from 'uci';
 import {
 	trim, as_list, valid_ipv4, parse_json_body, parse_leases, parse_arp,
-	bool_true, bool_true_default, wiro_read_aliases, wiro_main_devices,
+	bool_true, bool_true_default, mesh_read_aliases, mesh_main_devices,
 	enrich_device_list
 } from 'sbelite';
 
@@ -79,7 +79,7 @@ function read_arp() {
 }
 
 function read_aliases() {
-	let all = wiro_read_aliases(cursor());
+	let all = mesh_read_aliases(cursor());
 	let out = {};
 	for (let mac, info in all)
 		if (info.alias)
@@ -619,8 +619,8 @@ function enrich_list_devices(out) {
 	try {
 		let data = json(out);
 		let c = cursor();
-		let aliases = wiro_read_aliases(c);
-		let main_devs = wiro_main_devices(c, '/tmp/wiro_main_leases.json', 10);
+		let aliases = mesh_read_aliases(c);
+		let main_devs = mesh_main_devices(c, '/tmp/sbe_main_leases.json', 10);
 		let net = net_info();
 		data = enrich_device_list(data, aliases, main_devs, net.lan_gw || '');
 		return sprintf('%J\n', data);

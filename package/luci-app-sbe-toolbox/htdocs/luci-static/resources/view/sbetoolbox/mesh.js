@@ -2,7 +2,7 @@
 'require view';
 'require rpc';
 'require ui';
-'require wiro.ui as W';
+'require sbetoolbox.ui as W';
 'require sbelite.common as S';
 
 var callStatus = rpc.declare({
@@ -25,10 +25,10 @@ var callApplyMesh = rpc.declare({
 });
 
 function field(label, control, help) {
-	return E('div', { 'class': 'wiro-field' }, [
-		E('div', { 'class': 'wiro-field-label' }, label),
+	return E('div', { 'class': 'sbe-field' }, [
+		E('div', { 'class': 'sbe-field-label' }, label),
 		control,
-		help ? E('div', { 'class': 'wiro-field-help' }, help) : ''
+		help ? E('div', { 'class': 'sbe-field-help' }, help) : ''
 	]);
 }
 
@@ -78,35 +78,35 @@ function renderMeshPage(mesh, onRefresh) {
 				])
 			]));
 		});
-		peerTable = E('div', { 'class': 'wiro-table-wrap' }, [
+		peerTable = E('div', { 'class': 'sbe-table-wrap' }, [
 			E('table', { 'class': 'table' }, peerRows)
 		]);
 	} else {
 		var emptyText = mesh.role === 'standalone'
 			? _('当前为单机模式，未启用 6GHz Mesh 回程。')
 			: _('暂无已连接的 6GHz Mesh 节点。请确认另一台路由器已选择「子路由」，并填写相同的组网名称和密码。');
-		peerTable = E('div', { 'class': 'wiro-empty' }, emptyText);
+		peerTable = E('div', { 'class': 'sbe-empty' }, emptyText);
 	}
 
 	var secStatus = E('div', { 'class': 'cbi-section' }, [
-		E('div', { 'class': 'wiro-sec-head' }, [
+		E('div', { 'class': 'sbe-sec-head' }, [
 			E('div', {}, [
 				E('h2', {}, _('当前组网状态')),
-				E('div', { 'class': 'wiro-sec-sub' }, statusSub)
+				E('div', { 'class': 'sbe-sec-sub' }, statusSub)
 			]),
 			E('button', {
-				'class': 'btn cbi-button cbi-button-action wiro-btn-sm',
+				'class': 'btn cbi-button cbi-button-action sbe-btn-sm',
 				'click': onRefresh
 			}, _('刷新状态'))
 		]),
-		E('div', { 'class': 'wiro-pad' }, [
-			E('div', { 'class': 'wiro-banner', 'data-tone': bannerTone }, [
+		E('div', { 'class': 'sbe-pad' }, [
+			E('div', { 'class': 'sbe-banner', 'data-tone': bannerTone }, [
 				E('div', {}, [
-					E('div', { 'class': 'wiro-banner-title' }, [
-						E('span', { 'class': 'wiro-dot', 'data-tone': bannerTone }),
+					E('div', { 'class': 'sbe-banner-title' }, [
+						E('span', { 'class': 'sbe-dot', 'data-tone': bannerTone }),
 						E('span', {}, _('当前身份：') + roleText)
 					]),
-					E('div', { 'class': 'wiro-banner-sub' }, bannerSub)
+					E('div', { 'class': 'sbe-banner-sub' }, bannerSub)
 				])
 			]),
 			peerTable
@@ -139,14 +139,14 @@ function renderMeshPage(mesh, onRefresh) {
 		E('option', { 'value': '2' }, _('第 2 台子路由（2.4G 信道 11 / 5G 信道 149）'))
 	]);
 
-	var nodeExtra = E('div', { 'class': 'wiro-form-group' }, [
-		E('div', { 'class': 'wiro-form-group-title' }, _('子路由网络设置')),
+	var nodeExtra = E('div', { 'class': 'sbe-form-group' }, [
+		E('div', { 'class': 'sbe-form-group-title' }, _('子路由网络设置')),
 		field(_('主路由 IP 地址'), mainGwInput, _('填写主路由的后台地址（例如 192.168.30.1）。')),
 		field(_('本机管理 IP'), nodeIpInput, _('给这台子路由分配一个不冲突的固定地址，方便以后进后台；留空则保持当前地址。')),
 		field(_('子路由编号'), slotSel, _('用于自动错开主路由的 2.4G/5G 信道，避免多台路由器互相干扰。'))
 	]);
 
-	var meshFields = E('div', { 'class': 'wiro-form-grid' }, [
+	var meshFields = E('div', { 'class': 'sbe-form-grid' }, [
 		field(_('组网名称 (Mesh ID)'), idInput, _('主路由和所有子路由必须填写完全相同的名称。')),
 		field(_('组网密码'), keyInput, cfg.has_key ? _('当前已设置密码，留空则继续沿用原密码。') : _('至少 8 位，主路由与子路由必须一致。')),
 		field(_('6GHz 回程频宽'), htSel, _('距离较近选 320 MHz 速度更快；隔墙较多选 160 MHz 更稳。')),
@@ -154,7 +154,7 @@ function renderMeshPage(mesh, onRefresh) {
 		nodeExtra
 	]);
 
-	var standaloneHint = E('div', { 'class': 'wiro-note', 'style': 'margin-top:16px;' }, _('当前选择「单机模式」：无需填写组网参数。点击下方「保存并应用」将关闭 6GHz 无线回程，不会影响现有 2.4G / 5G 无线名称和密码。'));
+	var standaloneHint = E('div', { 'class': 'sbe-note', 'style': 'margin-top:16px;' }, _('当前选择「单机模式」：无需填写组网参数。点击下方「保存并应用」将关闭 6GHz 无线回程，不会影响现有 2.4G / 5G 无线名称和密码。'));
 
 	function syncVisibility() {
 		meshFields.style.display = (selectedRole === 'standalone') ? 'none' : '';
@@ -164,7 +164,7 @@ function renderMeshPage(mesh, onRefresh) {
 
 	var choiceCards = roleDefs.map(function(d) {
 		var el = E('div', {
-			'class': 'wiro-choice' + (d.id === selectedRole ? ' is-active' : ''),
+			'class': 'sbe-choice' + (d.id === selectedRole ? ' is-active' : ''),
 			'click': function() {
 				selectedRole = d.id;
 				choiceCards.forEach(function(c, idx) {
@@ -173,16 +173,16 @@ function renderMeshPage(mesh, onRefresh) {
 				syncVisibility();
 			}
 		}, [
-			E('div', { 'class': 'wiro-choice-head' }, [
+			E('div', { 'class': 'sbe-choice-head' }, [
 				E('span', {}, d.title),
 				W.pill(d.tag, d.id === 'standalone' ? 'muted' : 'info')
 			]),
-			E('div', { 'class': 'wiro-choice-desc' }, d.desc)
+			E('div', { 'class': 'sbe-choice-desc' }, d.desc)
 		]);
 		return el;
 	});
 
-	var choiceGrid = E('div', { 'class': 'wiro-choices' }, choiceCards);
+	var choiceGrid = E('div', { 'class': 'sbe-choices' }, choiceCards);
 
 	syncVisibility();
 
@@ -212,20 +212,20 @@ function renderMeshPage(mesh, onRefresh) {
 	}, _('保存并应用'));
 
 	var secConfig = E('div', { 'class': 'cbi-section' }, [
-		E('div', { 'class': 'wiro-sec-head' }, [
+		E('div', { 'class': 'sbe-sec-head' }, [
 			E('div', {}, [
 				E('h2', {}, _('组网向导')),
-				E('div', { 'class': 'wiro-sec-sub' }, _('第 1 步：选择这台路由器的身份；第 2 步：填写或核对组网参数，然后保存并应用。'))
+				E('div', { 'class': 'sbe-sec-sub' }, _('第 1 步：选择这台路由器的身份；第 2 步：填写或核对组网参数，然后保存并应用。'))
 			])
 		]),
-		E('div', { 'class': 'wiro-pad' }, [
+		E('div', { 'class': 'sbe-pad' }, [
 			choiceGrid,
 			meshFields,
 			standaloneHint
 		]),
-		E('div', { 'class': 'wiro-actions' }, [
+		E('div', { 'class': 'sbe-actions' }, [
 			applyBtn,
-			E('span', { 'class': 'wiro-action-hint' }, _('应用后 6GHz 无线会重载，Wi-Fi 可能短暂中断约 5~10 秒'))
+			E('span', { 'class': 'sbe-action-hint' }, _('应用后 6GHz 无线会重载，Wi-Fi 可能短暂中断约 5~10 秒'))
 		])
 	]);
 
@@ -236,16 +236,16 @@ function renderMeshPage(mesh, onRefresh) {
 	];
 
 	var secTips = E('div', { 'class': 'cbi-section' }, [
-		E('div', { 'class': 'wiro-sec-head' }, [
+		E('div', { 'class': 'sbe-sec-head' }, [
 			E('div', {}, [
 				E('h2', {}, _('新手组网 3 步说明')),
-				E('div', { 'class': 'wiro-sec-sub' }, _('按顺序操作，通常 1 分钟内即可完成'))
+				E('div', { 'class': 'sbe-sec-sub' }, _('按顺序操作，通常 1 分钟内即可完成'))
 			])
 		]),
-		E('div', { 'class': 'wiro-pad' }, [
-			E('ol', { 'class': 'wiro-steps' }, steps.map(function(text, idx) {
-				return E('li', { 'class': 'wiro-step' }, [
-					E('span', { 'class': 'wiro-step-num' }, String(idx + 1)),
+		E('div', { 'class': 'sbe-pad' }, [
+			E('ol', { 'class': 'sbe-steps' }, steps.map(function(text, idx) {
+				return E('li', { 'class': 'sbe-step' }, [
+					E('span', { 'class': 'sbe-step-num' }, String(idx + 1)),
 					E('span', {}, text)
 				]);
 			}))

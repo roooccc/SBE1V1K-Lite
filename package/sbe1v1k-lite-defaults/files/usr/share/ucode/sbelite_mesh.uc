@@ -77,9 +77,9 @@ export function lookup_vendors(macs) {
 		}
 	}
 
-	if (length(need) > 0 && access('/usr/share/wiro/oui.txt')) {
+	if (length(need) > 0 && access('/usr/share/sbe/oui.txt')) {
 		let pat = join('|', need);
-		let out = run_cmd(`awk -F'\\t' '$1 ~ /^(${pat})$/ { print $1 "\\t" $2 }' /usr/share/wiro/oui.txt 2>/dev/null`);
+		let out = run_cmd(`awk -F'\\t' '$1 ~ /^(${pat})$/ { print $1 "\\t" $2 }' /usr/share/sbe/oui.txt 2>/dev/null`);
 		let pmap = {};
 		for (let line in split(out, '\n')) {
 			let kv = split(line, '\t');
@@ -192,12 +192,12 @@ export function sync_token_from_key(key) {
 	key = trim(key || '');
 	if (key == '')
 		return '';
-	return sha256_hex('wiro-mesh-sync:' + key);
+	return sha256_hex('sbe-mesh-sync:' + key);
 };
 
-export function wiro_read_key(c) {
-	if (access('/etc/sbe-wiro-sync.key')) {
-		let k = trim(readfile('/etc/sbe-wiro-sync.key') || '');
+export function mesh_read_key(c) {
+	if (access('/etc/sbe-mesh-sync.key')) {
+		let k = trim(readfile('/etc/sbe-mesh-sync.key') || '');
 		if (k != '')
 			return k;
 	}
@@ -217,12 +217,12 @@ export function wiro_read_key(c) {
 	return '';
 };
 
-export function wiro_read_aliases(c) {
+export function mesh_read_aliases(c) {
 	let map = {};
-	if (!c || !access('/etc/config/wiro_devices'))
+	if (!c || !access('/etc/config/sbe_devices'))
 		return map;
-	c.load('wiro_devices');
-	c.foreach('wiro_devices', 'device', (s) => {
+	c.load('sbe_devices');
+	c.foreach('sbe_devices', 'device', (s) => {
 		if (s.mac) {
 			map[lc(trim(s.mac))] = {
 				alias: trim(s.alias || ''),
@@ -233,8 +233,8 @@ export function wiro_read_aliases(c) {
 	return map;
 };
 
-export function fetch_wiro_main(gw, cache, max_age, token) {
-	cache = cache || '/tmp/wiro_main_leases.json';
+export function fetch_mesh_main(gw, cache, max_age, token) {
+	cache = cache || '/tmp/sbe_main_leases.json';
 	if (!valid_ipv4(gw))
 		return {};
 	if (!match(cache, /^[A-Za-z0-9_.\/-]+$/))
@@ -254,7 +254,7 @@ export function fetch_wiro_main(gw, cache, max_age, token) {
 		if (!cooling && !pending && writefile(pend, '1')) {
 			let tmp = cache + '.tmp';
 			spawn_bg(sprintf(
-				"if wget -q -T 2 --header='X-Wiro-Token: %s' -O '%s' 'http://%s/cgi-bin/wiro-mesh-sync' >/dev/null 2>&1 && [ -s '%s' ] && mv -f '%s' '%s'; then rm -f '%s'; else rm -f '%s'; touch '%s'; fi; rm -f '%s'",
+				"if wget -q -T 2 --header='X-SBE-Token: %s' -O '%s' 'http://%s/cgi-bin/sbe-mesh-sync' >/dev/null 2>&1 && [ -s '%s' ] && mv -f '%s' '%s'; then rm -f '%s'; else rm -f '%s'; touch '%s'; fi; rm -f '%s'",
 				token, tmp, gw, tmp, tmp, cache, fail, tmp, fail, pend));
 		}
 	}
@@ -269,7 +269,7 @@ export function fetch_wiro_main(gw, cache, max_age, token) {
 	}
 };
 
-export function wiro_main_devices(c, cache, max_age) {
+export function mesh_main_devices(c, cache, max_age) {
 	if (!c)
 		return {};
 	if (access('/etc/config/dhcp'))
@@ -281,9 +281,9 @@ export function wiro_main_devices(c, cache, max_age) {
 	let gw = trim(c.get('network', 'lan', 'gateway') || '');
 	if (!valid_ipv4(gw))
 		return {};
-	let key = wiro_read_key(c);
+	let key = mesh_read_key(c);
 	let token = sync_token_from_key(key);
-	return fetch_wiro_main(gw, cache || '/tmp/wiro_main_leases.json', max_age || 10, token);
+	return fetch_mesh_main(gw, cache || '/tmp/sbe_main_leases.json', max_age || 10, token);
 };
 
 

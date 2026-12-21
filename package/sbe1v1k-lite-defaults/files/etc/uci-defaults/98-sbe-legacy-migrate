@@ -1,0 +1,18 @@
+#!/bin/sh
+# One-time migration of legacy config/cron/runtime names. The old names are
+# kept here only so upgrades from older images keep QoS and device aliases.
+if [ -f /etc/config/wiro_qos ]; then
+	mv -f /etc/config/wiro_qos /etc/config/sbe_qos
+fi
+if [ -f /etc/config/wiro_devices ]; then
+	mv -f /etc/config/wiro_devices /etc/config/sbe_devices
+fi
+if [ -f /etc/sbe-wiro-sync.key ]; then
+	mv -f /etc/sbe-wiro-sync.key /etc/sbe-mesh-sync.key
+fi
+if [ -f /etc/crontabs/root ]; then
+	sed -i '\#/usr/share/wiro/sync_leases.uc#d' /etc/crontabs/root
+fi
+command -v nft >/dev/null 2>&1 && nft delete table inet wiro_qos 2>/dev/null || true
+rm -f /tmp/wiro_qos.nft /tmp/wiro_main_leases.json /tmp/dhcp.leases.wiro
+exit 0

@@ -4,7 +4,7 @@
 import { readfile, writefile, access } from 'fs';
 import { cursor } from 'uci';
 import {
-	trim, parse_arp, lookup_vendors, wiro_read_aliases, wiro_main_devices
+	trim, parse_arp, lookup_vendors, mesh_read_aliases, mesh_main_devices
 } from 'sbelite';
 
 // Only write /tmp/dhcp.leases on Mesh/AP nodes where local LAN DHCP is disabled
@@ -15,7 +15,7 @@ if (c.get('dhcp', 'lan', 'ignore') != '1')
 	exit(0);
 
 let gw = trim(c.get('network', 'lan', 'gateway') || '');
-let devices = wiro_main_devices(c, '/tmp/wiro_main_leases.json', 10);
+let devices = mesh_main_devices(c, '/tmp/sbe_main_leases.json', 10);
 
 // Also merge local ARP entries (e.g. gateway itself or wired devices)
 let arp = parse_arp(readfile('/proc/net/arp') || '');
@@ -28,8 +28,8 @@ for (let mac, a in arp) {
 		devices[mac].host = '主路由';
 }
 
-// Merge local custom aliases (/etc/config/wiro_devices) — highest priority
-let aliases = wiro_read_aliases(c);
+// Merge local custom aliases (/etc/config/sbe_devices) — highest priority
+let aliases = mesh_read_aliases(c);
 for (let mac, a in aliases) {
 	if (!devices[mac])
 		devices[mac] = { ip: '', host: '', alias: '', note: '' };
@@ -58,5 +58,5 @@ for (let mac, info in devices) {
 }
 
 let content = length(lines) > 0 ? (join('\n', lines) + '\n') : '';
-writefile('/tmp/dhcp.leases.wiro', content);
-system('mv -f /tmp/dhcp.leases.wiro /tmp/dhcp.leases');
+writefile('/tmp/dhcp.leases.sbe', content);
+system('mv -f /tmp/dhcp.leases.sbe /tmp/dhcp.leases');

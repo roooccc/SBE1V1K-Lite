@@ -4,7 +4,7 @@
 		"order": 56,
 		"action": {
 			"type": "view",
-			"path": "wiro/emmc"
+			"path": "sbetoolbox/emmc"
 		},
 		"depends": {
 			"acl": [ "luci-app-sbe-toolbox" ]
@@ -15,7 +15,7 @@
 		"order": 35,
 		"action": {
 			"type": "view",
-			"path": "wiro/mesh"
+			"path": "sbetoolbox/mesh"
 		},
 		"depends": {
 			"acl": [ "luci-app-sbe-toolbox" ]
@@ -26,7 +26,7 @@
 		"order": 36,
 		"action": {
 			"type": "view",
-			"path": "wiro/roaming"
+			"path": "sbetoolbox/roaming"
 		},
 		"depends": {
 			"acl": [ "luci-app-sbe-toolbox" ]
@@ -37,7 +37,7 @@
 		"order": 37,
 		"action": {
 			"type": "view",
-			"path": "wiro/gameqos2"
+			"path": "sbetoolbox/gameqos2"
 		},
 		"depends": {
 			"acl": [ "luci-app-sbe-toolbox" ]

@@ -21,12 +21,12 @@ get_wan_devs() {
 
 clear_qos() {
 	get_wan_devs
-	nft delete table inet wiro_qos 2>/dev/null || true
-	[ -x /usr/sbin/wiro-ppe-qos ] && /usr/sbin/wiro-ppe-qos clear "$WAN_DEV" >/dev/null 2>&1 || true
+	nft delete table inet sbe_qos 2>/dev/null || true
+	[ -x /usr/sbin/sbe-ppe-qos ] && /usr/sbin/sbe-ppe-qos clear "$WAN_DEV" >/dev/null 2>&1 || true
 }
 
-# Lite per-device speed limits share the WAN egress device with wiro-qos.
-# Let sbe-lanctrl-apply reconcile immediately: when wiro_qos is enabled it
+# Lite per-device speed limits share the WAN egress device with sbe-qos.
+# Let sbe-lanctrl-apply reconcile immediately: when sbe_qos is enabled it
 # drops its old WAN htb/prio rules, and when disabled it restores them.
 reconcile_lanctrl() {
 	[ -x /usr/sbin/sbe-lanctrl-apply ] && /usr/sbin/sbe-lanctrl-apply >/dev/null 2>&1 &
@@ -34,7 +34,7 @@ reconcile_lanctrl() {
 
 apply_qos() {
 	local enabled up_mbps shape_pct small_pkt game_udp wmm_dscp overhead eff_mbps
-	config_load wiro_qos
+	config_load sbe_qos
 	config_get_bool enabled global enabled 0
 	if [ "$enabled" != "1" ]; then
 		clear_qos
@@ -59,14 +59,14 @@ apply_qos() {
 
 	get_wan_devs
 	if [ ! -d "/sys/class/net/$WAN_DEV" ]; then
-		logger -t wiro-qos "WAN device $WAN_DEV not ready, skip"
+		logger -t sbe-qos "WAN device $WAN_DEV not ready, skip"
 		return 1
 	fi
 
 	# 1. Program Qualcomm IPQ9574 PPE hardware queues (1:10 Game VIP prio 0, 1:20 Default prio 1)
-	if [ -x /usr/sbin/wiro-ppe-qos ]; then
-		/usr/sbin/wiro-ppe-qos apply "$WAN_DEV" "$eff_mbps" "$overhead" >/dev/null 2>&1 || {
-			logger -t wiro-qos "Failed to apply PPE hardware qdisc on $WAN_DEV"
+	if [ -x /usr/sbin/sbe-ppe-qos ]; then
+		/usr/sbin/sbe-ppe-qos apply "$WAN_DEV" "$eff_mbps" "$overhead" >/dev/null 2>&1 || {
+			logger -t sbe-qos "Failed to apply PPE hardware qdisc on $WAN_DEV"
 			return 1
 		}
 	fi
@@ -75,16 +75,16 @@ apply_qos() {
 	[ -w /sys/kernel/debug/ecm/ecm_classifier_dscp/enabled ] && \
 		echo 1 > /sys/kernel/debug/ecm/ecm_classifier_dscp/enabled 2>/dev/null || true
 
-	# 3. Build isolated nftables table 'inet wiro_qos' (never touches fw4 or Nikki/Mihomo tables)
-	local nft_file="/tmp/wiro_qos.nft"
+	# 3. Build isolated nftables table 'inet sbe_qos' (never touches fw4 or Nikki/Mihomo tables)
+	local nft_file="/tmp/sbe_qos.nft"
 	local wan_oif="\"$WAN_DEV\""
 	[ "$WAN_L3" != "$WAN_DEV" ] && wan_oif="\"$WAN_DEV\", \"$WAN_L3\""
 
 	{
-		echo "table inet wiro_qos {"
+		echo "table inet sbe_qos {"
 		echo "  chain prerouting {"
 		echo "    type filter hook prerouting priority mangle - 5; policy accept;"
-		for mac in $(uci -q get wiro_qos.global.vip_mac); do
+		for mac in $(uci -q get sbe_qos.global.vip_mac); do
 			case "$mac" in
 				??:??:??:??:??:??)
 					echo "    ether saddr $mac ct mark set ct mark | 0x80000000"
@@ -117,10 +117,10 @@ apply_qos() {
 		echo "}"
 	} > "$nft_file"
 
-	nft delete table inet wiro_qos 2>/dev/null || true
-	nft -f "$nft_file" 2>/dev/null || logger -t wiro-qos "nft load failed"
+	nft delete table inet sbe_qos 2>/dev/null || true
+	nft -f "$nft_file" 2>/dev/null || logger -t sbe-qos "nft load failed"
 	rm -f "$nft_file"
-	logger -t wiro-qos "PPE HW QoS active on $WAN_DEV (${eff_mbps}Mbps, prio0=1:10, default=1:20)"
+	logger -t sbe-qos "PPE HW QoS active on $WAN_DEV (${eff_mbps}Mbps, prio0=1:10, default=1:20)"
 	reconcile_lanctrl
 }
 

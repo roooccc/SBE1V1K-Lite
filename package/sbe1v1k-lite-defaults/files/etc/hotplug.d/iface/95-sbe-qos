@@ -1,0 +1,4 @@
+#!/bin/sh
+[ "$ACTION" = "ifup" ] && [ "$INTERFACE" = "wan" ] && {
+	[ -x /etc/init.d/sbe-qos ] && /etc/init.d/sbe-qos restart >/dev/null 2>&1 &
+}
