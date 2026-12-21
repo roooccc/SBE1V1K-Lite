@@ -1,0 +1,67 @@
+#!/bin/sh
+# Wait for cpcd, run the CPC-HCI bridge, then attach hci0 over H4 and bring it up.
+SOCK=/dev/shm/cpcd/cpcd_0/ctrl.cpcd.sock
+RUNDIR=/var/run/sbe-bt
+mkdir -p "$RUNDIR" || exit 1
+
+i=0
+while [ ! -S "$SOCK" ]; do
+	i=$((i + 1))
+	if [ "$i" -ge 30 ]; then
+		logger -t sbe-bt "cpcd control socket did not appear"
+		exit 1
+	fi
+	sleep 1
+done
+
+cd "$RUNDIR" || exit 1
+rm -f pts_hci
+/usr/bin/cpc_hci_bridge &
+BRIDGE_PID=$!
+
+i=0
+while [ ! -e pts_hci ]; do
+	if ! kill -0 "$BRIDGE_PID" 2>/dev/null; then
+		logger -t sbe-bt "cpc_hci_bridge exited before creating pts_hci"
+		exit 1
+	fi
+	i=$((i + 1))
+	if [ "$i" -ge 15 ]; then
+		logger -t sbe-bt "cpc_hci_bridge did not create pts_hci"
+		kill "$BRIDGE_PID" 2>/dev/null
+		exit 1
+	fi
+	sleep 1
+done
+
+PTS=$(readlink -f pts_hci)
+if [ -z "$PTS" ] || [ ! -c "$PTS" ]; then
+	logger -t sbe-bt "invalid pts_hci ($PTS)"
+	kill "$BRIDGE_PID" 2>/dev/null
+	exit 1
+fi
+
+/usr/bin/btattach -B "$PTS" -P h4 &
+ATTACH_PID=$!
+cleanup() {
+	kill "$ATTACH_PID" "$BRIDGE_PID" 2>/dev/null
+}
+trap cleanup TERM INT EXIT
+
+i=0
+while [ "$i" -lt 10 ]; do
+	hciconfig hci0 up >/dev/null 2>&1 && break
+	i=$((i + 1))
+	sleep 1
+done
+if [ "$i" -ge 10 ]; then
+	logger -t sbe-bt "hci0 did not come up"
+	exit 1
+fi
+logger -t sbe-bt "hci0 ready (CPC-HCI bridge)"
+
+while kill -0 "$BRIDGE_PID" 2>/dev/null && kill -0 "$ATTACH_PID" 2>/dev/null; do
+	sleep 10
+done
+logger -t sbe-bt "CPC-HCI bridge or btattach exited"
+exit 1

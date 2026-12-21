@@ -218,3 +218,9 @@ CONFIG_PACKAGE_luci-app-nikki=y
 # CONFIG_PACKAGE_btrfs-progs is not set
 # CONFIG_PACKAGE_kmod-fs-btrfs is not set
 CONFIG_PACKAGE_kmod-qca-debug-uio=y
+CONFIG_PACKAGE_bluez-utils=y
+CONFIG_PACKAGE_cpc-hci-bridge=y
+CONFIG_PACKAGE_cpcd=y
+CONFIG_PACKAGE_kmod-bluetooth=y
+CONFIG_PACKAGE_libcpc=y
+CONFIG_PACKAGE_sbe-bt=y

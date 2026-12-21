@@ -23,6 +23,12 @@ need 'CONFIG_PACKAGE_kmod-qca-nss-dp=y'
 need 'CONFIG_PACKAGE_kmod-qca-nss-ecm-standard=y'
 need 'CONFIG_PACKAGE_kmod-qca-nss-ppe-ds=y'
 need 'CONFIG_PACKAGE_kmod-leds-pwm=y'	# status LED is on the PWM block
+need 'CONFIG_PACKAGE_kmod-bluetooth=y'
+need 'CONFIG_PACKAGE_libcpc=y'
+need 'CONFIG_PACKAGE_cpcd=y'
+need 'CONFIG_PACKAGE_cpc-hci-bridge=y'
+need 'CONFIG_PACKAGE_bluez-utils=y'
+need 'CONFIG_PACKAGE_sbe-bt=y'
 # QCA feed overrides must be active (see release/feeds.sh)
 grep -q '^CONFIG_OVERRIDE_PKGS="hostapd mac80211 qca-nss-dp qca-ssdk wifi-scripts"$' "$C" || { echo "check-config: feed overrides differ: $(grep ^CONFIG_OVERRIDE_PKGS "$C")"; fail=1; }
 for d in prpl_freedom qcom_alxx qcom_db-al01-c2 qcom_rdp433; do

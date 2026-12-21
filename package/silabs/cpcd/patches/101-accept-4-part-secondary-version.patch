@@ -1,0 +1,40 @@
+server_core: accept three or four CPC version words from the secondary
+
+The SBE1V1K EFR32MG21 stock multiprotocol RCP reports its CPC version as
+four numbers (for example 4.2.3.1), i.e. a 16-byte PROP_SECONDARY_CPC_VERSION
+payload. cpcd 4.2.2 allocates a three-element array and rejects anything
+other than exactly 12 bytes, so it aborts with "Cannot get Secondary CPC
+version (obsolete RCP firmware?)". Accept three or four uint32_t values.
+
+diff --git a/server_core/server_core.c b/server_core/server_core.c
+index 44a0dad..b4a6dc5 100644
+--- a/server_core/server_core.c
++++ b/server_core/server_core.c
+@@ -544,16 +544,23 @@ static void property_get_secondary_cpc_version_callback(sl_cpc_system_command_ha
+ {
+   (void) handle;
+ 
+-  uint32_t version[3];
+-  memcpy(version, property_value, 3 * sizeof(uint32_t));
++  uint32_t version[4] = { 0 };
+ 
+   if ( (property_id != PROP_SECONDARY_CPC_VERSION)
+        || (status != SL_STATUS_OK && status != SL_STATUS_IN_PROGRESS)
+-       || (property_value == NULL || property_length != 3 * sizeof(uint32_t))) {
++       || property_value == NULL
++       || property_length < 3 * sizeof(uint32_t)
++       || property_length > sizeof(version)
++       || (property_length % sizeof(uint32_t)) != 0) {
+     FATAL("Cannot get Secondary CPC version (obsolete RCP firmware?)");
+   }
+ 
+-  PRINT_INFO("Secondary CPC v%d.%d.%d", version[0], version[1], version[2]);
++  memcpy(version, property_value, property_length);
++  if (property_length >= 4 * sizeof(uint32_t)) {
++    PRINT_INFO("Secondary CPC v%d.%d.%d.%d", version[0], version[1], version[2], version[3]);
++  } else {
++    PRINT_INFO("Secondary CPC v%d.%d.%d", version[0], version[1], version[2]);
++  }
+   secondary_cpc_version_received = true;
+ }
+ 

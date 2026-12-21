@@ -1,0 +1,42 @@
+#!/bin/sh
+# Pair cpcd with the EFR32MG21 once; the generated key persists across upgrades.
+KEY=/etc/cpcd-binding.key
+CONF=/etc/cpcd.conf
+LOG=/tmp/sbe-bt-pair.log
+
+[ -s "$KEY" ] && exit 0
+[ -c /dev/ttyMSM2 ] || exit 1
+
+# Run cpcd with a wall-clock bound (busybox may not provide timeout).
+run_bounded() {
+	limit="$1"
+	shift
+	"$@" &
+	cmd_pid=$!
+	(
+		sleep "$limit"
+		kill "$cmd_pid" 2>/dev/null
+	) &
+	watch_pid=$!
+	wait "$cmd_pid"
+	rc=$?
+	kill "$watch_pid" 2>/dev/null
+	wait "$watch_pid" 2>/dev/null
+	return "$rc"
+}
+
+logger -t sbe-bt "pairing CPC binding key with EFR32MG21"
+: > "$LOG"
+# Stock radio: bind directly. If it is already bound to another key (old
+# install / stock pairing), unbind once and try again.
+if run_bounded 25 /usr/bin/cpcd -c "$CONF" -b ecdh >>"$LOG" 2>&1 && [ -s "$KEY" ]; then
+	logger -t sbe-bt "CPC binding complete"
+	exit 0
+fi
+run_bounded 20 /usr/bin/cpcd -c "$CONF" -u >>"$LOG" 2>&1 || true
+if run_bounded 25 /usr/bin/cpcd -c "$CONF" -b ecdh >>"$LOG" 2>&1 && [ -s "$KEY" ]; then
+	logger -t sbe-bt "CPC binding complete"
+	exit 0
+fi
+logger -t sbe-bt "CPC binding failed (see $LOG)"
+exit 1
