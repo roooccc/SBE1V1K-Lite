@@ -1,0 +1,5 @@
+#!/bin/sh
+# sbe-bt starts/stops bluetoothd itself according to /etc/config/sbe_bt;
+# remove BlueZ's own boot link so the daemon is not started when disabled.
+[ -x /etc/init.d/bluetoothd ] && /etc/init.d/bluetoothd disable >/dev/null 2>&1
+exit 0

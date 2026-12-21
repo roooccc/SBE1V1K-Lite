@@ -1,2 +1,3 @@
 /etc/cpcd.conf
 /etc/cpcd-binding.key
+/etc/config/sbe_bt

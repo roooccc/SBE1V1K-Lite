@@ -651,6 +651,87 @@ function apply_qos(args) {
 	};
 }
 
+function bt_pid_running(name) {
+	return trim(run_cmd(`pidof ${name} >/dev/null 2>&1 && echo 1 || echo 0`)) == '1';
+}
+
+function get_bt_status() {
+	let c = cursor();
+	let enabled = (c.get('sbe_bt', 'main', 'enabled') != '0');
+	let cpcd_up = bt_pid_running('cpcd');
+	let bridge_up = bt_pid_running('cpc_hci_bridge');
+	let attach_up = bt_pid_running('btattach');
+	let daemon_up = bt_pid_running('bluetoothd');
+
+	let hci_out = run_cmd('hciconfig hci0 2>/dev/null');
+	let present = (index(hci_out, 'hci0:') >= 0);
+	let address = '';
+	let state = '';
+	let m = match(hci_out, /BD Address:\s*([0-9A-F:]{17})/);
+	if (m) address = m[1];
+	for (let line in split(hci_out, '\n')) {
+		let st = trim(line);
+		if (st == 'UP RUNNING' || st == 'UP' || st == 'DOWN') {
+			state = st;
+			break;
+		}
+	}
+
+	let hci_version = '';
+	let manufacturer = '';
+	if (present) {
+		let ver_out = run_cmd('hciconfig hci0 version 2>/dev/null');
+		m = match(ver_out, /HCI Version:\s*([0-9.]+)/);
+		if (m) hci_version = m[1];
+		m = match(ver_out, /Manufacturer:\s*([^\n]+)/);
+		if (m) manufacturer = trim(m[1]);
+	}
+
+	return {
+		enabled: enabled,
+		running: (cpcd_up && bridge_up && attach_up && present),
+		hci_present: present,
+		hci_up: (state == 'UP RUNNING' || state == 'UP'),
+		address: address,
+		state: state,
+		hci_version: hci_version,
+		manufacturer: manufacturer,
+		cpcd: cpcd_up,
+		bridge: bridge_up,
+		attach: attach_up,
+		bluetoothd: daemon_up,
+		cpcd_conf: access('/etc/cpcd.conf'),
+		config: access('/etc/config/sbe_bt')
+	};
+}
+
+function set_bt_enabled(args) {
+	let enabled = (args.enabled === true || args.enabled == 1 || args.enabled == '1');
+	if (!access('/etc/config/sbe_bt'))
+		writefile('/etc/config/sbe_bt', "config sbe_bt 'main'\n\toption enabled '1'\n");
+	let c = cursor();
+	if (!c.get('sbe_bt', 'main')) c.set('sbe_bt', 'main', 'sbe_bt');
+	c.set('sbe_bt', 'main', 'enabled', enabled ? '1' : '0');
+	c.commit('sbe_bt');
+
+	if (enabled) {
+		run_cmd('/etc/init.d/dbus start >/dev/null 2>&1; /etc/init.d/bluetoothd start >/dev/null 2>&1; /etc/init.d/sbe-bt start >/dev/null 2>&1; sleep 2');
+		return {
+			ok: true,
+			enabled: true,
+			message: '蓝牙已开启',
+			bluetooth: get_bt_status()
+		};
+	}
+	run_cmd('/etc/init.d/sbe-bt stop >/dev/null 2>&1; /etc/init.d/bluetoothd stop >/dev/null 2>&1; sleep 1');
+	return {
+		ok: true,
+		enabled: false,
+		message: '蓝牙已关闭',
+		bluetooth: get_bt_status()
+	};
+}
+
 const methods = {
 	emmc_status: {
 		call: () => ({ emmc: get_emmc_health() })
@@ -707,6 +788,15 @@ const methods = {
 			note: 'string'
 		},
 		call: (req) => set_device_name(req.args)
+	},
+	bt_status: {
+		call: () => ({ bluetooth: get_bt_status() })
+	},
+	bt_set_enabled: {
+		args: {
+			enabled: true
+		},
+		call: (req) => set_bt_enabled(req.args)
 	},
 	confirm_net: {
 		args: {},

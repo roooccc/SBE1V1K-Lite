@@ -23,7 +23,8 @@ lacks() { ! grep -qF -- "$2" "$1"; }
 
 # Custom views that do not use LuCI form.Map must hide the generic footer.
 for f in "$VIEWS/home.js" "$VIEWS/device-management.js" \
-         "$TBOX/emmc.js" "$TBOX/mesh.js" "$TBOX/roaming.js" "$TBOX/gameqos2.js"; do
+         "$TBOX/emmc.js" "$TBOX/mesh.js" "$TBOX/roaming.js" "$TBOX/gameqos2.js" \
+         "$TBOX/bluetooth.js"; do
 	n=${f#"$TOP"/}
 	check "$n hides save footer" has "$f" 'handleSave: null'
 	check "$n hides apply footer" has "$f" 'handleSaveApply: null'
@@ -46,7 +47,8 @@ for pair in \
 	"sbetoolbox/emmc:emmc.js" \
 	"sbetoolbox/mesh:mesh.js" \
 	"sbetoolbox/roaming:roaming.js" \
-	"sbetoolbox/gameqos2:gameqos2.js"; do
+	"sbetoolbox/gameqos2:gameqos2.js" \
+	"sbetoolbox/bluetooth:bluetooth.js"; do
 	want=${pair%%:*}; file=${pair#*:}
 	check "menu $want exists" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/luci/menu.d/luci-app-sbe-toolbox.json" "\"path\": \"$want\""
 	check "view $file exists" test -f "$TBOX/$file"
@@ -57,6 +59,17 @@ check "acl grants qos_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/sh
 check "acl grants apply_qos" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" 'apply_qos'
 check "toolbox exposes qos_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'qos_status:'
 check "toolbox validates WAN ifname" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'valid_ifname'
+
+# Bluetooth status/switch methods must be granted by ACL and exposed by rpcd backend.
+check "acl grants bt_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" 'bt_status'
+check "acl grants bt_set_enabled" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" 'bt_set_enabled'
+check "toolbox exposes bt_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'bt_status:'
+check "toolbox exposes bt_set_enabled" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'bt_set_enabled:'
+check "bluetooth view exposes switch" has "$TBOX/bluetooth.js" 'callSetEnabled'
+check "bluetooth view renders adapter status" has "$TBOX/bluetooth.js" 'hci_present'
+check "flash helper uses on-board UART" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" '/usr/sbin/xmodem_send'
+check "flash helper toggles EFR32 reset/boot GPIOs" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" 'gpio576'
+check "xmodem sender uses H4-independent 115200 CRTSCTS" has "$TOP/package/silabs/sbe-bt/xmodem_send.c" 'CRTSCTS'
 
 # Mesh sync accepts tokens only from the header and uses shared helpers.
 MESH="$TOP/package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync"

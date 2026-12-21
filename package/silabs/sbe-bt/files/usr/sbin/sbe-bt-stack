@@ -3,6 +3,9 @@
 SOCK=/dev/shm/cpcd/cpcd_0/ctrl.cpcd.sock
 RUNDIR=/var/run/sbe-bt
 mkdir -p "$RUNDIR" || exit 1
+# Drop any stale bridge/attach from an interrupted previous run.
+killall cpc_hci_bridge btattach 2>/dev/null || true
+rm -f "$RUNDIR/pts_hci"
 
 # If the bridge loses the CPC endpoint, restart cpcd too: the endpoint stays
 # busy on the old daemon instance and a bridge-only respawn would loop on EAGAIN.
@@ -75,7 +78,7 @@ sleep 1
 logger -t sbe-bt "hci0 ready (CPC-HCI bridge)"
 
 while kill -0 "$BRIDGE_PID" 2>/dev/null && kill -0 "$ATTACH_PID" 2>/dev/null; do
-	sleep 10
+	sleep 1
 done
 logger -t sbe-bt "CPC-HCI bridge or btattach exited"
 restart_cpcd

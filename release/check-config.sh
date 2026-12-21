@@ -28,13 +28,16 @@ need 'CONFIG_PACKAGE_libcpc=y'
 need 'CONFIG_PACKAGE_cpcd=y'
 need 'CONFIG_PACKAGE_cpc-hci-bridge=y'
 need 'CONFIG_PACKAGE_bluez-utils=y'
+need 'CONFIG_PACKAGE_bluez-utils-extra=y'
+need 'CONFIG_PACKAGE_bluez-daemon=y'
+need 'CONFIG_PACKAGE_dbus=y'
 need 'CONFIG_PACKAGE_sbe-bt=y'
 # QCA feed overrides must be active (see release/feeds.sh)
 grep -q '^CONFIG_OVERRIDE_PKGS="hostapd mac80211 qca-nss-dp qca-ssdk wifi-scripts"$' "$C" || { echo "check-config: feed overrides differ: $(grep ^CONFIG_OVERRIDE_PKGS "$C")"; fail=1; }
 for d in prpl_freedom qcom_alxx qcom_db-al01-c2 qcom_rdp433; do
 	deny "CONFIG_TARGET_DEVICE_ipq95xx_generic_DEVICE_$d=y"
 done
-for p in bluez-daemon sbe1v1k-cpc sbe1v1k-bt-gateway; do
+for p in sbe1v1k-cpc sbe1v1k-bt-gateway; do
 	deny "CONFIG_PACKAGE_$p=y"
 done
 # The Lite profile must not silently regress to the QSDK_Open bring-up set.

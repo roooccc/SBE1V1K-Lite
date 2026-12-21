@@ -1,0 +1,54 @@
+#!/bin/sh
+# Flash the on-board EFR32MG21 RCP (Gecko Bootloader + XMODEM CRC over UART).
+# Usage: sbe-bt-flash /path/to/firmware.gbl
+GBL="$1"
+DEV=/dev/ttyMSM2
+
+if [ -z "$GBL" ] || [ ! -f "$GBL" ]; then
+	echo "usage: $0 /path/to/firmware.gbl" >&2
+	exit 1
+fi
+[ -c "$DEV" ] || { echo "$DEV not found" >&2; exit 1; }
+[ -x /usr/sbin/xmodem_send ] || { echo "/usr/sbin/xmodem_send not found" >&2; exit 1; }
+
+# Keep cpcd/bridge/btattach away from the UART while the bootloader owns it.
+/etc/init.d/sbe-bt stop >/dev/null 2>&1 || true
+sleep 1
+killall cpcd cpc_hci_bridge btattach bluetoothd 2>/dev/null || true
+sleep 1
+
+# EFR32 reset = gpio554 (TLMM42, active low), boot = gpio576 (TLMM64, active low).
+cd /sys/class/gpio || exit 1
+for n in 554 576; do
+	[ -d "gpio$n" ] || echo "$n" > ./export
+done
+echo out > gpio576/direction
+echo 0 > gpio576/value
+echo out > gpio554/direction
+echo 1 > gpio554/value
+sleep 1
+echo 0 > gpio554/value
+sleep 1
+echo 1 > gpio554/value
+sleep 2
+
+echo "Flashing $GBL ..."
+/usr/sbin/xmodem_send "$DEV" "$GBL"
+rc=$?
+
+# Leave bootloader mode (boot high) and pulse reset so the new app starts.
+sleep 2
+echo 1 > gpio576/value
+sleep 1
+echo 0 > gpio554/value
+sleep 1
+echo 1 > gpio554/value
+sleep 2
+
+if [ "$rc" -eq 0 ]; then
+	echo "Flash complete; restarting Bluetooth stack"
+else
+	echo "Flash failed (rc=$rc); restarting Bluetooth stack" >&2
+fi
+/etc/init.d/sbe-bt start >/dev/null 2>&1 || true
+exit "$rc"

@@ -32,6 +32,17 @@
 			"acl": [ "luci-app-sbe-toolbox" ]
 		}
 	},
+	"admin/network/bluetooth": {
+		"title": "蓝牙 (BLE)",
+		"order": 38,
+		"action": {
+			"type": "view",
+			"path": "sbetoolbox/bluetooth"
+		},
+		"depends": {
+			"acl": [ "luci-app-sbe-toolbox" ]
+		}
+	},
 	"admin/network/game-qos": {
 		"title": "游戏低延迟",
 		"order": 37,

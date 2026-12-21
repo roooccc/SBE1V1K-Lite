@@ -6,9 +6,11 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 ## 下载
 
-当前版本 **v1.5.18**。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发，随 `SBE1V1K-Flasher` 刷机包提供。
+当前版本 **v1.5.19**。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发，随 `SBE1V1K-Flasher` 刷机包提供。
 
-> **刷机前必读**：本固件已不再基于 Wiro U-Boot。刷固件前必须先刷入通用 YYH http-uboot Chainloader `yyh-http-uboot-sbe1v1k-chainloader.itb`（在 `SBE1V1K-Flasher` 包内），再刷 `SBE1V1K-Lite-1.5.18-sysupgrade.bin`；Wiro U-Boot / Chainloader 仅用于旧版 ≤1.5.15 回退或布局迁移过渡。
+> **刷机前必读**：本固件已不再基于 Wiro U-Boot。刷固件前必须先刷入通用 YYH http-uboot Chainloader `yyh-http-uboot-sbe1v1k-chainloader.itb`（在 `SBE1V1K-Flasher` 包内），再刷 `SBE1V1K-Lite-1.5.19-sysupgrade.bin`；Wiro U-Boot / Chainloader 仅用于旧版 ≤1.5.15 回退或布局迁移过渡。
+
+v1.5.19 新增板载 Silicon Labs EFR32MG21 蓝牙 LE（BLE HCI 5.4）：cpcd 4.9.1 经 CPC 连接 `/dev/ttyMSM2`，`cpc_hci_bridge` + `btattach` 生成 `hci0`，BlueZ 5.72 `bluetoothd` + D-Bus 提供标准蓝牙栈；新增 LuCI `网络 → 蓝牙` 开关和状态页（`/etc/config/sbe_bt`，默认开启），并提供 `/usr/sbin/sbe-bt-flash` 在设备上通过内部 UART 以 XMODEM 更新 EFR32 RCP 固件。EFR32 RCP 固件独立存放在芯片 Flash 中，升级路由固件不会清除。
 
 v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sbe-ppe-qos`、`sbe-qos`、`sbe_qos`、`sbe_devices`、`sbe-mesh-sync`、`/usr/share/sbe`、`sbetoolbox/*`），并新增 `98-sbe-legacy-migrate` 自动迁移旧 QoS 配置、设备别名、同步 key 与 cron；Mesh 同步请求头/路径/令牌改为 SBE 命名，多台组网需全部升级到 1.5.18。v1.5.17 修复 1.5.16 冷启动 5G 二次重配（重复 60 秒 DFS CAC）和无线页 5G 频率/频宽误显为 6.13 GHz / NOHT 的问题。v1.5.16 起改为标准 OpenWrt mainline 布局（P25 0:HLOS 7 MiB / P27 rootfs 122 MiB / P29 rootfs_data 512 MiB / Chainloader 在 rsvd_2），不再依赖 Wiro webfix U-Boot。保留 Linux 6.6.116、1594 个内核补丁、PPE 硬件 QoS、5GHz 信道锁定、NAT66、Mesh/漫游、原生首页等 Lite 功能；Nikki/Mihomo 默认关闭。
 
@@ -22,8 +24,8 @@ v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sb
 - **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI 与 `_()` i18n；原生首页（`admin/home`）、设备管理、网络向导、性能选项；自定义页面统一 h2 标题
 - **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
-- **系统工具箱**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟
-- **网络服务**：AdBlock、UPnP、Turbo ACC
+- **蓝牙（BLE）**：板载 EFR32MG21 多协议 RCP（CPC over `/dev/ttyMSM2`，460800）提供 BLE HCI 5.4；内核 `btattach` 生成 `hci0`，BlueZ 5.72 + D-Bus 提供 `bluetoothctl` / `btmgmt` / dbus API；LuCI `网络 → 蓝牙` 开关和状态页，关闭时停止 cpcd / cpc_hci_bridge / btattach / bluetoothd；内置 `/usr/sbin/sbe-bt-flash` 在线更新 EFR32 RCP 固件
+- **系统工具箱**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟、蓝牙状态/开关
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
 - **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
@@ -37,7 +39,7 @@ v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sb
 - **诊断工具**：`tcpdump`、`file`/`libmagic`、`openssl-util`（TLS 库 `libopenssl3` 仍保留，供 wpad/wget 等使用）
 - **SMB / 文件共享**：ksmbd、Samba4、luci-app-filetransfer、SFTP
 - **存储 / RAID / LUKS**：NTFS-3G、dosfstools、mdadm、LVM2、cryptsetup、FUSE
-- **外设**：USB 打印机/p910nd、minicom/remserial/lrzsz、Bluetooth、USB 网卡、智能卡/PKI
+- **外设**：USB 打印机/p910nd、minicom/remserial/lrzsz、USB 网卡、智能卡/PKI（经典蓝牙音频 / 智能家居中枢不包含；仅保留板载 EFR32MG21 BLE）
 - **调试 / 跑分**：perf、gdb、valgrind、strace、coremark、iozone、内核 debug info、ATH_DEBUG、udebug
 - **容器 / 服务**：Docker / dockerd / containerd / docker-compose、HAProxy
 - **主题**：Argon（改用 OpenWrt 原生 Bootstrap，减少约 0.6 MB 主题资源）
@@ -85,6 +87,7 @@ v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sb
   - `网络 → Turbo ACC 网络加速`：QCA 硬件加速（PPE + SFE）、Shortcut-FE、Fullcone NAT、IPv6 Full Cone NAT、BBR
   - `网络 → 游戏低延迟`：高通 PPE 硬件队列 QoS（游戏/语音小包优先、VIP 设备优先、上传带宽整形），默认关闭；开启后由 PPE 硬件队列接管 WAN 上传，设备管理中的上传限速会暂时让位（下载限速继续生效）
   - `网络 → 防火墙`：区域「常规设置」提供显性的「IPv6 地址伪装（NAT66）」开关
+  - `网络 → 蓝牙`：板载 EFR32MG21 BLE 开关与状态页（适配器地址、HCI 版本、厂商、`hci0` 状态、cpcd / bridge / btattach / bluetoothd 进程状态）
   - `网络 → 6GHz Mesh 组网`、`网络 → 无线漫游配置`
 - **状态**：`状态 → 概览` 显示「硬件转发 (高通 PPE/ECM)」状态与流表计数（PPE 硬件流 / SFE 加速流 / 总追踪连接数）
 - **服务**：`服务 → Nikki`：应用配置、订阅/配置档案、Mixin、代理配置、配置编辑器、日志
@@ -154,12 +157,87 @@ config tuning 'tuning'
 /etc/init.d/sbe-net-tune restart
 ```
 
+## 蓝牙（BLE）与 EFR32 RCP 刷机
+
+SBE1V1K 的 IPQ9574 没有内置蓝牙，板载一颗 Silicon Labs **EFR32MG21** 多协议 RCP，通过 `/dev/ttyMSM2`（460800 8N1）与主机通信。Lite 的蓝牙链路为：
+
+```
+EFR32MG21 (RCP: BLE HCI + CPC)
+  -> /dev/ttyMSM2 -> cpcd 4.9.1 (CPC v4.5 / Protocol v5)
+  -> cpc_hci_bridge (CPC endpoint 14) -> /var/run/sbe-bt/pts_hci
+  -> btattach -P h4 -> hci0 (HCI 5.4, Silicon Labs 767)
+  -> bluetoothd (BlueZ 5.72) + dbus-daemon
+```
+
+- **LuCI 页面**：`网络 → 蓝牙`。开关写入 `/etc/config/sbe_bt` 的 `main.enabled` 并执行 `/etc/init.d/sbe-bt start|stop`；关闭时停止 `cpcd`、`cpc_hci_bridge`、`btattach`、`bluetoothd`（`dbus-daemon` 保留运行），状态页显示适配器 MAC、HCI 版本、厂商、`hci0` 状态及各进程。默认开启，重启后保持开关状态。
+- **命令行**：
+
+  ```bash
+  uci set sbe_bt.main.enabled='1'   # 0 关闭，1 开启
+  uci commit sbe_bt
+  /etc/init.d/sbe-bt restart
+  ubus call sbe-toolbox bt_status '{}'
+  bluetoothctl list && bluetoothctl show
+  hcitool -i hci0 lescan --duplicates
+  ```
+
+- **主机配置**：`/etc/cpcd.conf` 使用 `uart_device_file: /dev/ttyMSM2`、`uart_device_baud: 460800`、`uart_hardflow: false`、`disable_encryption: true`，并配合 `cpcd 4.9.1` 的 `101-allow-uart-flow-mismatch.patch`（板子 CTS/RTS 引脚与 RCP 固件定义不一致，将流控不匹配由 FATAL 降为 WARN）。`/etc/config/sbe_bt` 与 `/etc/cpcd.conf` 升级时通过 `keep.d` 保留。
+- **使用注意**：当前 RCP 固件不响应 `Read Local Name`（`hciconfig hci0 up` 可能打印 `Can't read local name ... I/O error`），不影响 `lescan` 和广播；`bluetoothctl` 需要 `bluetoothd` 运行并已启动 `hci0`，首次使用可执行 `bluetoothctl power on`。
+
+### 刷写 / 更新 EFR32 RCP 固件
+
+正常情况下 Lite 镜像已包含所需主机组件，但 **EFR32 芯片里的 RCP 应用固件独立于路由固件**；若芯片应用区为空（串口会停在 `Gecko Bootloader` 的 `BL >` 菜单），或需要更新 RCP，请用路由器自带的 `/usr/sbin/sbe-bt-flash` 刷写：
+
+1. 准备 GBL 固件。当前验证可用的是公开项目 `Nerivec/silabs-firmware-builder` Release `v2024.6.2` 的资产（多协议 RCP：OpenThread + Zigbee + BLE HCI over CPC，USART0 PA5/PA6，CTS PC1/RTS PA4，460800，CPC security disabled）：
+
+   - 文件：`aeotec_zga008_rcp-uart-802154-blehci-hw_460800_2024.6.2.gbl`（229,892 字节）
+   - 地址：`https://github.com/Nerivec/silabs-firmware-builder/releases/download/v2024.6.2/aeotec_zga008_rcp-uart-802154-blehci-hw_460800_2024.6.2.gbl`
+   - SHA-256：`0bfca287b31c2c9e60a51877f2e46b7ef2f4692b5ee4ad850d93d770103f49ea`
+
+   可通过 `scp` 上传到 `/tmp/rcp.gbl` 或在设备上用 `wget` 下载，并核对 SHA-256。
+
+2. 在路由器 SSH 中执行（期间会短暂停止蓝牙服务，约 40 秒）：
+
+   ```bash
+   /usr/sbin/sbe-bt-flash /tmp/rcp.gbl
+   ```
+
+   脚本会停止蓝牙栈，驱动 EFR32 的复位脚 `gpio554`（TLMM42，低有效）和启动脚 `gpio576`（TLMM64，低有效）进入 Gecko Bootloader，用 `/usr/sbin/xmodem_send` 在 115200 8N1 + CRTSCTS 下以 XMODEM CRC 发送 GBL，成功后复位启动新应用并重新启动蓝牙栈。成功时输出 `Serial upload complete` 且 `sbe-bt-flash` 返回 0。
+
+3. 验证：
+
+   ```bash
+   ubus call sbe-toolbox bt_status '{}'    # running=true, hci_up=true, state=UP RUNNING, hci_version=5.4
+   logread | grep -E 'cpcd\[|sbe-bt' | tail -20   # 可见 Secondary Protocol v5 / Secondary CPC v4.5.0 / bitrate 460800
+   hciconfig hci0 && hcitool -i hci0 lescan --duplicates
+   ```
+
+4. 手动兜底（`sbe-bt-flash` 不可用或需排查时）：
+
+   ```bash
+   /etc/init.d/sbe-bt stop
+   sleep 1
+   cd /sys/class/gpio
+   [ -d gpio554 ] || echo 554 > export
+   [ -d gpio576 ] || echo 576 > export
+   echo out > gpio576/direction; echo 0 > gpio576/value   # 启动脚拉低：进入 bootloader
+   echo out > gpio554/direction; echo 1 > gpio554/value
+   sleep 1; echo 0 > gpio554/value; sleep 1; echo 1 > gpio554/value; sleep 2
+   /usr/sbin/xmodem_send /dev/ttyMSM2 /tmp/rcp.gbl
+   sleep 2; echo 1 > gpio576/value                       # 启动脚拉高：运行应用
+   sleep 1; echo 0 > gpio554/value; sleep 1; echo 1 > gpio554/value; sleep 2
+   /etc/init.d/sbe-bt start
+   ```
+
+> 注意：Gecko Bootloader 本身在芯片的 bootloader 区，常规刷 GBL 不会改动它；但刷写过程中断电可能损坏应用区（通常可再次进入 bootloader 重刷）。本固件使用 460800 + `disable_encryption: true` 的主机配置，替换为其它 RCP 固件时需保持波特率/CPC 安全配置匹配，否则请同步调整 `/etc/cpcd.conf` 或改用原厂配对流程。EFR32 RCP 固件来自上述第三方公开Release，不在本仓库镜像内分发。
+
 ## 配置与升级注意
 
 - **Nikki / Mihomo**：默认关闭（`/etc/config/nikki` 默认 `enabled='0'`），不会自动启动；需要时在 `服务 → Nikki` 页面开启并应用，或执行 `uci set nikki.config.enabled='1' && uci commit nikki && /etc/init.d/nikki restart`。镜像保留 `/etc/rc.d/S99nikki` 启动链接与核心 `/usr/bin/mihomo`，开启后可随系统启动；配置文件位于 `/etc/nikki/`（`/etc/config/nikki`、`/etc/nikki/profiles/`、`/etc/nikki/subscriptions/`、`/etc/nikki/mixin.yaml` 等），升级时通过 `/lib/upgrade/keep.d/nikki` 保留
 - **iStore / 软件包**：应用数据保留；iStore 自升级接口已禁用（避免覆盖定制「软件包」标签），日常请通过 iStore 的「软件包」标签或应用商店更新组件；「软件包」标签更新列表/安装/升级与 iStore 一样默认走 IPv4（`istore.istore.ipv4=1`），如 IPv6 正常可执行 `uci set istore.istore.ipv4='0' && uci commit istore` 恢复双栈
 - **Nikki 订阅 / GeoIP**：订阅编辑中的 User-Agent 默认使用 `clash.meta`（Mihomo 格式；部分服务商对 `clash` 返回空节点，可在订阅中手动修改）；GeoIP/GeoSite 数据默认使用固定提交的 jsDelivr 镜像下载（可在 Nikki 的「混入配置 → GeoX Config」中改回 GitHub 或自定义地址），避免默认 GitHub 下载超时导致核心测试失败、显示「未在运行」
 - **性能选项 / Turbo ACC**：`系统 → 性能选项` 负责 Wi-Fi 7、CPU 调频（governor / 采样间隔 / 上调阈值）、Mesh fast_xmit 策略与 conntrack 上限；Fullcone NAT、QCA ECM、Shortcut-FE、BBR 统一在 `网络 → Turbo ACC 网络加速`
+- **蓝牙配置**：`/etc/config/sbe_bt` 通过 `/lib/upgrade/keep.d/sbe-bt` 保留，默认 `main.enabled='1'`；升级路由固件不会擦除 EFR32 芯片里的 RCP 固件。`/etc/rc.d/S96sbe-bt` 负责启动，`bluetoothd` 自身的启动链接由 `/etc/uci-defaults/99-sbe-bt` 关闭，统一由 `sbe-bt` 管理
 - **默认 root 密码**：仍为出厂脚本 `97-factory-password` 设置的 `password`，升级不会重置用户已修改的密码
 
 ## 来源与许可证
