@@ -6,9 +6,11 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 ## 下载
 
-最新固件与刷机说明见 [Releases](https://github.com/roooccc/SBE1V1K-Lite/releases/latest)（当前版本 **v1.5.15**）。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发。
+当前版本 **v1.5.18**。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发，随 `SBE1V1K-Flasher` 刷机包提供。
 
-v1.5.15 修复 v1.5.14 冷启动默认无线配置未生效的问题：镜像中的 `01-wifi-detect` 会加载未安装的可选脚本 `/lib/wifi/mac80211.sh` 而提前退出，导致无线配置未被 SBE 出厂布局修正（SSID 变成 OpenWrt、2.4G/5G/6G 同名、所有频段默认关闭）。现已将出厂布局与迁移直接挂到必然执行的 `10-wifi-detect` 的 `wifi config` 之后、拉起无线之前，冷启动一次生成 `spectrum_2.4G` / `spectrum_5G` / `spectrum_6G` 并默认开启。v1.5.14 的首次启动无线并发重载修复、5G 反复重启/DFS CAC 重新计时修复保持包含；其余内容与 v1.5.13 相同：精简固件体积约 3 MiB、修复启动/服务日志报错、更新 6GHz Mesh 组网与无线漫游页面；Nikki/Mihomo 默认关闭，用户在「服务 → Nikki」手动开启；保留 PPE 硬件 QoS、5GHz 信道锁定、NAT66 等既有特性，Linux 6.6.116 与 1594 个内核补丁。
+> **刷机前必读**：本固件已不再基于 Wiro U-Boot。刷固件前必须先刷入通用 YYH http-uboot Chainloader `yyh-http-uboot-sbe1v1k-chainloader.itb`（在 `SBE1V1K-Flasher` 包内），再刷 `SBE1V1K-Lite-1.5.18-sysupgrade.bin`；Wiro U-Boot / Chainloader 仅用于旧版 ≤1.5.15 回退或布局迁移过渡。
+
+v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sbe-ppe-qos`、`sbe-qos`、`sbe_qos`、`sbe_devices`、`sbe-mesh-sync`、`/usr/share/sbe`、`sbetoolbox/*`），并新增 `98-sbe-legacy-migrate` 自动迁移旧 QoS 配置、设备别名、同步 key 与 cron；Mesh 同步请求头/路径/令牌改为 SBE 命名，多台组网需全部升级到 1.5.18。v1.5.17 修复 1.5.16 冷启动 5G 二次重配（重复 60 秒 DFS CAC）和无线页 5G 频率/频宽误显为 6.13 GHz / NOHT 的问题。v1.5.16 起改为标准 OpenWrt mainline 布局（P25 0:HLOS 7 MiB / P27 rootfs 122 MiB / P29 rootfs_data 512 MiB / Chainloader 在 rsvd_2），不再依赖 Wiro webfix U-Boot。保留 Linux 6.6.116、1594 个内核补丁、PPE 硬件 QoS、5GHz 信道锁定、NAT66、Mesh/漫游、原生首页等 Lite 功能；Nikki/Mihomo 默认关闭。
 
 ## 主要功能
 
