@@ -1,8 +1,9 @@
 #!/bin/bash
 # Assemble and verify release artifacts for one built version.
 # Output: bin/release/<version>/
-#   sbe1v1k-<v>-sysupgrade.bin   kernel32 raw image: the only flashable deliverable (recovery page, sysupgrade, LuCI)
-#   sbe1v1k-<v>-fit-uImage.itb, sbe1v1k-<v>-root.squashfs, sbe1v1k-<v>-fdt1.dtb
+#   sbe1v1k-<v>-sysupgrade.bin   standard OpenWrt sysupgrade tar (CONTROL + kernel FIT + squashfs root) + metadata; mainline layout
+#   sbe1v1k-<v>-mainline-raw.bin FIT at 0 + squashfs at 7 MiB (YYH http-uboot raw recovery image)
+#   sbe1v1k-<v>-fit-uImage.itb, sbe1v1k-<v>-root.squashfs, sbe1v1k-<v>-fdt1.dtb, sbe1v1k-<v>-initramfs.itb
 #   manifest/{packages.txt,config,seed,pins/*,source.txt}, SHA256SUMS, verify.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,19 +31,25 @@ fails=0
 chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails+1)); fi; }
 
 {
-# ---- raw kernel32 layout (webfix recovery + platform.sh) -----------------
-sz=$(stat -c %s "$SU")
-chk "R1 FIT magic d00dfeed"            '[ "$(head -c4 "$SU" | xxd -p)" = d00dfeed ]'
-chk "R2 size in (32MiB,65MiB] ($sz)"    '[ $sz -gt $((32*MiB)) ] && [ $sz -le $((65*MiB)) ]'
-chk "R3a 7MiB zero"                    '[ "$(dd if="$SU" bs=1 skip=$((7*MiB)) count=4096 status=none | tr -d "\0" | wc -c)" = 0 ]'
-chk "R3b 32MiB = hsqs"                 '[ "$(dd if="$SU" bs=1 skip=$((32*MiB)) count=4 status=none)" = hsqs ]'
-dd if="$SU" of="$W/root.squashfs" bs=$MiB skip=32 status=none
+# ---- standard OpenWrt sysupgrade tar + mainline layout ----------------------
+tar xOf "$SU" sysupgrade-askey_sbe1v1k/CONTROL > "$W/control" 2>/dev/null
+chk "R1 CONTROL BOARD=askey_sbe1v1k + SBE1V1K_LAYOUT=mainline" 'grep -qx "BOARD=askey_sbe1v1k" "$W/control" && grep -qx "SBE1V1K_LAYOUT=mainline" "$W/control"'
+tar xOf "$SU" sysupgrade-askey_sbe1v1k/kernel > "$W/kernel.itb" 2>/dev/null
+tar xOf "$SU" sysupgrade-askey_sbe1v1k/root > "$W/root.squashfs" 2>/dev/null
+ks=$(stat -c %s "$W/kernel.itb"); rs=$(stat -c %s "$W/root.squashfs")
+chk "R2 kernel FIT <= 7 MiB ($ks)"      '[ "$ks" -le $((7*MiB)) ] && [ "$(head -c4 "$W/kernel.itb" | xxd -p)" = d00dfeed ]'
+chk "R3 root squashfs <= 122 MiB ($rs)" '[ "$rs" -le $((122*MiB)) ] && [ "$(head -c4 "$W/root.squashfs")" = hsqs ]'
 read -r used ver < <(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(96);print(struct.unpack_from('<Q',d,40)[0],struct.unpack_from('<H',d,28)[0])" "$W/root.squashfs")
-chk "R4 squashfs v4 bytes_used<=payload" '[ "$ver" = 4 ] && [ $used -le $((sz-32*MiB)) ]'
+chk "R4 squashfs v4 bytes_used<=root member" '[ "$ver" = 4 ] && [ $used -le $rs ]'
 fs=$(stat -c %s "$FIT")
-chk "R6 embedded FIT == itb"           'cmp -s -n $fs "$SU" "$FIT"'
+chk "R5 kernel member == itb"           'cmp -s "$W/kernel.itb" "$FIT"'
 truncate -s "$used" "$W/root.squashfs"
-# in-OS sysupgrade matches this list against the board's own name
+cp "$FIT" "$W/raw.bin"
+truncate -s $((7*MiB)) "$W/raw.bin"
+cat "$W/root.squashfs" >> "$W/raw.bin"
+rw=$(stat -c %s "$W/raw.bin")
+chk "R6 mainline raw: FIT@0, hsqs@7MiB, <=129MiB ($rw)" '[ "$(head -c4 "$W/raw.bin" | xxd -p)" = d00dfeed ] && [ "$(dd if="$W/raw.bin" bs=1 skip=$((7*MiB)) count=4 status=none)" = hsqs ] && [ "$rw" -le $((129*MiB)) ]'
+# in-OS sysupgrade matches the metadata supported_devices list against board_name
 staging_dir/host/bin/fwtool -i "$W/meta.json" "$SU" 2> /dev/null
 chk "M1 metadata supports askey,sbe1v1k" 'grep -q "\"askey,sbe1v1k\"" "$W/meta.json"'
 chk "M2 metadata version = $V"         'grep -q "\"version\": \"$V\"" "$W/meta.json"'
@@ -80,7 +87,7 @@ chk "C14 WAN TSO re-applied after WAN ifup (dynamic WAN)" '[ -x "$R/etc/hotplug.
 chk "C15 no HAProxy in slim build" '[ ! -e "$R/usr/sbin/haproxy" ] && [ ! -e "$R/etc/uci-defaults/97-sbe-sample-services" ]'
 chk "C16 ECM SFE stats sync waits without counting as load" 'grep -q -a "schedule_timeout_idle" "$R/lib/modules/6.6.116/ecm.ko"'
 chk "C19 opkg database rebuilt after an upgrade that kept settings" '[ -x "$R/etc/init.d/sbe-opkg-db" ] && grep -q "^START=13$" "$R/etc/init.d/sbe-opkg-db" && [ -L "$R/etc/rc.d/S13sbe-opkg-db" ]'
-chk "C20 Wiro U-Boot guard + WIRO-SBE1V1K raw image support" '[ -x "$R/etc/init.d/sbe-uboot-guard" ] && [ -L "$R/etc/rc.d/S98sbe-uboot-guard" ] && grep -q "WIRO-SBE1V1K" "$R/lib/upgrade/platform.sh" && grep -q "Wiro-Orangeyoo-webfix" "$R/lib/upgrade/platform.sh"'
+chk "C20 mainline layout + generic U-Boot (no Wiro guard)" '[ ! -e "$R/etc/init.d/sbe-uboot-guard" ] && [ ! -L "$R/etc/rc.d/S98sbe-uboot-guard" ] && ! grep -q "Wiro-Orangeyoo-webfix\|WIRO-SBE1V1K" "$R/lib/upgrade/platform.sh" && grep -q "SBE1V1K_LAYOUT=mainline" "$R/lib/upgrade/platform.sh" && grep -q "bs=1M count=7" "$R/lib/upgrade/platform.sh" && grep -q "p27\$/p29" "$R/etc/uci-defaults/99-z-overlay-selfheal"'
 chk "C23 Qualcomm firmware notice present" '[ -f "$R/lib/firmware/ath12k/QCN92XX/hw1.0/Notice.txt" ] && [ -f "$R/lib/firmware/ath12k/QCN9274/hw1.0/Notice.txt" ] && grep -q "Qualcomm Atheros" "$R/lib/firmware/ath12k/QCN92XX/hw1.0/Notice.txt"' 
 chk "C22 Wi-Fi performance switch present and default off" '[ -x "$R/etc/init.d/sbe-wifi-performance" ] && grep -q "option wifi_performance .0." "$R/etc/config/sbe_tuning" && grep -q "option wifi_2g_he40 .0." "$R/etc/config/sbe_tuning" && [ -f "$R/www/luci-static/resources/view/sbe-hardware/performance.js" ]'
 chk "C18 Nikki boot link present (disabled by default); no service-switch/cleanup leftovers; removed VPN/proxy absent" '[ -x "$R/etc/init.d/nikki" ] && [ -L "$R/etc/rc.d/S99nikki" ] && [ -f "$R/etc/config/nikki" ] && grep -qE "option .enabled. .0." "$R/etc/config/nikki" && [ ! -e "$R/etc/init.d/sbe-services" ] && [ ! -L "$R/etc/rc.d/S99sbe-services" ] && [ ! -e "$R/etc/uci-defaults/99-sbe-services" ] && [ ! -e "$R/etc/uci-defaults/99-sbe-legacy-cleanup" ] && ! grep -q "nikki_enabled\|tailscale_enabled\|zerotier_enabled\|openclash_enabled" "$R/etc/config/sbe_tuning" && [ ! -e "$R/etc/init.d/openclash" ] && [ ! -e "$R/etc/init.d/tailscale" ] && [ ! -e "$R/etc/init.d/zerotier" ] && [ ! -e "$R/etc/init.d/ddns" ] && [ ! -L "$R/etc/rc.d/S99haproxy" ]'
@@ -125,8 +132,10 @@ fails=$(grep -c '^FAIL' "$OUT/verify.txt" || true)
 
 cp "$SU" "$OUT/$B-sysupgrade.bin"
 cp "$FIT" "$OUT/$B-fit-uImage.itb"
-dd if="$SU" of="$OUT/$B-root.squashfs" bs=$MiB skip=32 status=none
-truncate -s "$(python3 -c "import struct,sys;print(struct.unpack_from('<Q',open(sys.argv[1],'rb').read(48),40)[0])" "$OUT/$B-root.squashfs")" "$OUT/$B-root.squashfs"
+cp "$W/root.squashfs" "$OUT/$B-root.squashfs"
+cp "$W/raw.bin" "$OUT/$B-mainline-raw.bin"
+INIT=$(find "$IMG" -maxdepth 1 -name "$PAT-initramfs-fit-uImage.itb" ! -name "*-dev-*" | head -1)
+[ -z "$INIT" ] || cp "$INIT" "$OUT/$B-initramfs.itb"
 cp .config "$OUT/manifest/config"
 cp release/config/sbe1v1k.seed "$OUT/manifest/seed"
 cp -r release/pins "$OUT/manifest/pins"

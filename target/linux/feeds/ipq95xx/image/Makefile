@@ -1,6 +1,18 @@
 include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/image.mk
 
+# SBE1V1K-Lite standard OpenWrt sysupgrade tar for the mainline profile.
+# Extends scripts/sysupgrade-tar.sh with the YYH http-uboot layout marker in
+# CONTROL so HTTP recovery and in-OS sysupgrade agree on the partition map.
+define Build/sbe1v1k-sysupgrade-tar
+	sh $(TOPDIR)/scripts/sysupgrade-tar.sh \
+		--board askey_sbe1v1k \
+		--layout mainline \
+		--kernel $(call param_get_default,kernel,$(1),$(IMAGE_KERNEL)) \
+		--rootfs $(call param_get_default,rootfs,$(1),$(IMAGE_ROOTFS)) \
+		$@
+endef
+
 define Device/Default
 	PROFILES := Default
 	DTS_DIR := $(LINUX_DIR)/arch/$(LINUX_KARCH)/boot/dts/$(if $(CONFIG_TARGET_ipq95xx_generic)$(CONFIG_LINUX_6_6),qcom)

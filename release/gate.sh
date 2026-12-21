@@ -9,7 +9,7 @@
 # Checks
 #   G1 source tree clean, HEAD tagged v<version>, version string matches tag
 #   G2 feeds / vendored binaries / dl archives equal to release/pins
-#   G3 mkrelease verify.txt all PASS (kernel32 layout, metadata, FIT, fdt, rootfs)
+#   G3 mkrelease verify.txt all PASS (mainline sysupgrade tar/raw, metadata, FIT, fdt, rootfs)
 #   G4 private data scan  (release/scan-rules/private.rules) over rootfs + image + source
 #   G5 customer UI wording (release/scan-rules/ui-words.rules) over UI surfaces
 #   G6 SHA256SUMS consistent

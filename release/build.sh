@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright (c) 2026 Orangeyoo <Orangeyoo@50848>
 # SBE1V1K release build: clean-tree gate -> pinned feeds -> seed config -> world
-# -> image verification -> release artifacts (kernel32 .bin).
+# -> image verification -> release artifacts (mainline OpenWrt sysupgrade tar .bin).
 #
 # Usage: release/build.sh [--allow-dirty] [-j N]
 #   Version = git tag on HEAD (v1.0, v1.0-rc1, ...). Untagged/dirty trees are
@@ -163,6 +163,14 @@ release/core-feed.sh "$CORE_SRC" "$TARGET_DIR" "$CORE_DST" > "$LOG/core-feed.log
 	die "core feed staging (see $LOG/core-feed.log)"
 say "$(cat "$LOG/core-feed.log")"
 rm -f "$KDIR"/root.squashfs
+# Image recipe changes (generic.mk / image/Makefile / scripts/sysupgrade-tar.sh)
+# are not tracked by package stamps: drop previous image outputs so the final
+# target/install regenerates the mainline sysupgrade tar and FIT artifacts.
+rm -f bin/targets/ipq95xx/generic/*-sbe1v1k_lite-squashfs-sysupgrade.bin \
+      bin/targets/ipq95xx/generic/*-sbe1v1k_lite-fit-uImage.itb \
+      bin/targets/ipq95xx/generic/*-sbe1v1k_lite-initramfs-fit-uImage.itb \
+      bin/targets/ipq95xx/generic/*-sbe1v1k_lite.manifest \
+      bin/targets/ipq95xx/generic/sha256sums
 make -j"$JOBS" target/install > "$LOG/image-refresh.log" 2>&1 ||
 	die "image re-assembly (see $LOG/image-refresh.log)"
 

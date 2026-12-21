@@ -25,36 +25,39 @@ RAMFS_COPY_BIN="/usr/bin/dumpimage /usr/sbin/ubiattach /usr/sbin/ubidetach
 	/usr/sbin/ubiformat /usr/sbin/ubiupdatevol /bin/rm /usr/bin/find
 	/usr/sbin/mkfs.ext4 /usr/sbin/fw_printenv /sbin/lsmod /usr/bin/jshn"
 
-# Orangeyoo SBE1V1K: two upgrade formats are accepted, matching what the
-# webfix recovery page takes:
-#   raw  - kernel32 image: FIT kernel padded to 32 MiB, squashfs at 32 MiB
-#   tar  - OpenWrt sysupgrade tar: CONTROL (BOARD=askey_sbe1v1k), kernel, root
-# Single eMMC bank: kernel -> partition "kernel" (P26), rootfs -> "rootfs" (P27).
-sbe1v1k_check_uboot() {
-	local uver
-	[ -r /proc/device-tree/chosen/u-boot,version ] || {
-		echo "Error: missing U-Boot identity; this firmware requires Wiro-Orangeyoo-webfix U-Boot. Abort..."
-		return 1
-	}
-	uver=$(tr -d '\0' < /proc/device-tree/chosen/u-boot,version 2>/dev/null)
-	case "$uver" in
-		*Wiro-Orangeyoo-webfix*)
-			return 0
-			;;
-		*)
-			echo "Error: incompatible U-Boot ($uver); please flash matching Wiro U-Boot first. Abort..."
-			return 1
-			;;
-	esac
+# SBE1V1K mainline layout (standard OpenWrt / YYH2913/http-uboot):
+#   P25 0:HLOS      kernel FIT, 7 MiB
+#   P26 0:HLOS_1    preserved alternate kernel slot (inactive)
+#   P27 rootfs      squashfs, 122 MiB  (root=/dev/mmcblk0p27)
+#   P29 rootfs_data ext4 overlay, 512 MiB
+#   P40 rsvd_2      YYH chainloader FIT
+# No Wiro U-Boot string is required: any bootloader that loads the FIT and
+# sets root=/dev/mmcblk0p27 is accepted.  Two image formats are handled:
+#   tar  - OpenWrt sysupgrade tar: CONTROL (BOARD=askey_sbe1v1k,
+#          SBE1V1K_LAYOUT=mainline), kernel FIT, squashfs root
+#   raw  - mainline raw recovery image: FIT at 0, squashfs at 7 MiB (7168000)
+
+SBE1V1K_KERNEL_PAD_BYTES=$((7 * 1048576))
+
+sbe1v1k_is_mainline_layout() {
+	local hlos rootfs data
+	hlos=$(find_mmc_part "0:HLOS")
+	rootfs=$(find_mmc_part rootfs)
+	data=$(find_mmc_part rootfs_data)
+	[ -n "$hlos" ] && [ -n "$rootfs" ] && [ -n "$data" ]
+}
+
+sbe1v1k_check_layout() {
+	sbe1v1k_is_mainline_layout && return 0
+	echo "Error: current eMMC GPT is not the SBE1V1K mainline layout (need P25 0:HLOS / P27 rootfs / P29 rootfs_data). Migrate with the YYH http-uboot recovery page or TFTP chainloader first. Abort..."
+	return 1
 }
 
 sbe1v1k_image_format() {
-	if [ "$(dd if="$1" bs=1 count=12 2>/dev/null)" = "WIRO-SBE1V1K" ] && \
-	   [ "$(dd if="$1" bs=512 skip=65537 count=1 2>/dev/null | hexdump -v -n 4 -e '1/1 "%.2x"')" = "68737173" ]; then
-		echo wiro
-	elif [ "$(dd if="$1" bs=1 skip=257 count=5 2>/dev/null)" = "ustar" ]; then
+	if [ "$(dd if="$1" bs=1 skip=257 count=5 2>/dev/null)" = "ustar" ]; then
 		echo tar
-	elif [ "$(dd if="$1" bs=512 skip=65536 count=1 2>/dev/null | hexdump -v -n 4 -e '1/1 "%.2x"')" = "68737173" ]; then
+	elif [ "$(dd if="$1" bs=4 count=1 2>/dev/null | hexdump -v -n 4 -e '1/1 "%.2x"')" = "d00dfeed" ] && \
+	     [ "$(dd if="$1" bs=512 skip=14336 count=1 2>/dev/null | hexdump -v -n 4 -e '1/1 "%.2x"')" = "68737173" ]; then
 		echo raw
 	fi
 }
@@ -71,45 +74,40 @@ sbe1v1k_part_bytes() {
 	fi
 }
 
-# The image has to fit what is written: the first 32 MiB of a kernel32 image
-# go to the kernel partition (P26), everything after it to the rootfs
-# partition (P27); a tar carries the two parts as members. do_stage2 does
-# not look at the write result and reboots regardless, so an oversized
-# image left a truncated rootfs and an unbootable unit (recovery page
-# needed). Up to 1.1.3 no size was checked at all (node check 2026-11-29:
-# a 1100 MiB kernel32 image and a tar with a 40 MiB kernel member passed).
+# The image has to fit what is written: the first 7 MiB of a raw mainline
+# image go to 0:HLOS (P25), everything after it to rootfs (P27); a tar
+# carries the two parts as members. do_stage2 does not look at the write
+# result and reboots regardless, so an oversized image would leave a
+# truncated rootfs and an unbootable unit.
 sbe1v1k_check_image() {
-	local img="$1" size kbytes rbytes ksize rsize
-	sbe1v1k_check_uboot || return 1
+	local img="$1" size kbytes rbytes ksize rsize control
+	sbe1v1k_check_layout || return 1
 	case "$(sbe1v1k_image_format "$img")" in
-	wiro)
-		[ "$(dd if="$img" bs=512 skip=1 count=1 2>/dev/null | hexdump -v -n 4 -e '1/1 "%.2x"')" = "d00dfeed" ] || {
-			echo "Error: no FIT kernel after WIRO header in "$img". Abort..."; return 1; }
-		rbytes=$(sbe1v1k_part_bytes "$(find_mmc_part rootfs)" $((1024 * 1048576)))
-		size=$(wc -c < "$img")
-		{ [ "$size" -gt $((32 * 1048576 + 512)) ] && [ "$size" -le $((32 * 1048576 + 512 + rbytes)) ]; } || {
-			echo "Error: "$img" is $size bytes; WIRO kernel32 layout holds 512 + 32 MiB + $rbytes bytes. Abort..."; return 1; }
-		;;
 	raw)
 		[ "$(dd if="$img" bs=4 count=1 2>/dev/null | hexdump -v -n 4 -e '1/1 "%.2x"')" = "d00dfeed" ] || {
 			echo "Error: no FIT kernel at offset 0 of \"$img\". Abort..."; return 1; }
-		rbytes=$(sbe1v1k_part_bytes "$(find_mmc_part rootfs)" $((1024 * 1048576)))
+		rbytes=$(sbe1v1k_part_bytes "$(find_mmc_part rootfs)" $((122 * 1048576)))
 		size=$(wc -c < "$img")
-		{ [ "$size" -gt $((32 * 1048576)) ] && [ "$size" -le $((32 * 1048576 + rbytes)) ]; } || {
-			echo "Error: \"$img\" is $size bytes; the kernel32 layout holds 32 MiB + $rbytes bytes (rootfs partition). Abort..."; return 1; }
+		{ [ "$size" -gt "$SBE1V1K_KERNEL_PAD_BYTES" ] && [ "$size" -le $((SBE1V1K_KERNEL_PAD_BYTES + rbytes)) ]; } || {
+			echo "Error: \"$img\" is $size bytes; the mainline layout holds 7 MiB + $rbytes bytes (rootfs partition). Abort..."; return 1; }
 		;;
 	tar)
 		local board_dir=$(tar tf "$img" | grep -m 1 '^sysupgrade-.*/$')
 		[ "$board_dir" = "sysupgrade-askey_sbe1v1k/" ] || {
 			echo "Error: \"$img\" is not an askey_sbe1v1k sysupgrade tar. Abort..."; return 1; }
-		[ "$(tar xOf "$img" sysupgrade-askey_sbe1v1k/CONTROL 2>/dev/null)" = "BOARD=askey_sbe1v1k" ] || {
+		control=$(tar xOf "$img" sysupgrade-askey_sbe1v1k/CONTROL 2>/dev/null)
+		printf '%s\n' "$control" | grep -qx 'BOARD=askey_sbe1v1k' || {
 			echo "Error: CONTROL board mismatch in \"$img\". Abort..."; return 1; }
+		if printf '%s\n' "$control" | grep -q '^SBE1V1K_LAYOUT='; then
+			printf '%s\n' "$control" | grep -qx 'SBE1V1K_LAYOUT=mainline' || {
+				echo "Error: \"$img\" is not a SBE1V1K_LAYOUT=mainline image. Abort..."; return 1; }
+		fi
 		[ "$(tar xOf "$img" sysupgrade-askey_sbe1v1k/kernel 2>/dev/null | dd bs=4 count=1 2>/dev/null | hexdump -v -n 4 -e '1/1 "%.2x"')" = "d00dfeed" ] || {
 			echo "Error: tar kernel member is not a FIT. Abort..."; return 1; }
 		[ "$(tar xOf "$img" sysupgrade-askey_sbe1v1k/root 2>/dev/null | dd bs=4 count=1 2>/dev/null)" = "hsqs" ] || {
 			echo "Error: tar root member is not squashfs. Abort..."; return 1; }
-		kbytes=$(sbe1v1k_part_bytes "$(find_mmc_part kernel)" $((32 * 1048576)))
-		rbytes=$(sbe1v1k_part_bytes "$(find_mmc_part rootfs)" $((1024 * 1048576)))
+		kbytes=$(sbe1v1k_part_bytes "$(find_mmc_part "0:HLOS")" "$SBE1V1K_KERNEL_PAD_BYTES")
+		rbytes=$(sbe1v1k_part_bytes "$(find_mmc_part rootfs)" $((122 * 1048576)))
 		# busybox tar -tv: "-rw-r--r-- root/root <size> <date> <time> <name>"
 		ksize=$(tar tvf "$img" 2>/dev/null | awk '$NF == "sysupgrade-askey_sbe1v1k/kernel" {print $3; exit}')
 		rsize=$(tar tvf "$img" 2>/dev/null | awk '$NF == "sysupgrade-askey_sbe1v1k/root" {print $3; exit}')
@@ -118,12 +116,12 @@ sbe1v1k_check_image() {
 				echo "Error: cannot read the member sizes of \"$img\". Abort..."; return 1 ;;
 		esac
 		[ "$ksize" -le "$kbytes" ] || {
-			echo "Error: tar kernel member is $ksize bytes, the kernel partition holds $kbytes. Abort..."; return 1; }
+			echo "Error: tar kernel member is $ksize bytes, the 0:HLOS partition holds $kbytes. Abort..."; return 1; }
 		[ "$rsize" -le "$rbytes" ] || {
 			echo "Error: tar root member is $rsize bytes, the rootfs partition holds $rbytes. Abort..."; return 1; }
 		;;
 	*)
-		echo "Error: \"$1\" is neither a kernel32 image nor an askey_sbe1v1k sysupgrade tar. Abort..."
+		echo "Error: \"$1\" is neither a mainline raw image (FIT at 0, squashfs at 7 MiB) nor an askey_sbe1v1k sysupgrade tar. Abort..."
 		return 1
 		;;
 	esac
@@ -134,22 +132,18 @@ sbe1v1k_check_image() {
 
 sbe1v1k_do_upgrade() {
 	local img="$1"
-	local kerneldev="$(find_mmc_part kernel)"
+	local kerneldev="$(find_mmc_part "0:HLOS")"
 	local rootdev="$(find_mmc_part rootfs)"
-	[ -b "$kerneldev" ] || kerneldev=/dev/mmcblk0p26
+	[ -b "$kerneldev" ] || kerneldev=/dev/mmcblk0p25
 	[ -b "$rootdev" ] || rootdev=/dev/mmcblk0p27
 	if [ ! -b "$kerneldev" ] || [ ! -b "$rootdev" ]; then
-		echo "Error: kernel/rootfs partitions not found. Abort..."
+		echo "Error: 0:HLOS/rootfs partitions not found. Abort..."
 		return 1
 	fi
 	case "$(sbe1v1k_image_format "$img")" in
-	wiro)
-		dd if="$img" bs=512 skip=1 count=65536 2>/dev/null | dd of="$kerneldev" bs=1M conv=fsync 2>/dev/null &&
-		dd if="$img" bs=512 skip=65537 2>/dev/null | dd of="$rootdev" bs=1M conv=fsync 2>/dev/null
-		;;
 	raw)
-		dd if="$img" bs=1M count=32 of="$kerneldev" conv=fsync 2>/dev/null &&
-		dd if="$img" bs=1M skip=32 of="$rootdev" conv=fsync 2>/dev/null
+		dd if="$img" bs=1M count=7 of="$kerneldev" conv=fsync 2>/dev/null &&
+		dd if="$img" bs=1M skip=7 of="$rootdev" conv=fsync 2>/dev/null
 		;;
 	tar)
 		tar xOf "$img" sysupgrade-askey_sbe1v1k/kernel | dd of="$kerneldev" bs=1M conv=fsync 2>/dev/null &&
@@ -167,15 +161,14 @@ sbe1v1k_do_upgrade() {
 }
 
 # `sysupgrade -n` (LuCI: "keep settings" unchecked) promises a configuration
-# reset. The overlay partition (rootfs_data, P28) is not part of the image,
-# so up to 1.1.3 such an upgrade kept every setting, the root password
-# included. Drop the overlayfs layers instead: fstools creates upper/ and
-# work/ again on the next boot and uci-defaults run on the empty overlay.
-# Everything else at the partition root stays (.fs_state and any file a unit
-# keeps there).
+# reset. The overlay partition (rootfs_data, P29) is not part of the image,
+# so such an upgrade would keep every setting, the root password included.
+# Drop the overlayfs layers instead: fstools creates upper/ and work/ again on
+# the next boot and uci-defaults run on the empty overlay. Everything else at
+# the partition root stays (.fs_state and any file a unit keeps there).
 sbe1v1k_reset_overlay() {
 	local ovl="$(find_mmc_part rootfs_data)"
-	[ -b "$ovl" ] || ovl=/dev/mmcblk0p28
+	[ -b "$ovl" ] || ovl=/dev/mmcblk0p29
 	if [ ! -b "$ovl" ]; then
 		echo "Warning: overlay partition not found; configuration kept."
 		return 0
@@ -191,7 +184,6 @@ sbe1v1k_reset_overlay() {
 	umount /tmp/overlay
 	echo "Configuration reset (sysupgrade -n)."
 }
-
 get_board_details() {
 	local JSON_FILE="/etc/board.json"
 	local info_value
@@ -791,7 +783,7 @@ platform_get_offset() {
 platform_copy_config() {
 	local board_check=$(get_board_details "board_name")
 	if [ "$board_check" = "askey,sbe1v1k" ]; then
-		# The overlay partition (rootfs_data, P28) is not touched by the
+		# The overlay partition (rootfs_data, P29) is not touched by the
 		# upgrade, so the configuration survives as it is. The archive is
 		# staged at its root anyway: fstools moves it into the upper layer
 		# (libfstools/mount.c), preinit extracts it (80_mount_root) and
@@ -803,7 +795,7 @@ platform_copy_config() {
 		# so $2 is "on", and /overlay was unmounted by then anyway): every
 		# config-keeping upgrade printed "config not preserved".
 		local ovl="$(find_mmc_part rootfs_data)"
-		[ -b "$ovl" ] || ovl=/dev/mmcblk0p28
+		[ -b "$ovl" ] || ovl=/dev/mmcblk0p29
 		mkdir -p /tmp/overlay
 		if [ ! -b "$ovl" ] || ! mount -t ext4 "$ovl" /tmp/overlay; then
 			echo "Warning: cannot stage the config archive on $ovl; the overlay keeps the current configuration."

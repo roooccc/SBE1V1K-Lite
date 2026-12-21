@@ -3,6 +3,7 @@
 . $TOPDIR/scripts/functions.sh
 
 board=""
+layout=""
 kernel=""
 rootfs=""
 outfile=""
@@ -12,6 +13,12 @@ while [ "$1" ]; do
 	case "$1" in
 	"--board")
 		board="$2"
+		shift
+		shift
+		continue
+		;;
+	"--layout")
+		layout="$2"
 		shift
 		shift
 		continue
@@ -54,7 +61,10 @@ if [ -z "$tmpdir" ]; then
 fi
 
 mkdir -p "${tmpdir}/sysupgrade-${board}"
-echo "BOARD=${board}" > "${tmpdir}/sysupgrade-${board}/CONTROL"
+{
+	echo "BOARD=${board}"
+	[ -z "${layout}" ] || echo "SBE1V1K_LAYOUT=${layout}"
+} > "${tmpdir}/sysupgrade-${board}/CONTROL"
 if [ -n "${rootfs}" ]; then
 	case "$( get_fs_type ${rootfs} )" in
 	"squashfs")

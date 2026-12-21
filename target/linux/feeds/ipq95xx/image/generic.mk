@@ -155,8 +155,11 @@ define Device/sbe1v1k_lite
 	# QSDK ipq95xx Device/Default value for 64bit + CONFIG_ENABLE_UBI_CORE.
 	KERNEL_LOADADDR := 0x42000000
 	KERNEL_INSTALL := 1
-	KERNEL_SIZE := $(if $(CONFIG_DEBUG),34816k,32768k)
-	IMAGE_SIZE := 1g
+	# Standard SBE1V1K mainline layout: P25 0:HLOS holds a 7 MiB kernel FIT,
+	# P27 rootfs holds up to 122 MiB squashfs, P29 rootfs_data is 512 MiB and
+	# the YYH http-uboot chainloader lives in rsvd_2 (P40).
+	KERNEL_SIZE := 7168k
+	IMAGE_SIZE := 122M
 	# P2 trim: debug/RF/telemetry, VPN-server and PON/MACsec extras.
 	# Several are absent from the Lite feed, so they must also be
 	# deselected here or the opkg rootfs assembly cannot resolve them.
@@ -231,6 +234,11 @@ define Device/sbe1v1k_lite
 	# unresolved dependency. The engine is unusable without that blob and
 	# is unrelated to NAT/WiFi acceleration (nss-drv/ppe/ecm), hence the
 	# explicit per-device deselect.
-	IMAGE/sysupgrade.bin := append-kernel | pad-to $$$$(KERNEL_SIZE) | append-rootfs | pad-rootfs | append-metadata
+	# Standard OpenWrt sysupgrade tar (CONTROL + kernel FIT + squashfs root)
+	# for the mainline partition map.  BOARD=askey_sbe1v1k and
+	# SBE1V1K_LAYOUT=mainline let YYH HTTP recovery and platform.sh select
+	# the mainline targets unambiguously.
+	IMAGE/sysupgrade.bin := sbe1v1k-sysupgrade-tar | append-metadata
+	IMAGE/sysupgrade.bin/squashfs :=
 endef
 TARGET_DEVICES += sbe1v1k_lite
