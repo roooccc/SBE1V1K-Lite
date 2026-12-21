@@ -32,14 +32,21 @@ MIG5G=/etc/sbe-5g-chanlist-v1
 [ -s /etc/config/wireless ] || exit 0
 [ -n "$(uci -q get wireless.default_radio0_band0.ssid)$(uci -q get wireless.default_radio0_band1.ssid)$(uci -q get wireless.default_radio0_band2.ssid)" ] || exit 0
 
+# Callers that run during boot pass "noreload": the config is being prepared
+# before the radios start, so a background wifi reload would race the first
+# bring-up and restart 5G after its initial 60 s DFS CAC.
+noreload=0
+[ "${1:-}" = "noreload" ] && noreload=1
+
 known=0
-if ubus call network.wireless status 2>/dev/null | grep -q '"up":'; then
+if ubus call network.wireless status 2>/dev/null | grep -q '"up": *true'; then
   known=1
 fi
 changed_any=
 
 apply_if_running() {
   [ -n "$changed_any" ] || return 0
+  [ "$noreload" = 0 ] || return 0
   [ "$known" = 1 ] || return 0
   /sbin/wifi reload >/dev/null 2>&1 &
 }

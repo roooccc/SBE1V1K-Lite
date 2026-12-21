@@ -1,7 +1,7 @@
 #!/bin/sh /etc/rc.common
 START=99
 boot() {
-  /usr/sbin/factory-wireless-layout
+  /usr/sbin/factory-wireless-layout noreload
 }
 start() {
   /usr/sbin/factory-wireless-layout

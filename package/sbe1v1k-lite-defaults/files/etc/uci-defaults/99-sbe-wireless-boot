@@ -6,7 +6,7 @@
 # ieee80211 hotplug; 10-wifi-detect runs the same steps there before starting
 # any radio.
 [ -s /etc/config/wireless ] || exit 0
-[ -x /usr/sbin/factory-wireless-layout ] && /usr/sbin/factory-wireless-layout
+[ -x /usr/sbin/factory-wireless-layout ] && /usr/sbin/factory-wireless-layout noreload
 [ -x /etc/init.d/sbe-wifi-guard ] && /etc/init.d/sbe-wifi-guard sync
 [ -x /etc/init.d/sbe-wifi-performance ] && /etc/init.d/sbe-wifi-performance apply noreload
 exit 0

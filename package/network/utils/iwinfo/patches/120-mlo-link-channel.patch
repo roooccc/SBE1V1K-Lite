@@ -1,0 +1,108 @@
+From: Orangeyoo@50848
+Subject: iwinfo: report channel and frequency of MLO link interfaces
+
+On a multi-link (MLD) interface nl80211 puts the channel definition inside
+NL80211_ATTR_MLO_LINKS instead of at the top level, so LuCI fell back to
+hostapd config and reported 5 GHz 802.11ax/be APs with the 6 GHz formula
+(channel 36 -> 6.13 GHz) and NOHT. Read the first link's frequency and
+channel width from MLO_LINKS, and only use the 6 GHz frequency formula for
+real 6 GHz hostapd configs (op_class 131-137 / channel 2).
+
+---
+--- a/iwinfo_nl80211.c
++++ b/iwinfo_nl80211.c
+@@ -1423,7 +1423,28 @@
+ 	struct nlattr **tb = nl80211_parse(msg);
+ 
+ 	if (tb[NL80211_ATTR_WIPHY_FREQ])
++	{
+ 		*freq = nla_get_u32(tb[NL80211_ATTR_WIPHY_FREQ]);
++		return NL_SKIP;
++	}
++
++	/* MLD interfaces report channel info per link only */
++	if (tb[NL80211_ATTR_MLO_LINKS])
++	{
++		struct nlattr *link_tb[NL80211_ATTR_MAX + 1];
++		struct nlattr *link;
++		int rem;
++
++		nla_for_each_nested(link, tb[NL80211_ATTR_MLO_LINKS], rem)
++		{
++			if (nla_parse_nested(link_tb, NL80211_ATTR_MAX, link, NULL) ||
++			    !link_tb[NL80211_ATTR_WIPHY_FREQ])
++				continue;
++
++			*freq = nla_get_u32(link_tb[NL80211_ATTR_WIPHY_FREQ]);
++			break;
++		}
++	}
+ 
+ 	return NL_SKIP;
+ }
+@@ -1431,6 +1452,7 @@
+ static int nl80211_get_frequency(const char *ifname, int *buf)
+ {
+ 	char *res, channel[4] = { 0 }, hwmode[3] = { 0 }, ax[2] = { 0 };
++	char op_class[4] = { 0 };
+ 
+ 	/* try to find frequency from interface info */
+ 	res = nl80211_phy2ifname(ifname);
+@@ -1443,9 +1465,16 @@
+ 	if ((*buf == 0) &&
+ 	    nl80211_hostapd_query(ifname, "hw_mode", hwmode, sizeof(hwmode),
+ 	                                  "channel", channel, sizeof(channel),
+-	                                  "ieee80211ax", ax, sizeof(ax)) >= 2)
++	                                  "ieee80211ax", ax, sizeof(ax),
++	                                  "op_class", op_class, sizeof(op_class)) >= 2)
+ 	{
+-		*buf = nl80211_channel2freq(atoi(channel), hwmode, ax[0] == '1');
++		bool is6g = (op_class[0] &&
++		             atoi(op_class) >= 131 && atoi(op_class) <= 137) ||
++		            atoi(channel) == 2;
++
++		/* nl80211_channel2freq(ax=true) is the 6 GHz formula; 5 GHz
++		 * 802.11ax/be channels must keep using the 5 GHz formula. */
++		*buf = nl80211_channel2freq(atoi(channel), hwmode, is6g);
+ 	}
+ 
+ 	/* failed, try to find frequency from scan results */
+@@ -3397,8 +3426,9 @@
+ static int nl80211_get_htmode_cb(struct nl_msg *msg, void *arg)
+ {
+ 	struct nlattr **tb = nl80211_parse(msg);
+-	struct nlattr *cur;
++	struct nlattr *cur, *link;
+ 	struct chan_info *chn = arg;
++	int rem;
+ 
+ 	if ((cur = tb[NL80211_ATTR_CHANNEL_WIDTH]))
+ 		chn->width = nla_get_u32(cur);
+@@ -3406,6 +3436,27 @@
+ 	if ((cur = tb[NL80211_ATTR_BSS_HT_OPMODE]))
+ 		chn->mode = nla_get_u32(cur);
+ 
++	/* MLD interfaces report channel info per link only */
++	if ((!chn->width || !chn->mode) && tb[NL80211_ATTR_MLO_LINKS])
++	{
++		struct nlattr *link_tb[NL80211_ATTR_MAX + 1];
++
++		nla_for_each_nested(link, tb[NL80211_ATTR_MLO_LINKS], rem)
++		{
++			if (nla_parse_nested(link_tb, NL80211_ATTR_MAX, link, NULL))
++				continue;
++
++			if (!chn->width && link_tb[NL80211_ATTR_CHANNEL_WIDTH])
++				chn->width = nla_get_u32(link_tb[NL80211_ATTR_CHANNEL_WIDTH]);
++
++			if (!chn->mode && link_tb[NL80211_ATTR_BSS_HT_OPMODE])
++				chn->mode = nla_get_u32(link_tb[NL80211_ATTR_BSS_HT_OPMODE]);
++
++			if (chn->width && chn->mode)
++				break;
++		}
++	}
++
+ 	return NL_SKIP;
+ }
+ 

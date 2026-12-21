@@ -1,6 +1,17 @@
 #!/bin/sh
 
+# This has been copied from https://github.com/openwrt/openwrt which is under GPL-2.0-only license
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: GPL-2.0-only
+
 [ "${ACTION}" = "add" ] && {
+	# Remember whether /etc/config/wireless was created by this event. On a
+	# fresh overlay it is generated here, after netifd already started without
+	# any wireless config, so 20-sbe-wifi-start has to kick off the first
+	# bring-up. On a warm boot the config already exists and netifd handles it.
+	cold=0
+	[ -s /etc/config/wireless ] || cold=1
+
 	/sbin/wifi config
 
 	# SBE1V1K-Lite: apply boot wireless defaults right after wifi config and
@@ -8,7 +19,17 @@
 	# optional ath-legacy-wifi-scripts helper /lib/wifi/mac80211.sh and aborts
 	# when it is absent, so this hook is the reliable place to finalize the
 	# freshly generated config (spectrum SSIDs, radios enabled, widths/channels).
-	/usr/sbin/factory-wireless-layout >/dev/null 2>&1
+	# noreload keeps the prep from queueing a wifi reload that would race the
+	# first bring-up and start 5G DFS CAC twice.
+	/usr/sbin/factory-wireless-layout noreload >/dev/null 2>&1
 	[ -x /etc/init.d/sbe-wifi-guard ] && /etc/init.d/sbe-wifi-guard sync >/dev/null 2>&1
 	[ -x /etc/init.d/sbe-wifi-performance ] && /etc/init.d/sbe-wifi-performance apply noreload >/dev/null 2>&1
+
+	[ "$cold" = 1 ] && touch /tmp/.sbe-wifi-cold-boot
+
+	# Trigger wifi if translation happened or if first boot after sysupgrade
+	if [ -f /tmp/.wifi_needs_restart ]; then
+		/sbin/wifi
+		rm -f /tmp/.wifi_needs_restart
+	fi
 }
