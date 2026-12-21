@@ -1,12 +1,12 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=cpcd
-PKG_VERSION:=4.2.2
+PKG_VERSION:=4.9.1
 PKG_RELEASE:=1
 
 PKG_SOURCE:=cpc-daemon-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/SiliconLabs/cpc-daemon/tar.gz/refs/tags/v$(PKG_VERSION)
-PKG_HASH:=8a02fc027e514f56a41f5bb68c647594277d5b6d55d92d8dcab0d815f2ba183e
+PKG_HASH:=70bb3be6a7e05a447d0827813b238905de3f639547a9a3b2f82be9dd01c29129
 PKG_BUILD_DIR:=$(BUILD_DIR)/cpc-daemon-$(PKG_VERSION)
 
 PKG_LICENSE:=MSLA
@@ -16,6 +16,8 @@ PKG_MAINTAINER:=SBE1V1K-Lite
 # cpc-daemon refuses to build inside its source directory.
 CMAKE_INSTALL:=1
 CMAKE_BINARY_SUBDIR:=openwrt-build
+# 4.9.x defaults to libgpiod; keep the sysfs GPIO interface (no libgpiod in Lite)
+CMAKE_OPTIONS += -DUSE_LEGACY_GPIO_SYSFS=ON
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk

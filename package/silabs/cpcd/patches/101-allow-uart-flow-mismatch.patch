@@ -1,0 +1,24 @@
+server_core: warn instead of abort on UART flow-control capability mismatch
+
+SBE1V1K's stock radio uses a 4-wire UART; with the prebuilt multiprotocol
+RCP firmware the link works with host hardware flow control disabled even though
+the secondary advertises flow-control capability. Downgrade that mismatch to a
+warning so the daemon can proceed.
+
+diff --git a/server_core/server_core.c b/server_core/server_core.c
+index 1746c0c..aa783bb 100644
+--- a/server_core/server_core.c
++++ b/server_core/server_core.c
+@@ -839,9 +839,9 @@ static void exit_server_core(void)
+ static void capabilities_checks(void)
+ {
+   if ((config.bus == UART) && (config.uart_hardflow != (bool)(capabilities & CPC_CAPABILITIES_UART_FLOW_CONTROL_MASK))) {
+-    FATAL("UART flow control configuration mismatch between CPCd (%s) and Secondary (%s)",
+-          config.uart_hardflow ? "enabled" : "disabled",
+-          (bool)(capabilities & CPC_CAPABILITIES_UART_FLOW_CONTROL_MASK) ? "enabled" : "disabled");
++    TRACE_WARN("UART flow control configuration mismatch between CPCd (%s) and Secondary (%s); continuing with CPCd setting",
++               config.uart_hardflow ? "enabled" : "disabled",
++               (bool)(capabilities & CPC_CAPABILITIES_UART_FLOW_CONTROL_MASK) ? "enabled" : "disabled");
+   }
+ 
+   if (config.use_encryption != (bool)(capabilities & CPC_CAPABILITIES_SECURITY_ENDPOINT_MASK)) {

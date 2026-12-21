@@ -6,6 +6,8 @@ LOG=/tmp/sbe-bt-pair.log
 
 [ -s "$KEY" ] && exit 0
 [ -c /dev/ttyMSM2 ] || exit 1
+# CPC security disabled (custom RCP with cpc_security_secondary_none): no pairing needed.
+grep -qE '^[[:space:]]*disable_encryption:[[:space:]]*true' "$CONF" && exit 0
 
 # Run cpcd with a wall-clock bound (busybox may not provide timeout).
 run_bounded() {
