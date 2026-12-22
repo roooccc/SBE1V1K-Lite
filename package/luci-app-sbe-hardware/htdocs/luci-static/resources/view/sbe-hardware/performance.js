@@ -56,16 +56,16 @@ return view.extend({
 		o.placeholder = '30';
 		o.rmempty = false;
 
-		o = s1.option(form.ListValue, 'mesh_fast_xmit', _('Mesh fast_xmit 策略'),
-			_('auto 只在存在已启用的 802.11s mesh 接口时关闭 ECM fast_xmit；off 始终关闭；on 不修改。'));
+		o = s1.option(form.ListValue, 'mesh_fast_xmit', _('Mesh 转发加速策略'),
+			_('设置 802.11s Mesh 组网时 ECM 硬件转发加速（fast_xmit）的处理方式：auto 仅在存在已启用的 802.11s Mesh 接口时关闭 fast_xmit；off 始终关闭；on 不修改。Mesh 节点连接异常时可尝试选择 off。'));
 		o.value('auto', _('auto（按 mesh 接口自动）'));
 		o.value('off', _('off（始终关闭）'));
 		o.value('on', _('on（不修改）'));
 		o.default = 'auto';
 		o.rmempty = false;
 
-		o = s1.option(form.Value, 'conntrack_max', _('nf_conntrack_max 下限'),
-			_('作为 nf_conntrack_max 的下限，默认 65536；内核/板级当前值更大时不会下调。'));
+		o = s1.option(form.Value, 'conntrack_max', _('连接跟踪表上限保底值'),
+			_('设置连接跟踪表最大条目数（nf_conntrack_max）的保底下限，默认 65536。系统当前值更小时会提升到该值，当前值更大时不会下调。调大可支持更多并发连接，但会增加内存占用。'));
 		o.datatype = 'range(1024,1048576)';
 		o.default = '65536';
 		o.placeholder = '65536';
