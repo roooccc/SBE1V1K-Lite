@@ -13,7 +13,7 @@ define Package/luci-app-sbe-toolbox
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
   TITLE:=SBE1V1K-Lite toolbox (eMMC health, 6GHz Mesh, Wi-Fi roaming, Bluetooth, Smart Home)
-  DEPENDS:=+luci-base +sbe1v1k-lite-defaults +sbe-bt +sbe-smarthome
+  DEPENDS:=+luci-base +sbe1v1k-lite-defaults +luci-app-sbe-hardware +sbe-bt +sbe-smarthome
   PKGARCH:=all
 endef
 
@@ -31,6 +31,8 @@ define Package/luci-app-sbe-toolbox/install
 	$(INSTALL_BIN) ./root/www/cgi-bin/sbe-mesh-sync $(1)/www/cgi-bin/sbe-mesh-sync
 	$(INSTALL_DIR) $(1)/usr/libexec/rpcd
 	$(INSTALL_BIN) ./root/usr/libexec/rpcd/sbe-toolbox $(1)/usr/libexec/rpcd/sbe-toolbox
+	$(INSTALL_DIR) $(1)/usr/share/ucode
+	$(CP) ./root/usr/share/ucode/*.uc $(1)/usr/share/ucode/
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(CP) ./root/usr/share/luci/menu.d/*.json $(1)/usr/share/luci/menu.d/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d

@@ -140,8 +140,8 @@ function renderMeshPage(mesh, onRefresh) {
 
 	var nodeExtra = E('div', { 'class': 'sbe-form-group' }, [
 		E('div', { 'class': 'sbe-form-group-title' }, _('子路由网络设置')),
-		field(_('主路由 IP 地址'), mainGwInput, _('填写主路由的后台地址（例如 192.168.30.1）。')),
-		field(_('本机管理 IP'), nodeIpInput, _('给这台子路由分配一个不冲突的固定地址，方便以后进后台；留空则保持当前地址。')),
+		field(_('主路由 IP 地址'), mainGwInput, _('子路由模式必填：填写主路由的后台地址（例如 192.168.30.1）。')),
+		field(_('本机管理 IP'), nodeIpInput, _('子路由模式必填：给这台子路由分配一个不冲突的固定地址（例如 192.168.30.2），不能与主路由 IP 相同。')),
 		field(_('子路由编号'), slotSel, _('用于自动错开主路由的 2.4G/5G 信道，避免多台路由器互相干扰。'))
 	]);
 

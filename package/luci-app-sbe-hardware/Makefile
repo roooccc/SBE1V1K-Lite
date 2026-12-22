@@ -38,8 +38,11 @@ define Package/luci-app-sbe-hardware/install
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./root/usr/libexec/sbe-home.uc $(1)/usr/libexec/sbe-home.uc
 	$(INSTALL_BIN) ./root/usr/libexec/sbe-lanctrl.uc $(1)/usr/libexec/sbe-lanctrl.uc
+	$(INSTALL_DIR) $(1)/usr/share/ucode
+	$(CP) ./root/usr/share/ucode/*.uc $(1)/usr/share/ucode/
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) ./root/usr/sbin/sbe-lanctrl-apply $(1)/usr/sbin/sbe-lanctrl-apply
+	$(INSTALL_BIN) ./root/usr/sbin/sbe-wireless-relay $(1)/usr/sbin/sbe-wireless-relay
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./root/etc/init.d/sbe-lanctrl $(1)/etc/init.d/sbe-lanctrl
 	$(INSTALL_DIR) $(1)/etc/rc.d

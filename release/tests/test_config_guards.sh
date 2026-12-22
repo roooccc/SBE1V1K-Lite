@@ -34,6 +34,7 @@ export PATH="$BIN:$PATH"
 export MOCK_UCI_LOG="$W/uci.log" MOCK_LOG_LOG="$W/logger.log"
 printf "config wifi-device 'radio0_band1'\n" > "$W/wireless"
 export SBE_WIRELESS_CONFIG="$W/wireless"
+export SBE_WIFI_FIX_SH="$TOP/package/sbe1v1k-lite-defaults/files/lib/functions/sbe-wifi-fix.sh"
 
 fails=0
 total=0

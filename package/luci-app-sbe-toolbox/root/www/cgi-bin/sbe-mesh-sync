@@ -5,7 +5,7 @@ import { readfile, access } from 'fs';
 import { cursor } from 'uci';
 import {
 	trim, parse_leases, parse_arp, mesh_read_key, sync_token_from_key,
-	mesh_peer_allowed, token_matches
+	mesh_peer_allowed, token_matches, merge_client_sources
 } from 'sbelite';
 
 function forbidden(reason) {
@@ -29,16 +29,11 @@ let expected = sync_token_from_key(key);
 if (!token_matches(token, expected))
 	forbidden('authentication required');
 
-let map = parse_leases(readfile('/tmp/dhcp.leases') || '');
+let leases = parse_leases(readfile('/tmp/dhcp.leases') || '');
 let arp = parse_arp(readfile('/proc/net/arp') || '');
-for (let mac, a in arp) {
-	if (!map[mac])
-		map[mac] = { ip: a.ip, host: '', alias: '', note: '' };
-	else if (!map[mac].ip)
-		map[mac].ip = a.ip;
-}
 
 // Include static dhcp host entries
+let hosts = {};
 let c = cursor();
 c.load('dhcp');
 c.foreach('dhcp', 'host', (s) => {
@@ -47,32 +42,25 @@ c.foreach('dhcp', 'host', (s) => {
 	let macs = (type(s.mac) == 'array') ? s.mac : split(s.mac, /\s+/);
 	for (let m in macs) {
 		let mac = lc(trim(m));
-		if (length(mac) != 17)
+		if (!match(mac, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/))
 			continue;
-		if (!map[mac])
-			map[mac] = { ip: '', host: '', alias: '', note: '' };
-		if (s.ip && !map[mac].ip)
-			map[mac].ip = s.ip;
-		if (s.name && !map[mac].host)
-			map[mac].host = s.name;
+		hosts[mac] = { ip: trim(s.ip || ''), host: trim(s.name || '') };
 	}
 });
 
 // Include custom aliases from sbe_devices
+let aliases = {};
 if (access('/etc/config/sbe_devices')) {
 	c.load('sbe_devices');
 	c.foreach('sbe_devices', 'device', (s) => {
 		if (!s.mac)
 			return;
 		let mac = lc(trim(s.mac));
-		if (!map[mac])
-			map[mac] = { ip: '', host: '', alias: '', note: '' };
-		if (s.alias)
-			map[mac].alias = trim(s.alias);
-		if (s.note)
-			map[mac].note = trim(s.note);
+		aliases[mac] = { alias: trim(s.alias || ''), note: trim(s.note || '') };
 	});
 }
+
+let map = merge_client_sources(leases, arp, hosts, {}, aliases);
 
 print("Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n\r\n");
 print(sprintf('%J\n', { devices: map }));

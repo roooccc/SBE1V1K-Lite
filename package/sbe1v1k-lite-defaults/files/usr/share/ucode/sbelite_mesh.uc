@@ -54,7 +54,7 @@ export function lookup_vendors(macs) {
 
 	for (let m in macs) {
 		let ml = lc(m);
-		if (!ml)
+		if (!match(ml, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/))
 			continue;
 		if (is_random_mac(ml)) {
 			result[ml] = '随机 MAC（手机隐私地址）';
@@ -284,6 +284,43 @@ export function mesh_main_devices(c, cache, max_age) {
 	let key = mesh_read_key(c);
 	let token = sync_token_from_key(key);
 	return fetch_mesh_main(gw, cache || '/tmp/sbe_main_leases.json', max_age || 10, token);
+};
+
+// Merge local leases/ARP, static DHCP hosts, main-router leases and local aliases
+// into one normalized client map. Used by mesh-sync, sync_leases and sbe-toolbox
+// so every page sees the same IP/hostname/alias precedence.
+export function merge_client_sources(leases, arp, hosts, main_devs, aliases, opts) {
+	opts = opts || {};
+	let out = {};
+	let macs = [];
+	let seen = {};
+	let add = (m) => {
+		m = lc(trim(m || ''));
+		if (m == '' || seen[m])
+			return;
+		seen[m] = true;
+		push(macs, m);
+	};
+	for (let m in (leases || {})) add(m);
+	for (let m in (arp || {})) add(m);
+	for (let m in (hosts || {})) add(m);
+	for (let m in (main_devs || {})) add(m);
+	for (let m in (aliases || {})) add(m);
+	for (let m in macs) {
+		let l = (leases || {})[m] || {};
+		let a = (arp || {})[m] || {};
+		let h = (hosts || {})[m] || {};
+		let md = (main_devs || {})[m] || {};
+		let al = (aliases || {})[m] || {};
+		let ip = l.ip || a.ip || h.ip || md.ip || '';
+		let host = l.hostname || h.host || h.hostname || md.host || '';
+		let alias = al.alias || md.alias || '';
+		let note = al.note || md.note || '';
+		if (host == '' && opts.gw && ip == opts.gw && opts.gw_host)
+			host = opts.gw_host;
+		out[m] = { ip: ip, host: host, alias: alias, note: note };
+	}
+	return out;
 };
 
 

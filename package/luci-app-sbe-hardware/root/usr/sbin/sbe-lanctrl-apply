@@ -72,12 +72,27 @@ slot_hit() {
 	return 1
 }
 
+valid_ipv4() {
+	case "$1" in
+		''|*[!0-9.]*) return 1 ;;
+	esac
+	printf '%s\n' "$1" | awk -F. '
+		BEGIN { ok = 0 }
+		NF == 4 {
+			ok = 1
+			for (i = 1; i <= 4; i++)
+				if ($i !~ /^[0-9]+$/ || $i + 0 > 255)
+					ok = 0
+		}
+		END { exit !ok }' 2>/dev/null
+}
+
 resolve_ip() {
 	rmac=$1
 	rip=$2
-	case "$rip" in
-		*[!0-9.]*|'') rip='';;
-	esac
+	if [ -n "$rip" ] && ! valid_ipv4 "$rip"; then
+		rip=''
+	fi
 	if [ -z "$rip" ] && [ -r /tmp/dhcp.leases ]; then
 		lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
 		rip=$(awk -v m="$lm" '{ if (tolower($2)==m && $3 != "") { print $3; exit } }' /tmp/dhcp.leases 2>/dev/null)
@@ -85,6 +100,9 @@ resolve_ip() {
 	if [ -z "$rip" ] && [ -r /proc/net/arp ]; then
 		lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
 		rip=$(awk -v m="$lm" 'tolower($4)==m { print $1; exit }' /proc/net/arp 2>/dev/null)
+	fi
+	if [ -n "$rip" ] && ! valid_ipv4 "$rip"; then
+		rip=''
 	fi
 	echo "$rip"
 }

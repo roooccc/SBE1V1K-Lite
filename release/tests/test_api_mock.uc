@@ -35,7 +35,7 @@ function call_home(args, body) {
 	__reset();
 	let payload = '';
 	if (body != null) payload = ` '${replace(sprintf('%J', body), /'/g, "'\\''")}'`;
-	let cmd = `UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" "$TEST_HOME" ${args}${payload}`;
+	let cmd = `UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" -L "$TEST_HWLIB" "$TEST_HOME" ${args}${payload}`;
 	let out = trim(run_cmd(cmd));
 	try {
 		return json(out);
@@ -54,7 +54,7 @@ function trim(s) {
 function call_home_keep(args, body) {
 	let payload = '';
 	if (body != null) payload = ` '${replace(sprintf('%J', body), /'/g, "'\\''")}'`;
-	let cmd = `UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" "$TEST_HOME" ${args}${payload}`;
+	let cmd = `UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" -L "$TEST_HWLIB" "$TEST_HOME" ${args}${payload}`;
 	let out = trim(run_cmd(cmd));
 	try {
 		return json(out);
@@ -69,7 +69,7 @@ function call_home_keep(args, body) {
 function call_lan(ep, body) {
 	let payload = '';
 	if (body != null) payload = ` '${replace(sprintf('%J', body), /'/g, "'\\''")}'`;
-	let cmd = `TEST_UCODE_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" "$TEST_LAN" ${ep}${payload}`;
+	let cmd = `TEST_UCODE_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" -L "$TEST_HWLIB" "$TEST_LAN" ${ep}${payload}`;
 	let out = trim(run_cmd(cmd));
 	try {
 		return json(out);

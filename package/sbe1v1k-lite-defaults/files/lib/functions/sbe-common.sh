@@ -15,6 +15,16 @@ sbe_wan_device() {
 	printf '%s\n' "$dev"
 }
 
+# Resolve the WAN L3 device (e.g. pppoe-wan) when netifd reports it.
+sbe_wan_l3_device() {
+	local dev=""
+	if command -v ubus >/dev/null 2>&1 && command -v jsonfilter >/dev/null 2>&1; then
+		dev=$(ubus call network.interface.wan status 2>/dev/null | jsonfilter -e '@.l3_device' 2>/dev/null || true)
+	fi
+	[ -n "$dev" ] || dev=$(sbe_wan_device)
+	printf '%s\n' "$dev"
+}
+
 # List existing physical Ethernet netdevs (eth0, eth1, ...).
 sbe_eth_devices() {
 	local d

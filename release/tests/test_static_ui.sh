@@ -94,7 +94,7 @@ check "mesh sync uses mesh_peer_allowed" has "$MESH" 'mesh_peer_allowed'
 check "mesh sync uses token_matches" has "$MESH" 'token_matches'
 
 # Source-side C44 equivalent: no h1/h3/h4/h5/h6 headings in custom views/resources.
-check "views avoid non-h2 headings" sh -c '! grep -rqE "E\(.h[13456].\)|<h[13456][ >]" "$1" "$2" "$3"' _ "$VIEWS" "$TBOX" "$TOP/package/sbe1v1k-lite-defaults/files/www/luci-static/resources"
+check "views avoid non-h2 headings" sh -c '! grep -rqE "E\(.h[13456].\)|<h[13456][ >]" "$1" "$2" "$3"' _ "$VIEWS" "$TBOX" "$RES"
 
 if [ "$fails" -eq 0 ]; then
 	echo "static UI contract tests: $total PASS"

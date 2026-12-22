@@ -95,17 +95,16 @@ function addTimeGridRows(grid, cfg, redraw) {
 		var en = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'placeholder': 'HH:MM', 'maxlength': '5' });
 		en.value = slot.end || '';
 		en.addEventListener('input', function() { slot.end = en.value; });
-		var rowChildren = [ st, E('span', {}, _('至')), en ];
-		if (idx > 0) {
-			rowChildren.push(E('button', {
+		var rowChildren = [ st, E('span', {}, _('至')), en,
+			E('button', {
 				'type': 'button',
 				'class': 'btn cbi-button cbi-button-remove',
 				'click': function() {
 					cfg.slots.splice(idx, 1);
 					redraw();
 				}
-			}, _('删除')));
-		}
+			}, _('删除'))
+		];
 		slotWrap.appendChild(E('div', { 'class': 'sbe-dm-slot' }, rowChildren));
 	});
 	slotWrap.appendChild(E('div', { 'class': 'sbe-dm-slot-actions' }, [
@@ -370,9 +369,16 @@ function toolbar(opts) {
 		'placeholder': _('请输入名称/IP/MAC…')
 	});
 	searchInput.value = opts.search || '';
+	var searchTimer = null;
 	searchInput.addEventListener('input', function() {
-		if (opts.onSearch)
+		if (!opts.onSearch)
+			return;
+		if (searchTimer)
+			clearTimeout(searchTimer);
+		searchTimer = setTimeout(function() {
+			searchTimer = null;
 			opts.onSearch(searchInput.value);
+		}, 150);
 	});
 	children.push(searchInput);
 	children.push(E('button', {
