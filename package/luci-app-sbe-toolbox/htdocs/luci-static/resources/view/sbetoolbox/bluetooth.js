@@ -45,7 +45,6 @@ function renderContent(bt, handlers) {
 	var state = bt.state || (present ? 'DOWN' : _('未检测到'));
 	var daemonUp = !!bt.bluetoothd;
 
-	var tone = !enabled ? 'muted' : (running ? 'ok' : 'warn');
 	var title = !enabled ? _('蓝牙已关闭')
 		: (running ? _('蓝牙已开启，hci0 就绪') : _('蓝牙已开启，蓝牙栈未就绪'));
 	var sub = !enabled
@@ -53,7 +52,7 @@ function renderContent(bt, handlers) {
 		: (running ? _('EFR32MG21 已通过 CPC 接入 BlueZ，可进行 BLE 扫描与广播。')
 			: _('蓝牙栈正在启动或适配器尚未就绪，请稍候点击刷新状态。'));
 
-	var box = E('input', { 'type': 'checkbox' });
+	var box = E('input', { 'type': 'checkbox', 'aria-label': _('蓝牙开关'), 'title': _('开启或关闭蓝牙') });
 	box.checked = enabled;
 	box.disabled = !!handlers.busy;
 	box.addEventListener('change', function() {
@@ -61,10 +60,7 @@ function renderContent(bt, handlers) {
 			handlers.onToggle(box.checked);
 	});
 
-	var toggle = E('label', { 'class': 'sbe-toggle' }, [
-		box,
-		E('span', {}, enabled ? _('已开启') : _('已关闭'))
-	]);
+	var toggle = E('label', { 'class': 'sbe-bt-check' }, [ box ]);
 
 	var refreshBtn = E('button', {
 		'class': 'btn cbi-button cbi-button-action sbe-btn-sm',
@@ -75,10 +71,10 @@ function renderContent(bt, handlers) {
 	var secOverview = E('div', { 'class': 'cbi-section' }, [
 		E('h2', {}, _('蓝牙状态')),
 		E('div', { 'class': 'sbe-pad' }, [
-			E('div', { 'class': 'sbe-banner', 'data-tone': tone }, [
+			E('div', { 'class': 'sbe-banner sbe-banner-plain' }, [
 				E('div', {}, [
 					E('div', { 'class': 'sbe-banner-title' }, [
-						E('span', { 'class': 'sbe-dot', 'data-tone': tone }),
+						E('span', { 'class': 'sbe-dot' }),
 						E('span', {}, title)
 					]),
 					E('div', { 'class': 'sbe-banner-sub' }, sub)

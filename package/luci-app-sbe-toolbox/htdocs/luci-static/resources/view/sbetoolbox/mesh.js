@@ -40,7 +40,6 @@ function renderMeshPage(mesh, onRefresh) {
 
 	var roleText = mesh.role === 'main' ? _('Mesh 主路由') : (mesh.role === 'node' ? _('Mesh 子路由') : _('单机模式（未启用 Mesh）'));
 	var connected = peers.some(function(p) { return p.plink === 'ESTAB'; });
-	var bannerTone = mesh.role === 'standalone' ? 'muted' : (connected ? 'ok' : 'warn');
 	var bannerSub;
 	if (mesh.role === 'standalone') {
 		bannerSub = _('当前未开启 6GHz 无线回程。如果家中有两台及以上 SBE1V1K，可在下方一键开启 Mesh 组网。');
@@ -100,10 +99,10 @@ function renderMeshPage(mesh, onRefresh) {
 			}, _('刷新状态'))
 		]),
 		E('div', { 'class': 'sbe-pad' }, [
-			E('div', { 'class': 'sbe-banner', 'data-tone': bannerTone }, [
+			E('div', { 'class': 'sbe-banner sbe-banner-plain' }, [
 				E('div', {}, [
 					E('div', { 'class': 'sbe-banner-title' }, [
-						E('span', { 'class': 'sbe-dot', 'data-tone': bannerTone }),
+						E('span', { 'class': 'sbe-dot' }),
 						E('span', {}, _('当前身份：') + roleText)
 					]),
 					E('div', { 'class': 'sbe-banner-sub' }, bannerSub)
