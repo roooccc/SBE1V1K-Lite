@@ -34,6 +34,10 @@ EOF
 cat > "$BIN/ip" <<'EOF'
 #!/bin/sh
 case "$1 $2" in
+	"-6 neigh")
+		[ -n "${MOCK_IP6_NEIGH:-}" ] && [ -f "$MOCK_IP6_NEIGH" ] && cat "$MOCK_IP6_NEIGH"
+		exit 0
+		;;
 	"route show") echo "default via 192.168.30.1 dev ${MOCK_WAN_DEV:-eth1} proto static" ;;
 	"link show") exit 0 ;;
 esac
@@ -140,15 +144,24 @@ config qos 'global'
 EOF
 }
 
+cat > "$MOCK/ip6-neigh" <<'EOF'
+fdb1:dd1a:e8b1:0:be5f:f4ff:fec9:e0b1 lladdr bc:5f:f4:c9:e0:b1 REACHABLE
+fe80::be5f:f4ff:fec9:e0b1 lladdr bc:5f:f4:c9:e0:b1 STALE
+fdb1:dd1a:e8b1:0:1111:2222:3333:4444 lladdr 00:11:22:33:44:55 STALE
+EOF
+
 run_apply() {
 	SBE_LANCTRL_STATE_DIR="$STATE" \
 	SBE_LANCTRL_ETC_DIR="$ETC" \
 	SBE_LANCTRL_FUNCTIONS_SH="$MOCK/functions.sh" \
+	SBE_LANCTRL_LEASES="$ETC/dhcp.leases" \
+	SBE_LANCTRL_ARP="$ETC/arp" \
 	SBE_LANCTRL_TC="$BIN/tc" \
 	SBE_LANCTRL_IP="$BIN/ip" \
 	SBE_LANCTRL_NFT="$BIN/nft" \
 	SBE_LANCTRL_CONNTRACK="$BIN/conntrack" \
 	MOCK_DIR="$MOCK" MOCK_CONFIG_DIR="$ETC" MOCK_LAN_DEV=br-lan MOCK_WAN_DEV=eth1 \
+	MOCK_IP6_NEIGH="$MOCK/ip6-neigh" \
 	PATH="$BIN:$PATH" "$APPLY"
 }
 reset_logs() {
@@ -197,7 +210,9 @@ run_apply
 check "first run creates htb on br-lan" has "$MOCK/tc.log" "qdisc add dev br-lan root handle 1: htb default 1"
 check "first run creates htb on eth1" has "$MOCK/tc.log" "qdisc add dev eth1 root handle 1: htb default 1"
 check "first run class 1:11 download" has "$MOCK/tc.log" "class replace dev br-lan parent 1: classid 1:11 htb rate 1000kbit ceil 1000kbit"
-check "first run class 1:12 download" has "$MOCK/tc.log" "class replace dev br-lan parent 1: classid 1:12 htb rate 10000kbit ceil 10000kbit"
+check "first run class 1:12 download" has "$MOCK/tc.log" "class replace dev br-lan parent 1: classid 1:12 htb rate 10000kbit ceil 10000kbit burst 5000 cburst 5000"
+check "first run small rate burst floor" has "$MOCK/tc.log" "class replace dev br-lan parent 1: classid 1:11 htb rate 1000kbit ceil 1000kbit burst 1600 cburst 1600"
+check "first run upload class 1:12 burst" has "$MOCK/tc.log" "class replace dev eth1 parent 1: classid 1:12 htb rate 10000kbit ceil 10000kbit burst 5000 cburst 5000"
 check "first run class 1:11 upload" has "$MOCK/tc.log" "class replace dev eth1 parent 1: classid 1:11 htb rate 1000kbit ceil 1000kbit"
 check "first run class 1:12 upload" has "$MOCK/tc.log" "class replace dev eth1 parent 1: classid 1:12 htb rate 10000kbit ceil 10000kbit"
 check "download u32 filter" has "$MOCK/tc.log" "u32 match ip dst 192.168.30.141/32 flowid 1:12"
@@ -207,6 +222,15 @@ check "prio rule daddr 1:11" has "$MOCK/prio.nft" "ip daddr 192.168.2.15 meta pr
 check "prio rule saddr 1:11" has "$MOCK/prio.nft" "ip saddr 192.168.2.15 meta priority set 1:11"
 check "prio rule daddr 1:12" has "$MOCK/prio.nft" "ip daddr 192.168.30.141 meta priority set 1:12"
 check "prio rule saddr 1:12" has "$MOCK/prio.nft" "ip saddr 192.168.30.141 meta priority set 1:12"
+check "download ip6 u32 filter" has "$MOCK/tc.log" "protocol ipv6 parent 1: prio 2 u32 match ip6 dst fdb1:dd1a:e8b1:0:be5f:f4ff:fec9:e0b1/128 flowid 1:12"
+check "upload ip6 u32 filter" has "$MOCK/tc.log" "protocol ipv6 parent 1: prio 2 u32 match ip6 src fdb1:dd1a:e8b1:0:be5f:f4ff:fec9:e0b1/128 flowid 1:12"
+check "prio rule ip6 daddr 1:12" has "$MOCK/prio.nft" "ip6 daddr fdb1:dd1a:e8b1:0:be5f:f4ff:fec9:e0b1 meta priority set 1:12"
+check "prio rule ip6 saddr 1:12" has "$MOCK/prio.nft" "ip6 saddr fdb1:dd1a:e8b1:0:be5f:f4ff:fec9:e0b1 meta priority set 1:12"
+check "link-local ip6 skipped in prio" lacks "$MOCK/prio.nft" "fe80:"
+check "link-local ip6 skipped in tc" lacks "$MOCK/tc.log" "fe80:"
+check "other mac ip6 skipped" lacks "$MOCK/prio.nft" "1111:2222:3333:4444"
+check "prio_ips includes ipv6" has "$STATE/sbe_lanctrl_prio_ips" "fdb1:dd1a:e8b1:0:be5f:f4ff:fec9:e0b1"
+check "first run flushes ipv6 src" has "$MOCK/conntrack.log" "-D -s fdb1:dd1a:e8b1:0:be5f:f4ff:fec9:e0b1"
 check "first run flushes 192.168.2.15 src" has "$MOCK/conntrack.log" "-D -s 192.168.2.15"
 check "first run flushes 192.168.2.15 dst" has "$MOCK/conntrack.log" "-D -d 192.168.2.15"
 check "first run flushes 192.168.30.141 src" has "$MOCK/conntrack.log" "-D -s 192.168.30.141"
@@ -269,7 +293,7 @@ check "old prio rule removed" lacks "$MOCK/prio.nft" "192.168.2.15"
 check "removed client flushed src" has "$MOCK/conntrack.log" "-D -s 192.168.2.15"
 check "removed client flushed dst" has "$MOCK/conntrack.log" "-D -d 192.168.2.15"
 check "remaining client flushed src" has "$MOCK/conntrack.log" "-D -s 192.168.30.141"
-check "prio_ips updated" test "$(cat "$STATE/sbe_lanctrl_prio_ips")" = "192.168.30.141"
+check "prio_ips updated" sh -c 'grep -qx "192.168.30.141" "$1" && ! grep -q "192.168.2.15" "$1"' _ "$STATE/sbe_lanctrl_prio_ips"
 
 # Upload-only limit: only saddr priority rule, no br-lan shaping class.
 write_conf <<'EOF'
@@ -300,6 +324,28 @@ check "empty config deletes prio table" has "$MOCK/nft.log" "delete table inet s
 check "empty config flushes old client" has "$MOCK/conntrack.log" "-D -s 192.168.30.141"
 check "empty config removes prio state" test ! -e "$STATE/sbe_lanctrl_prio_ips"
 check "empty config removes tc state" test ! -e "$STATE/sbe_lanctrl_tc_hash"
+
+# A device that got a new DHCP address must be limited at its live IP, not
+# the stale IP stored when the limit was originally saved.
+cat > "$ETC/dhcp.leases" <<'EOF'
+0 de:ad:be:ef:00:01 192.168.30.77 lease-dev *
+EOF
+write_conf <<'EOF'
+config speed 's3'
+	option mac 'DE:AD:BE:EF:00:01'
+	option ip '192.168.30.50'
+	option enabled '1'
+	option download '10'
+	option upload '10'
+	option blocked '0'
+	option time_enabled '0'
+EOF
+reset_logs
+run_apply
+check "live lease ip wins for tc" has "$MOCK/tc.log" "u32 match ip dst 192.168.30.77/32 flowid 1:11"
+check "stale stored ip not used" lacks "$MOCK/tc.log" "192.168.30.50"
+check "live lease ip wins for prio" has "$MOCK/prio.nft" "ip daddr 192.168.30.77 meta priority set 1:11"
+rm -f "$ETC/dhcp.leases"
 
 # PPE hardware QoS enabled: LAN download shaping stays, WAN qdisc is owned by
 # sbe-qos, and Lite's old 1:11+ priority table is removed so it cannot clash

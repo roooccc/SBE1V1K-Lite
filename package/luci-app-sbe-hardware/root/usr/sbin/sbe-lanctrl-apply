@@ -8,6 +8,8 @@ STATE_DIR=${SBE_LANCTRL_STATE_DIR:-/tmp}
 ETC_DIR=${SBE_LANCTRL_ETC_DIR:-/etc}
 FUNCTIONS_SH=${SBE_LANCTRL_FUNCTIONS_SH:-/lib/functions.sh}
 CONF=${SBE_LANCTRL_CONF:-sbe_lanctrl}
+LEASES=${SBE_LANCTRL_LEASES:-/tmp/dhcp.leases}
+ARP_TABLE=${SBE_LANCTRL_ARP:-/proc/net/arp}
 STATE_BLOCK=$STATE_DIR/sbe_lanctrl_blocked
 STATE_TC_HASH=$STATE_DIR/sbe_lanctrl_tc_hash
 STATE_TC_LAN=$STATE_DIR/sbe_lanctrl_tc_lan
@@ -36,6 +38,9 @@ if command -v uci >/dev/null 2>&1 &&
    [ "$(uci -q get sbe_qos.global.enabled 2>/dev/null)" = "1" ]; then
 	qos_active=1
 fi
+
+lang=$(uci -q get network.lan.device 2>/dev/null)
+[ -n "$lang" ] || lang=br-lan
 
 to_min() {
 	hm=$1
@@ -88,28 +93,48 @@ valid_ipv4() {
 }
 
 resolve_ip() {
+	local rmac rip lm live
 	rmac=$1
-	rip=$2
+	rip=${2:-}
 	if [ -n "$rip" ] && ! valid_ipv4 "$rip"; then
 		rip=''
 	fi
-	if [ -z "$rip" ] && [ -r /tmp/dhcp.leases ]; then
-		lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
-		rip=$(awk -v m="$lm" '{ if (tolower($2)==m && $3 != "") { print $3; exit } }' /tmp/dhcp.leases 2>/dev/null)
+	lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
+	# Prefer the live DHCP lease/ARP entry so a device that got a new address
+	# is still limited; the stored UCI IP is only a fallback.
+	if [ -r "$LEASES" ]; then
+		live=$(awk -v m="$lm" '{ if (tolower($2)==m && $3 != "") { print $3; exit } }' "$LEASES" 2>/dev/null)
+		if valid_ipv4 "$live"; then
+			echo "$live"
+			return 0
+		fi
 	fi
-	if [ -z "$rip" ] && [ -r /proc/net/arp ]; then
-		lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
-		rip=$(awk -v m="$lm" 'tolower($4)==m { print $1; exit }' /proc/net/arp 2>/dev/null)
-	fi
-	if [ -n "$rip" ] && ! valid_ipv4 "$rip"; then
-		rip=''
+	if [ -r "$ARP_TABLE" ]; then
+		live=$(awk -v m="$lm" 'tolower($4)==m { print $1; exit }' "$ARP_TABLE" 2>/dev/null)
+		if valid_ipv4 "$live"; then
+			echo "$live"
+			return 0
+		fi
 	fi
 	echo "$rip"
 }
 
+resolve_ipv6() {
+	local rmac lm
+	rmac=$1
+	lm=$(echo "$rmac" | tr 'A-Z' 'a-z')
+	[ -n "$IP" ] || return 0
+	"$IP" -6 neigh show dev "$lang" 2>/dev/null | awk -v m="$lm" '
+		tolower($0) ~ ("lladdr " m) && $0 !~ /FAILED/ &&
+		$1 ~ /:/ && $1 !~ /^fe80:/ && $1 !~ /^ff/ {
+			if (out != "") out = out "," $1; else out = $1
+		}
+		END { print out }'
+}
+
 process_speed() {
 	local sec="$1"
-	local mac enabled download upload ip blocked time_enabled days slots slot rip
+	local mac enabled download upload ip blocked time_enabled days slots slot rip v6s
 	config_get mac "$sec" mac
 	[ -n "$mac" ] || return 0
 	mac=$(echo "$mac" | tr 'a-z' 'A-Z')
@@ -144,24 +169,44 @@ process_speed() {
 		case "$download" in ''|*[!0-9]*) download=0;; esac
 		case "$upload" in ''|*[!0-9]*) upload=0;; esac
 		rip=$(resolve_ip "$mac" "$ip")
-		if [ -n "$rip" ] && { [ "$download" -gt 0 ] || [ "$upload" -gt 0 ]; }; then
-			echo "$rip $download $upload" >> "$TC_ENTRIES"
+		v6s=$(resolve_ipv6 "$mac")
+		if { [ -n "$rip" ] || [ -n "$v6s" ]; } && { [ "$download" -gt 0 ] || [ "$upload" -gt 0 ]; }; then
+			[ -n "$rip" ] || rip='-'
+			[ -n "$v6s" ] || v6s='-'
+			echo "$rip $download $upload $mac $v6s" >> "$TC_ENTRIES"
 		fi
 	fi
 }
 
 prio_rules() {
-	local cid=10 tip tdown tup
-	while read -r tip tdown tup; do
+	local cid=10 tip tdown tup tmac tv6s v6
+	while read -r tip tdown tup tmac tv6s; do
 		[ -n "$tip" ] || continue
 		cid=$((cid + 1))
 		if [ "$tdown" -gt 0 ]; then
-			echo "		ip daddr $tip meta priority set 1:$cid"
+			[ "$tip" = "-" ] || echo "		ip daddr $tip meta priority set 1:$cid"
+			for v6 in $(echo "$tv6s" | tr ',' ' '); do
+				[ "$v6" = "-" ] || echo "		ip6 daddr $v6 meta priority set 1:$cid"
+			done
 		fi
 		if [ "$tup" -gt 0 ]; then
-			echo "		ip saddr $tip meta priority set 1:$cid"
+			[ "$tip" = "-" ] || echo "		ip saddr $tip meta priority set 1:$cid"
+			for v6 in $(echo "$tv6s" | tr ',' ' '); do
+				[ "$v6" = "-" ] || echo "		ip6 saddr $v6 meta priority set 1:$cid"
+			done
 		fi
 	done < "$TC_ENTRIES"
+}
+
+prio_ips() {
+	awk '{
+		if ($1 != "" && $1 != "-")
+			print $1
+		n = split($5, a, ",")
+		for (i = 1; i <= n; i++)
+			if (a[i] != "" && a[i] != "-")
+				print a[i]
+	}' "$TC_ENTRIES" | awk '!seen[$0]++'
 }
 
 now_dow=$(date +%u 2>/dev/null | tr -d ' ')
@@ -228,8 +273,6 @@ tc_hash=$(md5sum "$TC_ENTRIES" 2>/dev/null | awk '{print $1}')
 old_tc_hash=$(cat "$STATE_TC_HASH" 2>/dev/null || true)
 
 if [ -s "$TC_ENTRIES" ]; then
-	lang=$(uci -q get network.lan.device 2>/dev/null)
-	[ -n "$lang" ] || lang=br-lan
 	wand=""
 	if [ -n "$IP" ]; then
 		wand=$($IP route show default 2>/dev/null | awk '{for (i=1;i<=NF;i++) if ($i=="dev") { print $(i+1); exit }}')
@@ -267,18 +310,36 @@ if [ -s "$TC_ENTRIES" ]; then
 			$TC class add dev "$wand" parent 1: classid 1:1 htb rate 100000mbit ceil 100000mbit >/dev/null 2>&1 || true
 		fi
 		cid=10
-		while read -r tip tdown tup; do
+		while read -r tip tdown tup tmac tv6s; do
 			[ -n "$tip" ] || continue
 			cid=$((cid + 1))
 			if [ "$tdown" -gt 0 ]; then
 				dkbit=$((tdown * 1000))
-				$TC class replace dev "$lang" parent 1: classid "1:$cid" htb rate "${dkbit}kbit" ceil "${dkbit}kbit" >/dev/null 2>&1 || true
-				$TC filter add dev "$lang" protocol ip parent 1: prio 1 u32 match ip dst "$tip/32" flowid "1:$cid" >/dev/null 2>&1 || true
+				dburst=$((tdown * 500))
+				[ "$dburst" -lt 1600 ] && dburst=1600
+				[ "$dburst" -gt 64000 ] && dburst=64000
+				$TC class replace dev "$lang" parent 1: classid "1:$cid" htb rate "${dkbit}kbit" ceil "${dkbit}kbit" burst "$dburst" cburst "$dburst" >/dev/null 2>&1 || true
+				if [ "$tip" != "-" ]; then
+					$TC filter add dev "$lang" protocol ip parent 1: prio 1 u32 match ip dst "$tip/32" flowid "1:$cid" >/dev/null 2>&1 || true
+				fi
+				for v6 in $(echo "$tv6s" | tr ',' ' '); do
+					[ "$v6" = "-" ] && continue
+					$TC filter add dev "$lang" protocol ipv6 parent 1: prio 2 u32 match ip6 dst "$v6/128" flowid "1:$cid" >/dev/null 2>&1 || true
+				done
 			fi
 			if [ "$tup" -gt 0 ] && [ "$wan_ok" = "1" ]; then
 				ukbit=$((tup * 1000))
-				$TC class replace dev "$wand" parent 1: classid "1:$cid" htb rate "${ukbit}kbit" ceil "${ukbit}kbit" >/dev/null 2>&1 || true
-				$TC filter add dev "$wand" protocol ip parent 1: prio 1 u32 match ip src "$tip/32" flowid "1:$cid" >/dev/null 2>&1 || true
+				uburst=$((tup * 500))
+				[ "$uburst" -lt 1600 ] && uburst=1600
+				[ "$uburst" -gt 64000 ] && uburst=64000
+				$TC class replace dev "$wand" parent 1: classid "1:$cid" htb rate "${ukbit}kbit" ceil "${ukbit}kbit" burst "$uburst" cburst "$uburst" >/dev/null 2>&1 || true
+				if [ "$tip" != "-" ]; then
+					$TC filter add dev "$wand" protocol ip parent 1: prio 1 u32 match ip src "$tip/32" flowid "1:$cid" >/dev/null 2>&1 || true
+				fi
+				for v6 in $(echo "$tv6s" | tr ',' ' '); do
+					[ "$v6" = "-" ] && continue
+					$TC filter add dev "$wand" protocol ipv6 parent 1: prio 2 u32 match ip6 src "$v6/128" flowid "1:$cid" >/dev/null 2>&1 || true
+				done
 			fi
 		done < "$TC_ENTRIES"
 		echo "$tc_hash" > "$STATE_TC_HASH"
@@ -353,17 +414,17 @@ if [ -n "$NFT" ]; then
 				if [ "$prio_hash" != "$old_prio_hash" ] && [ -n "$CONNTRACK" ]; then
 					{
 						[ -f "$STATE_PRIO_IPS" ] && cat "$STATE_PRIO_IPS"
-						awk '{print $1}' "$TC_ENTRIES"
-					} | while read -r tip; do
+						prio_ips
+					} | awk '!seen[$0]++' | while read -r tip; do
 						[ -n "$tip" ] || continue
 						$CONNTRACK -D -s "$tip" >/dev/null 2>&1 || true
 						$CONNTRACK -D -d "$tip" >/dev/null 2>&1 || true
 					done
 				fi
-				awk '{print $1}' "$TC_ENTRIES" > "$STATE_PRIO_IPS"
+				prio_ips > "$STATE_PRIO_IPS"
 			fi
 		else
-			awk '{print $1}' "$TC_ENTRIES" > "$STATE_PRIO_IPS"
+			prio_ips > "$STATE_PRIO_IPS"
 		fi
 	else
 		if [ -n "$CONNTRACK" ] && [ -f "$STATE_PRIO_IPS" ]; then

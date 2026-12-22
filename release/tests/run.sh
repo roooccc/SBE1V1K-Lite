@@ -85,6 +85,7 @@ say "ucode syntax"
 for f in \
 	package/luci-app-sbe-hardware/root/usr/libexec/sbe-home.uc \
 	package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc \
+	package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-speed \
 	package/sbe1v1k-lite-defaults/files/usr/share/sbe/enrich_clients.uc \
 	package/sbe1v1k-lite-defaults/files/usr/share/sbe/sync_leases.uc \
 	package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox \
@@ -156,10 +157,21 @@ if ! "$UCODE" -L "$LIBDIR" release/tests/test_sbelite.uc; then
 	fail "test_sbelite.uc"
 fi
 
+# ---- 4b. lanctrl speed helper tests ---------------------------------------
+say "sbelanctrl speed unit tests"
+if ! "$UCODE" -L "$HWLIB" release/tests/test_sbelanctrl_speed.uc; then
+	fail "test_sbelanctrl_speed.uc"
+fi
+
 # ---- 5. mock API tests -----------------------------------------------------
 say "sbe-home / sbe-lanctrl mock API tests"
 rm -f "$W/uci-state.json"
+rm -f "$W/dhcp.leases" "$W/arp" "$W/speeds.json"
 if ! TEST_UCI_STATE="$W/uci-state.json" \
+     TEST_WORK_DIR="$W" \
+     SBE_LANCTRL_LEASES_FILE="$W/dhcp.leases" \
+     SBE_LANCTRL_ARP_FILE="$W/arp" \
+     SBE_LANCTRL_SPEED_FILE="$W/speeds.json" \
      TEST_UCODE="$UCODE" TEST_MOCK="$MOCK" TEST_LIB="$LIBDIR" TEST_HWLIB="$HWLIB" \
      TEST_HOME="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-home.uc" \
      TEST_LAN="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc" \

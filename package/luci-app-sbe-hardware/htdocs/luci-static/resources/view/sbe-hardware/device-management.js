@@ -404,6 +404,14 @@ return view.extend({
 		var root = E('div', { 'class': 'sbe-dm' });
 		var tabs = [ _('设备列表'), _('限速设备列表'), _('DHCP设置') ];
 		var tabState = { active: 0, search: [ '', '', '' ] };
+		var devicesPollTimer = null;
+
+		function stopDevicesPoll() {
+			if (devicesPollTimer) {
+				clearInterval(devicesPollTimer);
+				devicesPollTimer = null;
+			}
+		}
 		var tabBar = E('ul', { 'class': 'cbi-tabmenu' });
 		var content = E('div', { 'class': 'sbe-dm-content' });
 		root.appendChild(E('h2', {}, _('设备管理')));
@@ -450,6 +458,7 @@ return view.extend({
 		}
 
 		function loadTab() {
+			stopDevicesPoll();
 			if (tabState.active == 0)
 				loadDevicesTab();
 			else if (tabState.active == 1)
@@ -461,6 +470,7 @@ return view.extend({
 		/* ---- devices list ---- */
 
 		function loadDevicesTab() {
+			stopDevicesPoll();
 			showLoading();
 			S.callLan('listDevices').then(function(res) {
 				renderDevicesTab((res && res.devices) || []);
@@ -470,25 +480,54 @@ return view.extend({
 		function renderDevicesTab(devices) {
 			var box = E('div', {});
 			var tableHolder = E('div', {});
+			var list = devices || [];
+			var speedCells = {};
+			var tableKey = '';
+			function deviceKey(rows) {
+				return rows.map(function(d) {
+					return [ d.mac || '', d.ip || '', d.hostname || '' ].join('|');
+				}).join(';');
+			}
 			function filtered(q) {
 				q = (q || '').toLowerCase();
 				if (!q)
-					return devices;
-				return devices.filter(function(d) {
+					return list;
+				return list.filter(function(d) {
 					return (d.hostname || '').toLowerCase().indexOf(q) >= 0 ||
 						(d.ip || '').toLowerCase().indexOf(q) >= 0 ||
 						(d.mac || '').toLowerCase().indexOf(q) >= 0;
 				});
 			}
+			function speedRef(d, dir) {
+				var ref = speedCells[d.mac];
+				if (!ref)
+					ref = speedCells[d.mac] = {};
+				return ref;
+			}
 			function rebuild(q) {
 				while (tableHolder.firstChild)
 					tableHolder.removeChild(tableHolder.firstChild);
+				speedCells = {};
 				tableHolder.appendChild(makeTable([
 					{ label: _('主机名称'), prop: 'hostname' },
 					{ label: _('IP地址'), prop: 'ip' },
 					{ label: _('MAC地址'), prop: 'mac' },
-					{ label: _('上传速度'), prop: 'uploadSpeedStr' },
-					{ label: _('下载速度'), prop: 'downloadSpeedStr' },
+					{
+						label: _('上传速度'),
+						render: function(d) {
+							var el = E('span', {}, d.uploadSpeedStr || '0 B/s');
+							speedRef(d).up = el;
+							return el;
+						}
+					},
+					{
+						label: _('下载速度'),
+						render: function(d) {
+							var el = E('span', {}, d.downloadSpeedStr || '0 B/s');
+							speedRef(d).down = el;
+							return el;
+						}
+					},
 					{ label: _('标签'), render: function(d) { return deviceTagText(d); } },
 					{
 						label: _('操作'),
@@ -509,14 +548,48 @@ return view.extend({
 					}
 				], filtered(q), _('暂无设备')));
 			}
+			function applySpeeds(rows) {
+				rows.forEach(function(d) {
+					var ref = speedCells[d.mac];
+					if (!ref)
+						return;
+					if (ref.up)
+						ref.up.textContent = d.uploadSpeedStr || '0 B/s';
+					if (ref.down)
+						ref.down.textContent = d.downloadSpeedStr || '0 B/s';
+				});
+			}
+			function pollDevices() {
+				if (!document.body.contains(box)) {
+					stopDevicesPoll();
+					return;
+				}
+				S.callLan('listDevices').then(function(res) {
+					if (!document.body.contains(box))
+						return;
+					var rows = (res && res.devices) || [];
+					var key = deviceKey(rows);
+					list = rows;
+					if (key !== tableKey) {
+						tableKey = key;
+						rebuild(tabState.search[0]);
+					}
+					else {
+						applySpeeds(rows);
+					}
+				}).catch(function() {});
+			}
 			box.appendChild(toolbar({
 				search: tabState.search[0],
 				onSearch: function(v) { tabState.search[0] = v; rebuild(v); },
 				onRefresh: loadDevicesTab
 			}));
 			box.appendChild(tableHolder);
+			tableKey = deviceKey(list);
 			rebuild(tabState.search[0]);
 			setContent([ box ]);
+			stopDevicesPoll();
+			devicesPollTimer = setInterval(pollDevices, 2000);
 		}
 
 		/* ---- speed limited list ---- */

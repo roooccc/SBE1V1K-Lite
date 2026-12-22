@@ -1,0 +1,43 @@
+#!/usr/bin/ucode
+'use strict';
+
+import { readfile, writefile, rename } from 'fs';
+import { parse_conntrack, compute_rates } from 'sbelanctrl_speed';
+
+const CONNTRACK = getenv('SBE_LANCTRL_CONNTRACK') || '/proc/net/nf_conntrack';
+const OUT = getenv('SBE_LANCTRL_SPEED_FILE') || '/tmp/sbe_lanctrl_speeds';
+const INTERVAL = int(getenv('SBE_LANCTRL_SPEED_INTERVAL') || 2);
+const ITERATIONS = int(getenv('SBE_LANCTRL_SPEED_ITERATIONS') || 0);
+
+function now_ms() {
+	let c = clock();
+	return int(c[0]) * 1000 + int(c[1] / 1000000);
+};
+
+let prev = null;
+let prev_ms = 0;
+let n = 0;
+while (true) {
+	let t0 = now_ms();
+	let raw = readfile(CONNTRACK);
+	let flows = parse_conntrack(raw || '');
+	let dt = prev_ms ? (t0 - prev_ms) : 0;
+	let rates = compute_rates(prev, flows, dt);
+	prev = flows;
+	prev_ms = t0;
+	let out = { ts: time(), rates: rates };
+	let data = sprintf('%J\n', out);
+	let tmp = OUT + '.tmp';
+	try {
+		writefile(tmp, data);
+		rename(tmp, OUT);
+	} catch (e) {
+		try { writefile(OUT, data); } catch (e2) {}
+	}
+	n++;
+	if (ITERATIONS > 0 && n >= ITERATIONS)
+		break;
+	let wait = INTERVAL * 1000 - (now_ms() - t0);
+	if (wait > 0)
+		sleep(wait);
+}

@@ -8,8 +8,18 @@ import {
 	bool_true, bool_true_default, mesh_read_aliases, mesh_main_devices,
 	enrich_device_list
 } from 'sbelite';
+import { fmt_rate } from 'sbelanctrl_speed';
 
 const LIMITS_CONF = 'sbe_lanctrl';
+
+function env_path(name, def) {
+	let v = getenv(name);
+	return (v && v != '') ? v : def;
+};
+
+const LEASES_FILE = env_path('SBE_LANCTRL_LEASES_FILE', '/tmp/dhcp.leases');
+const ARP_FILE = env_path('SBE_LANCTRL_ARP_FILE', '/proc/net/arp');
+const SPEED_FILE = env_path('SBE_LANCTRL_SPEED_FILE', '/tmp/sbe_lanctrl_speeds');
 
 
 
@@ -71,11 +81,25 @@ function net_info() {
 }
 
 function read_leases() {
-	return parse_leases(readfile('/tmp/dhcp.leases') || '');
+	return parse_leases(readfile(LEASES_FILE) || '');
 }
 
 function read_arp() {
-	return parse_arp(readfile('/proc/net/arp') || '');
+	return parse_arp(readfile(ARP_FILE) || '');
+}
+
+function read_speeds() {
+	let raw = readfile(SPEED_FILE) || '';
+	if (trim(raw) == '')
+		return {};
+	try {
+		let d = json(raw);
+		if (d && type(d.rates) == 'object')
+			return d.rates;
+		if (d && type(d) == 'object')
+			return d;
+	} catch (e) {}
+	return {};
 }
 
 function read_aliases() {
@@ -134,7 +158,7 @@ function read_hosts(c) {
 			}
 		}
 		for (let mac in macs) {
-			hosts[mac] = {
+			hosts[lc(mac)] = {
 				hostname: trim(s.name || ''),
 				assignedIP: trim(s.ip || ''),
 				bindIP: (trim(s.ip || '') != ''),
@@ -391,18 +415,19 @@ function api_dhcp_tags(body) {
 function api_list_devices() {
 	let leases = read_leases();
 	let arp = read_arp();
+	let rates = read_speeds();
 	let aliases = read_aliases();
 	let c = cursor();
 	load_conf(c, 'dhcp');
 	let hosts = read_hosts(c);
 	let tags = read_tags(c);
 	let tmap = tag_map(tags);
-	let lc = cursor();
-	load_conf(lc, LIMITS_CONF);
-	let limits = read_limits(lc);
+	let limc = cursor();
+	load_conf(limc, LIMITS_CONF);
+	let limits = read_limits(limc);
 	let lmap = {};
 	for (let l in limits)
-		lmap[l.mac] = l;
+		lmap[lc(l.mac)] = l;
 	let macs = [];
 	let seen = {};
 	for (let mac, l in leases) {
@@ -421,6 +446,9 @@ function api_list_devices() {
 		let a = arp[mac] || {};
 		let h = hosts[mac];
 		let ip = l.ip || a.ip || '';
+		let sp = {};
+		if (ip != '' && (a.intr || 'br-lan') == 'br-lan')
+			sp = rates[ip] || {};
 		let hostname = l.hostname || (h ? h.hostname : '') || aliases[mac] || '';
 		let tagName = h ? h.tagName : '';
 		let t = tmap[tagName];
@@ -460,8 +488,8 @@ function api_list_devices() {
 			ip: ip,
 			hostname: hostname,
 			intr: a.intr || 'br-lan',
-			uploadSpeedStr: '0 B/s',
-			downloadSpeedStr: '0 B/s',
+			uploadSpeedStr: fmt_rate(sp.up),
+			downloadSpeedStr: fmt_rate(sp.down),
 			staticAssigned: sa,
 			speedLimit: sl
 		});
@@ -572,9 +600,9 @@ function api_speed_config(body) {
 }
 
 function api_list_speed() {
-	let lc = cursor();
-	load_conf(lc, LIMITS_CONF);
-	let limits = read_limits(lc);
+	let limc = cursor();
+	load_conf(limc, LIMITS_CONF);
+	let limits = read_limits(limc);
 	let leases = read_leases();
 	let arp = read_arp();
 	let aliases = read_aliases();
@@ -583,20 +611,22 @@ function api_list_speed() {
 	let hosts = read_hosts(c);
 	let out = [];
 	for (let lim in limits) {
-		let ip = lim.ip;
+		let ip = '';
 		let hostname = '';
-		if (leases[lim.mac]) {
-			if (leases[lim.mac].hostname != '')
-				hostname = leases[lim.mac].hostname;
-			if (ip == '')
-				ip = leases[lim.mac].ip;
+		let lmac = lc(lim.mac);
+		if (leases[lmac]) {
+			if (leases[lmac].hostname != '')
+				hostname = leases[lmac].hostname;
+			ip = leases[lmac].ip || '';
 		}
-		if (ip == '' && arp[lim.mac])
-			ip = arp[lim.mac].ip;
-		if (hostname == '' && hosts[lim.mac] && hosts[lim.mac].hostname != '')
-			hostname = hosts[lim.mac].hostname;
+		if (ip == '' && arp[lmac])
+			ip = arp[lmac].ip || '';
+		if (ip == '')
+			ip = lim.ip;
+		if (hostname == '' && hosts[lmac] && hosts[lmac].hostname != '')
+			hostname = hosts[lmac].hostname;
 		if (hostname == '')
-			hostname = aliases[lim.mac] || '';
+			hostname = aliases[lmac] || '';
 		push(out, {
 			hostname: hostname,
 			ip: ip,
