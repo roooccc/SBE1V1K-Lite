@@ -42,6 +42,7 @@ define Package/luci-app-sbe-hardware/install
 	$(CP) ./root/usr/share/ucode/*.uc $(1)/usr/share/ucode/
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) ./root/usr/sbin/sbe-lanctrl-apply $(1)/usr/sbin/sbe-lanctrl-apply
+	$(INSTALL_BIN) ./root/usr/sbin/sbe-lanctrl-speed $(1)/usr/sbin/sbe-lanctrl-speed
 	$(INSTALL_BIN) ./root/usr/sbin/sbe-wireless-relay $(1)/usr/sbin/sbe-wireless-relay
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./root/etc/init.d/sbe-lanctrl $(1)/etc/init.d/sbe-lanctrl

@@ -3,7 +3,7 @@
 
 // Mock-based API contract tests. Run via release/tests/run.sh.
 import { cursor, __reset } from 'uci';
-import { popen, readfile } from 'fs';
+import { popen, readfile, writefile } from 'fs';
 
 let fails = 0;
 let total = 0;
@@ -186,8 +186,27 @@ r = call_home('no-such-command');
 eq('unknown command fails', r.success, 1);
 
 // sbe-lanctrl: speed limit without time schedule must not create default slots
+let leaseFile = getenv('SBE_LANCTRL_LEASES_FILE') || '/tmp/dhcp.leases';
+let arpFile = getenv('SBE_LANCTRL_ARP_FILE') || '/proc/net/arp';
+let speedFile = getenv('SBE_LANCTRL_SPEED_FILE') || '/tmp/sbe_lanctrl_speeds';
+writefile(leaseFile, '0 aa:bb:cc:dd:ee:01 192.168.30.50 phone *\n');
+writefile(arpFile, '192.168.30.50 0x1 0x2 aa:bb:cc:dd:ee:01 * br-lan\n');
+writefile(speedFile, '{"ts":1,"rates":{"192.168.30.50":{"up":2048,"down":1572864}}}\n');
+
+// listDevices exposes live conntrack rates and formatted speed strings
+r = call_lan('listDevices');
+let devs = (r.result && r.result.devices) || [];
+let dev0 = {};
+for (let d in devs)
+	if (d.mac == 'aa:bb:cc:dd:ee:01')
+		dev0 = d;
+eq('listDevices speed ip', dev0.ip, '192.168.30.50');
+eq('listDevices uploadSpeedStr', dev0.uploadSpeedStr, '2.0 KB/s');
+eq('listDevices downloadSpeedStr', dev0.downloadSpeedStr, '1.5 MB/s');
+
+// stale stored IP must not override the live DHCP lease
 let dev = {
-	mac: 'AA:BB:CC:DD:EE:01', ip: '192.168.30.50',
+	mac: 'AA:BB:CC:DD:EE:01', ip: '192.168.30.99',
 	action: 'add', enabled: true, uploadSpeed: 100, downloadSpeed: 1000,
 	networkAccess: true, timeEnabled: false, days: [ 1, 2, 3 ], slots: [], comment: ''
 };
@@ -195,6 +214,7 @@ r = call_lan('speedLimitConfig', dev);
 ok('speedLimitConfig no-slot save succeeds', r.error == null);
 r = call_lan('listSpeedLimitedDevices');
 let lim = (r.result && r.result[0]) || {};
+eq('speedLimit live ip', lim.ip, '192.168.30.50');
 eq('speedLimit timeEnabled false', lim.timeEnabled, false);
 eq('speedLimit slots stay empty', type(lim.slots) == 'array' && length(lim.slots), 0);
 eq('speedLimit saved upload', lim.uploadSpeed, 100);
