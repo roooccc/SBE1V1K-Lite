@@ -10,13 +10,13 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 > **刷机前必读**：本固件已不再基于 Wiro U-Boot。刷固件前必须先刷入通用 YYH http-uboot Chainloader `yyh-http-uboot-sbe1v1k-chainloader.itb`（在 `SBE1V1K-Flasher` 包内），再刷 `SBE1V1K-Lite-1.5.19-sysupgrade.bin`；Wiro U-Boot / Chainloader 仅用于旧版 ≤1.5.15 回退或布局迁移过渡。
 
-v1.5.19 新增板载 Silicon Labs EFR32MG21 蓝牙 LE（BLE HCI 5.4）：cpcd 4.9.1 经 CPC 连接 `/dev/ttyMSM2`，`cpc_hci_bridge` + `btattach` 生成 `hci0`，BlueZ 5.72 `bluetoothd` + D-Bus 提供标准蓝牙栈；新增 LuCI `网络 → 蓝牙` 开关和状态页（`/etc/config/sbe_bt`，默认开启），并提供 `/usr/sbin/sbe-bt-flash` 在设备上通过内部 UART 以 XMODEM 更新 EFR32 RCP 固件。EFR32 RCP 固件独立存放在芯片 Flash 中，升级路由固件不会清除。
+v1.5.19 新增板载 Silicon Labs EFR32MG21 蓝牙 LE（BLE HCI 5.4）：cpcd 4.9.1 经 CPC 连接 `/dev/ttyMSM2`，`cpc_hci_bridge` + `btattach` 生成 `hci0`，BlueZ 5.72 `bluetoothd` + D-Bus 提供标准蓝牙栈；新增 LuCI `网络 → 蓝牙` 开关和状态页（`/etc/config/sbe_bt`，默认开启），并提供 `/usr/sbin/sbe-bt-flash` 与针对本机 512KB EFR32MG21A020F512IM32 编译的内置 RCP 固件，在设备上通过内部 UART 以 XMODEM 更新；内核新增 `1628-Bluetooth-tolerate-status-only-Read-Local-Name-command-complete.patch`（共 1595 个内核补丁），兼容 RCP 对 `Read Local Name` 返回 status-only Unknown Command 的情况，消除 `unexpected cc 0x0c14` 与 `hciconfig hci0 up` I/O error。EFR32 RCP 固件独立存放在芯片 Flash 中，升级路由固件不会清除。
 
 v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sbe-ppe-qos`、`sbe-qos`、`sbe_qos`、`sbe_devices`、`sbe-mesh-sync`、`/usr/share/sbe`、`sbetoolbox/*`），并新增 `98-sbe-legacy-migrate` 自动迁移旧 QoS 配置、设备别名、同步 key 与 cron；Mesh 同步请求头/路径/令牌改为 SBE 命名，多台组网需全部升级到 1.5.18。v1.5.17 修复 1.5.16 冷启动 5G 二次重配（重复 60 秒 DFS CAC）和无线页 5G 频率/频宽误显为 6.13 GHz / NOHT 的问题。v1.5.16 起改为标准 OpenWrt mainline 布局（P25 0:HLOS 7 MiB / P27 rootfs 122 MiB / P29 rootfs_data 512 MiB / Chainloader 在 rsvd_2），不再依赖 Wiro webfix U-Boot。保留 Linux 6.6.116、1594 个内核补丁、PPE 硬件 QoS、5GHz 信道锁定、NAT66、Mesh/漫游、原生首页等 Lite 功能；Nikki/Mihomo 默认关闭。
 
 ## 主要功能
 
-- **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6.116（含 1594 个内核 CVE 回移补丁）/ 开源 ath12k
+- **平台**：QSDK 14 / OpenWrt 24.10 / Linux 6.6.116（含 1595 个内核补丁，含 EFR32 RCP 兼容补丁）/ 开源 ath12k
 - **Wi-Fi 7**：2.4G HE40、5G EHT160、6G EHT320、MLO、OWE 过渡；支持可选 Wi-Fi 7 性能模式（WPA3-SAE MLO SSID）；5GHz 默认锁定 36-64 / 149-165 信道白名单，避免 DFS 雷达避让跳到国行终端不扫描的 UNII-2e（100-144）
 - **有线**：10G LAN + 2.5G WAN + 千兆 LAN
 - **无线中继**：WISP / NAT 中继（扫描选择 2.4G/5G 上游 Wi-Fi，其余频段继续发射扩展 Wi-Fi）；保留 `网络 → 无线` 的多 SSID 能力，在 AP 频段仍可配置多个 Wi-Fi（不同 SSID/密码或访客、IoT 专用网络）
@@ -24,7 +24,7 @@ v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sb
 - **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI 与 `_()` i18n；原生首页（`admin/home`）、设备管理、网络向导、性能选项；自定义页面统一 h2 标题
 - **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
-- **蓝牙（BLE）**：板载 EFR32MG21 多协议 RCP（CPC over `/dev/ttyMSM2`，460800）提供 BLE HCI 5.4；内核 `btattach` 生成 `hci0`，BlueZ 5.72 + D-Bus 提供 `bluetoothctl` / `btmgmt` / dbus API；LuCI `网络 → 蓝牙` 开关和状态页，关闭时停止 cpcd / cpc_hci_bridge / btattach / bluetoothd；内置 `/usr/sbin/sbe-bt-flash` 在线更新 EFR32 RCP 固件
+- **蓝牙（BLE）**：板载 EFR32MG21A020F512IM32（512KB Flash）多协议 RCP（CPC over `/dev/ttyMSM2`，460800，无流控）提供 BLE HCI 5.4；内核 `btattach` 生成 `hci0`，BlueZ 5.72 + D-Bus 提供 `bluetoothctl` / `btmgmt` / dbus API；LuCI `网络 → 蓝牙` 开关和状态页，关闭时停止 cpcd / cpc_hci_bridge / btattach / bluetoothd；内置 `/usr/sbin/sbe-bt-flash` 与匹配 512KB 芯片的 RCP 固件 `/usr/share/sbe-bt/sbe1v1k-rcp.gbl` 在线更新
 - **系统工具箱**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟、蓝牙状态/开关
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
@@ -181,30 +181,28 @@ EFR32MG21 (RCP: BLE HCI + CPC)
   hcitool -i hci0 lescan --duplicates
   ```
 
-- **主机配置**：`/etc/cpcd.conf` 使用 `uart_device_file: /dev/ttyMSM2`、`uart_device_baud: 460800`、`uart_hardflow: false`、`disable_encryption: true`，并配合 `cpcd 4.9.1` 的 `101-allow-uart-flow-mismatch.patch`（板子 CTS/RTS 引脚与 RCP 固件定义不一致，将流控不匹配由 FATAL 降为 WARN）。`/etc/config/sbe_bt` 与 `/etc/cpcd.conf` 升级时通过 `keep.d` 保留。
-- **使用注意**：当前 RCP 固件不响应 `Read Local Name`（`hciconfig hci0 up` 可能打印 `Can't read local name ... I/O error`），不影响 `lescan` 和广播；`bluetoothctl` 需要 `bluetoothd` 运行并已启动 `hci0`，首次使用可执行 `bluetoothctl power on`。
+- **主机配置**：`/etc/cpcd.conf` 使用 `uart_device_file: /dev/ttyMSM2`、`uart_device_baud: 460800`、`uart_hardflow: false`、`disable_encryption: true`；内置 RCP 固件同样配置为 460800 无流控、CPC 安全关闭，双方匹配。`cpcd 4.9.1` 仍保留 `101-allow-uart-flow-mismatch.patch`，作为刷入其它带硬件流控 RCP 固件（或旧 Aeotec 1MB 构建）时的兼容兜底（把流控不匹配由 FATAL 降为 WARN）。`/etc/config/sbe_bt` 与 `/etc/cpcd.conf` 升级时通过 `keep.d` 保留。
+- **使用注意**：内核包含 `1628-Bluetooth-tolerate-status-only-Read-Local-Name-command-complete.patch`，兼容 RCP 对 BR/EDR `Read Local Name` 返回 status-only `Unknown Command` 的情况，不再出现 `unexpected cc 0x0c14` 内核错误或 `hciconfig hci0 up` 的 `Can't read local name ... I/O error`；`bluetoothctl` 需要 `bluetoothd` 运行并已启动 `hci0`，首次使用可执行 `bluetoothctl power on`。
 
 ### 刷写 / 更新 EFR32 RCP 固件
 
-正常情况下 Lite 镜像已包含所需主机组件，但 **EFR32 芯片里的 RCP 应用固件独立于路由固件**；若芯片应用区为空（串口会停在 `Gecko Bootloader` 的 `BL >` 菜单），或需要更新 RCP，请用路由器自带的 `/usr/sbin/sbe-bt-flash` 刷写：
+**EFR32 芯片里的 RCP 应用固件独立于路由固件**；若芯片应用区为空（串口会停在 `Gecko Bootloader` 的 `BL >` 菜单），或需要更新 RCP，请用路由器自带的 `/usr/sbin/sbe-bt-flash` 刷写。镜像已内置针对本机芯片 **EFR32MG21A020F512IM32**（512 KB Flash / 64 KB RAM，20 dBm PA）编译的多协议 RCP 固件：
 
-1. 准备 GBL 固件。当前验证可用的是公开项目 `Nerivec/silabs-firmware-builder` Release `v2024.6.2` 的资产（多协议 RCP：OpenThread + Zigbee + BLE HCI over CPC，USART0 PA5/PA6，CTS PC1/RTS PA4，460800，CPC security disabled）：
+- 路径：`/usr/share/sbe-bt/sbe1v1k-rcp.gbl`（231,684 字节）
+- SHA-256：`58fa0f70823679f431d2e0d3faa0fd3027dba3821f9b16964e7e334ab4f6ba10`
+- 配置：OpenThread + Zigbee + BLE HCI over CPC（CPC Protocol v5，v4.5.0 兼容），USART0 TX PA5 / RX PA6，460800 8N1，无硬件流控，CPC security disabled，包含 `bootloader_interface`（支持 XMODEM 进入 bootloader）
+- 构建来源：公开项目 `Nerivec/silabs-firmware-builder` v2024.6.2 的 `rcp-uart-802154-blehci` 工程（Simplicity SDK 2024.6.2），构建清单保存在本仓库 `package/silabs/sbe-bt/efr32-rcp/sbe1v1k_rcp.yaml`（仅将器件设为 `EFR32MG21A020F512IM32`、串口设为 460800 无流控）；不再使用此前临时验证的 Aeotec ZGA008 1 MB 构建
 
-   - 文件：`aeotec_zga008_rcp-uart-802154-blehci-hw_460800_2024.6.2.gbl`（229,892 字节）
-   - 地址：`https://github.com/Nerivec/silabs-firmware-builder/releases/download/v2024.6.2/aeotec_zga008_rcp-uart-802154-blehci-hw_460800_2024.6.2.gbl`
-   - SHA-256：`0bfca287b31c2c9e60a51877f2e46b7ef2f4692b5ee4ad850d93d770103f49ea`
-
-   可通过 `scp` 上传到 `/tmp/rcp.gbl` 或在设备上用 `wget` 下载，并核对 SHA-256。
-
-2. 在路由器 SSH 中执行（期间会短暂停止蓝牙服务，约 40 秒）：
+1. 在路由器 SSH 中执行（不带参数即刷入内置 GBL；期间会短暂停止蓝牙服务，约 40 秒）：
 
    ```bash
-   /usr/sbin/sbe-bt-flash /tmp/rcp.gbl
+   /usr/sbin/sbe-bt-flash
+   # 也可指定其它 GBL：/usr/sbin/sbe-bt-flash /tmp/custom.gbl
    ```
 
    脚本会停止蓝牙栈，驱动 EFR32 的复位脚 `gpio554`（TLMM42，低有效）和启动脚 `gpio576`（TLMM64，低有效）进入 Gecko Bootloader，用 `/usr/sbin/xmodem_send` 在 115200 8N1 + CRTSCTS 下以 XMODEM CRC 发送 GBL，成功后复位启动新应用并重新启动蓝牙栈。成功时输出 `Serial upload complete` 且 `sbe-bt-flash` 返回 0。
 
-3. 验证：
+2. 验证：
 
    ```bash
    ubus call sbe-toolbox bt_status '{}'    # running=true, hci_up=true, state=UP RUNNING, hci_version=5.4
@@ -212,7 +210,7 @@ EFR32MG21 (RCP: BLE HCI + CPC)
    hciconfig hci0 && hcitool -i hci0 lescan --duplicates
    ```
 
-4. 手动兜底（`sbe-bt-flash` 不可用或需排查时）：
+3. 手动兜底（`sbe-bt-flash` 不可用或需排查时）：
 
    ```bash
    /etc/init.d/sbe-bt stop
@@ -223,13 +221,13 @@ EFR32MG21 (RCP: BLE HCI + CPC)
    echo out > gpio576/direction; echo 0 > gpio576/value   # 启动脚拉低：进入 bootloader
    echo out > gpio554/direction; echo 1 > gpio554/value
    sleep 1; echo 0 > gpio554/value; sleep 1; echo 1 > gpio554/value; sleep 2
-   /usr/sbin/xmodem_send /dev/ttyMSM2 /tmp/rcp.gbl
+   /usr/sbin/xmodem_send /dev/ttyMSM2 /usr/share/sbe-bt/sbe1v1k-rcp.gbl
    sleep 2; echo 1 > gpio576/value                       # 启动脚拉高：运行应用
    sleep 1; echo 0 > gpio554/value; sleep 1; echo 1 > gpio554/value; sleep 2
    /etc/init.d/sbe-bt start
    ```
 
-> 注意：Gecko Bootloader 本身在芯片的 bootloader 区，常规刷 GBL 不会改动它；但刷写过程中断电可能损坏应用区（通常可再次进入 bootloader 重刷）。本固件使用 460800 + `disable_encryption: true` 的主机配置，替换为其它 RCP 固件时需保持波特率/CPC 安全配置匹配，否则请同步调整 `/etc/cpcd.conf` 或改用原厂配对流程。EFR32 RCP 固件来自上述第三方公开Release，不在本仓库镜像内分发。
+> 注意：Gecko Bootloader 本身在芯片的 bootloader 区，常规刷 GBL 不会改动它；但刷写过程中断电可能损坏应用区（通常可再次进入 bootloader 重刷）。本固件主机侧配置为 460800 + 无硬件流控 + `disable_encryption: true`，替换为其它 RCP 固件时需保持波特率/流控/CPC 安全配置匹配，否则请同步调整 `/etc/cpcd.conf` 或改用原厂配对流程。内置 GBL 仅用于本机 EFR32MG21A020F512IM32，来自公开的 Silicon Labs Simplicity SDK / OpenThread 构建。
 
 ## 配置与升级注意
 

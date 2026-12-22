@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sbe-bt
-PKG_VERSION:=1.2
+PKG_VERSION:=1.3
 PKG_RELEASE:=1
 
 PKG_LICENSE:=GPL-2.0-or-later
@@ -49,6 +49,8 @@ define Package/sbe-bt/install
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-bt-stack $(1)/usr/sbin/sbe-bt-stack
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-bt-flash $(1)/usr/sbin/sbe-bt-flash
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/xmodem_send $(1)/usr/sbin/xmodem_send
+	$(INSTALL_DIR) $(1)/usr/share/sbe-bt
+	$(INSTALL_DATA) ./files/usr/share/sbe-bt/sbe1v1k-rcp.gbl $(1)/usr/share/sbe-bt/sbe1v1k-rcp.gbl
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
 	$(INSTALL_DATA) ./files/lib/upgrade/keep.d/sbe-bt $(1)/lib/upgrade/keep.d/sbe-bt
 endef

@@ -1,11 +1,12 @@
 #!/bin/sh
 # Flash the on-board EFR32MG21 RCP (Gecko Bootloader + XMODEM CRC over UART).
-# Usage: sbe-bt-flash /path/to/firmware.gbl
-GBL="$1"
+# Usage: sbe-bt-flash [firmware.gbl]
+# With no argument, flashes the bundled EFR32MG21A020F512IM32 RCP image.
+GBL="${1:-/usr/share/sbe-bt/sbe1v1k-rcp.gbl}"
 DEV=/dev/ttyMSM2
 
-if [ -z "$GBL" ] || [ ! -f "$GBL" ]; then
-	echo "usage: $0 /path/to/firmware.gbl" >&2
+if [ ! -f "$GBL" ]; then
+	echo "usage: $0 [firmware.gbl] (default: /usr/share/sbe-bt/sbe1v1k-rcp.gbl)" >&2
 	exit 1
 fi
 [ -c "$DEV" ] || { echo "$DEV not found" >&2; exit 1; }

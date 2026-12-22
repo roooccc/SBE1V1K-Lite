@@ -68,6 +68,8 @@ check "toolbox exposes bt_set_enabled" has "$TOP/package/luci-app-sbe-toolbox/ro
 check "bluetooth view exposes switch" has "$TBOX/bluetooth.js" 'callSetEnabled'
 check "bluetooth view renders adapter status" has "$TBOX/bluetooth.js" 'hci_present'
 check "flash helper uses on-board UART" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" '/usr/sbin/xmodem_send'
+check "flash helper defaults to bundled A020F512 RCP image" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" '/usr/share/sbe-bt/sbe1v1k-rcp.gbl'
+check "bundled EFR32 RCP image present" test -s "$TOP/package/silabs/sbe-bt/files/usr/share/sbe-bt/sbe1v1k-rcp.gbl"
 check "flash helper toggles EFR32 reset/boot GPIOs" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" 'gpio576'
 check "xmodem sender uses H4-independent 115200 CRTSCTS" has "$TOP/package/silabs/sbe-bt/xmodem_send.c" 'CRTSCTS'
 

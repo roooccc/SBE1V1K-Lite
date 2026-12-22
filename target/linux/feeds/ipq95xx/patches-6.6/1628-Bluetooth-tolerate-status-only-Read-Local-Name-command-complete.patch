@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SBE1V1K-Lite <sbe1v1k@localhost>
+Subject: [PATCH] Bluetooth: tolerate status-only Read Local Name command complete
+
+The EFR32MG21 multiprotocol RCP does not implement the BR/EDR Read Local
+Name command (0x0c14) and replies with a status-only Command Complete
+(Unknown Command). The generic HCI Command Complete parser treats the
+short payload as a fatal protocol error, logs an "unexpected cc" error and
+aborts hci_dev_open(), so hciconfig hci0 up fails with an I/O error.
+
+Preserve the status byte for Read Local Name short completions and make the
+BR/EDR init stage tolerate Unknown Command for this optional command, so
+LE-only controllers can bring hci0 up without the warning or I/O error.
+---
+--- a/net/bluetooth/hci_event.c
++++ b/net/bluetooth/hci_event.c
+@@ -4161,6 +4161,15 @@
+ 	void *data;
+ 
+ 	if (skb->len < cc->min_len) {
++		/* Some LE-only controllers (e.g. EFR32MG21 RCP) answer
++		 * unsupported commands such as Read Local Name with a
++		 * status-only Command Complete instead of the full response
++		 * structure. Preserve the reported status so callers can
++		 * ignore HCI_ERROR_UNKNOWN_COMMAND where appropriate.
++		 */
++		if (cc->op == HCI_OP_READ_LOCAL_NAME && skb->len == 1)
++			return skb->data[0];
++
+ 		bt_dev_err(hdev, "unexpected cc 0x%4.4x length: %u < %u",
+ 			   cc->op, skb->len, cc->min_len);
+ 		return HCI_ERROR_UNSPECIFIED;
+--- a/net/bluetooth/hci_sync.c
++++ b/net/bluetooth/hci_sync.c
+@@ -3777,8 +3777,24 @@
+ /* Read Local Name */
+ static int hci_read_local_name_sync(struct hci_dev *hdev)
+ {
+-	return __hci_cmd_sync_status(hdev, HCI_OP_READ_LOCAL_NAME,
+-				     0, NULL, HCI_CMD_TIMEOUT);
++	struct sk_buff *skb;
++	int err;
++
++	skb = __hci_cmd_sync(hdev, HCI_OP_READ_LOCAL_NAME, 0, NULL,
++			     HCI_CMD_TIMEOUT);
++	if (IS_ERR(skb)) {
++		err = PTR_ERR(skb);
++		/* This is a BR/EDR command; BLE-only controllers such as
++		 * EFR32MG21 RCP may return Unknown Command. It is safe to
++		 * continue without a BR/EDR local name.
++		 */
++		if (err == -EBADRQC)
++			return 0;
++		return err;
++	}
++
++	kfree_skb(skb);
++	return 0;
+ }
+ 
+ /* Read Voice Setting */
