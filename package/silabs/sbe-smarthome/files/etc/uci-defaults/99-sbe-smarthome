@@ -1,0 +1,5 @@
+#!/bin/sh
+# Docker must not auto-start on boot; sbe-smarthome-ctl starts it on demand.
+[ -x /etc/init.d/dockerd ] && /etc/init.d/dockerd disable >/dev/null 2>&1
+rm -f /etc/rc.d/S99dockerd
+exit 0

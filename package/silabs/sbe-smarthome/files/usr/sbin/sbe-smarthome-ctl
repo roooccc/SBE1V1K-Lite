@@ -1,0 +1,387 @@
+#!/bin/sh
+# SBE1V1K optional smart-home hub control plane.
+# Route B: dedicated P42 user_data data disk, no GPT/Chainloader/overlay changes.
+set -u
+
+DATA_MNT="$(uci -q get sbe_smarthome.main.data_mount 2>/dev/null || true)"
+[ -n "$DATA_MNT" ] || DATA_MNT="/srv/sbe-data"
+STATE="$DATA_MNT/deploy.state"
+LOG="$DATA_MNT/deploy.log"
+PACK="$DATA_MNT/sbe-smarthome-pack.tar"
+HA_CFG="$DATA_MNT/homeassistant/config"
+SCRIPTS=/usr/share/sbe-smarthome/scripts
+HUB_SRC=/usr/share/sbe-smarthome/sbe_hub
+
+log_msg() {
+	mkdir -p "$DATA_MNT" 2>/dev/null || true
+	echo "[$(date '+%H:%M:%S')] $*" >> "$LOG" 2>/dev/null || true
+}
+
+get_lan_ip() {
+	local ip
+	ip="$(ubus call network.interface.lan status 2>/dev/null | jsonfilter -e '@["ipv4-address"][0].address' 2>/dev/null || true)"
+	[ -n "$ip" ] || ip="$(uci -q get network.lan.ipaddr 2>/dev/null || echo 192.168.30.1)"
+	echo "${ip%%/*}"
+}
+
+find_data_dev() {
+	local ue part dev
+	for ue in /sys/class/block/mmcblk0p*/uevent; do
+		[ -f "$ue" ] || continue
+		part="$(sed -n 's/^PARTNAME=//p' "$ue" 2>/dev/null)"
+		if [ "$part" = "user_data" ]; then
+			dev="$(sed -n 's/^DEVNAME=//p' "$ue" 2>/dev/null)"
+			[ -n "$dev" ] && { echo "/dev/$dev"; return 0; }
+		fi
+	done
+	[ -b /dev/mmcblk0p42 ] && { echo /dev/mmcblk0p42; return 0; }
+	return 1
+}
+
+is_mounted() {
+	grep -q " $DATA_MNT " /proc/mounts 2>/dev/null
+}
+
+ensure_mount() {
+	mkdir -p "$DATA_MNT" 2>/dev/null || return 1
+	is_mounted && return 0
+	local dev
+	dev="$(find_data_dev)" || return 1
+	mount -t ext4 "$dev" "$DATA_MNT" 2>/dev/null || return 1
+	mkdir -p "$DATA_MNT/docker" "$HA_CFG/custom_components"
+	return 0
+}
+
+ensure_bt() {
+	uci set sbe_bt.main.enabled='1' >/dev/null 2>&1 || true
+	uci commit sbe_bt >/dev/null 2>&1 || true
+	if ! hciconfig hci0 >/dev/null 2>&1; then
+		log_msg "启动内置 EFR32MG21 蓝牙 (hci0)..."
+		/etc/init.d/sbe-bt start >/dev/null 2>&1 || true
+		sleep 4
+	fi
+}
+
+ensure_docker() {
+	ensure_mount || return 1
+	mkdir -p "$DATA_MNT/docker/tmp" "$DATA_MNT/docker/containers"
+	uci set dockerd.globals.data_root="$DATA_MNT/docker" >/dev/null 2>&1 || true
+	uci commit dockerd >/dev/null 2>&1 || true
+	if ! docker info >/dev/null 2>&1; then
+		log_msg "启动 Docker 服务 (data-root=$DATA_MNT/docker)..."
+		/etc/init.d/dockerd start >/dev/null 2>&1 || true
+		local i=0
+		while [ "$i" -lt 20 ]; do
+			docker info >/dev/null 2>&1 && return 0
+			i=$((i + 1)); sleep 1
+		done
+		return 1
+	fi
+	return 0
+}
+
+container_exists() {
+	docker inspect "$1" >/dev/null 2>&1
+}
+
+container_running() {
+	[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || echo false)" = "true" ]
+}
+
+start_existing_containers() {
+	local c
+	for c in homeassistant sbe-mesh-ble-proxy; do
+		if container_exists "$c"; then
+			docker update --restart=unless-stopped "$c" >/dev/null 2>&1 || true
+			container_running "$c" || docker start "$c" >/dev/null 2>&1 || true
+		fi
+	done
+}
+
+stop_stack() {
+	if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+		local c
+		for c in homeassistant sbe-mesh-ble-proxy; do
+			if container_exists "$c"; then
+				docker update --restart=no "$c" >/dev/null 2>&1 || true
+				docker stop "$c" >/dev/null 2>&1 || true
+			fi
+		done
+	fi
+	[ -x /etc/init.d/dockerd ] && /etc/init.d/dockerd stop >/dev/null 2>&1 || true
+}
+
+init_data() {
+	local confirm="${1:-}"
+	[ "$confirm" = "yes" ] || { echo "error: confirmation required"; return 2; }
+	local dev
+	dev="$(find_data_dev)" || { echo "error: user_data partition not found"; return 1; }
+	# Safety: never format the active rootfs/overlay device.
+	local root_dev ovl_dev
+	root_dev="$(basename "$(readlink -f /dev/root 2>/dev/null || echo /dev/mmcblk0p27)")"
+	ovl_dev="$(mount 2>/dev/null | awk '$2=="/overlay"{print $1; exit}' | xargs -r basename 2>/dev/null)"
+	[ -n "$ovl_dev" ] || ovl_dev="mmcblk0p29"
+	local base
+	base="$(basename "$dev")"
+	if [ "$base" = "$root_dev" ] || [ "$base" = "$ovl_dev" ] || [ "$base" = "mmcblk0p27" ] || [ "$base" = "mmcblk0p29" ]; then
+		echo "error: refusing to format active system partition $dev"; return 1
+	fi
+	if is_mounted; then umount "$DATA_MNT" 2>/dev/null || { echo "error: data mount busy"; return 1; }; fi
+	grep -q " $dev " /proc/mounts && { echo "error: $dev is mounted elsewhere"; return 1; }
+	log_msg "格式化 $dev 为 ext4（P42 user_data 专用数据盘）..."
+	mkfs.ext4 -F -L sbe_data "$dev" >/dev/null 2>&1 || { echo "error: mkfs.ext4 failed"; return 1; }
+	mkdir -p "$DATA_MNT"
+	mount -t ext4 "$dev" "$DATA_MNT" 2>/dev/null || { echo "error: mount failed"; return 1; }
+	mkdir -p "$DATA_MNT/docker" "$HA_CFG/custom_components"
+	: > "$DATA_MNT/.sbe-smarthome"
+	echo "ok"
+}
+
+set_enabled() {
+	local en="${1:-0}"
+	if [ "$en" = "1" ]; then
+		ensure_mount || { echo "error: 请先初始化并挂载 P42 user_data 数据盘"; return 1; }
+		[ -f "$DATA_MNT/.sbe-smarthome" ] || { echo "error: 数据盘尚未初始化"; return 1; }
+		uci set sbe_smarthome.main.enabled='1' >/dev/null 2>&1 || true
+		uci commit sbe_smarthome >/dev/null 2>&1 || true
+		ensure_bt
+		if ensure_docker; then
+			start_existing_containers
+			grep -q 'sbe-smarthome-ctl sync_proxies' /etc/crontabs/root 2>/dev/null || \
+				echo '*/5 * * * * /usr/sbin/sbe-smarthome-ctl sync_proxies --quiet >/dev/null 2>&1' >> /etc/crontabs/root
+			/etc/init.d/cron restart >/dev/null 2>&1 || true
+			log_msg "智能家居中枢已开启（Bluetooth + Docker + 已有容器）"
+			echo "ok"
+			return 0
+		fi
+		log_msg "错误：Docker 启动失败"
+		echo "error: docker start failed"
+		return 1
+	fi
+	uci set sbe_smarthome.main.enabled='0' >/dev/null 2>&1 || true
+	uci set sbe_bt.main.enabled='0' >/dev/null 2>&1 || true
+	uci commit sbe_smarthome >/dev/null 2>&1 || true
+	uci commit sbe_bt >/dev/null 2>&1 || true
+	stop_stack
+	/etc/init.d/sbe-bt stop >/dev/null 2>&1 || true
+	if [ -f /etc/crontabs/root ]; then
+		sed -i '/sbe-smarthome-ctl sync_proxies/d' /etc/crontabs/root
+		/etc/init.d/cron restart >/dev/null 2>&1 || true
+	fi
+	sleep 1
+	is_mounted && { sync; umount "$DATA_MNT" 2>/dev/null || true; }
+	log_msg "智能家居中枢已关闭（Bluetooth/Docker/容器已停止）"
+	echo "ok"
+}
+
+start_service() {
+	[ "$(uci -q get sbe_smarthome.main.enabled || echo 0)" = "1" ] || return 0
+	ensure_mount || return 1
+	ensure_docker || return 1
+	start_existing_containers
+	return 0
+}
+
+stop_service() {
+	stop_stack
+}
+
+install_hub_component() {
+	mkdir -p "$HA_CFG/custom_components/sbe_hub"
+	cp -f "$HUB_SRC/manifest.json" "$HUB_SRC/__init__.py" "$HA_CFG/custom_components/sbe_hub/" 2>/dev/null || true
+	[ -f "$HA_CFG/configuration.yaml" ] || cat > "$HA_CFG/configuration.yaml" <<EOF
+default_config:
+
+homeassistant:
+  internal_url: "http://$(get_lan_ip):8123"
+
+recorder:
+  commit_interval: 30
+  purge_keep_days: 3
+
+logger:
+  default: warning
+
+homekit:
+  - name: "SBE1V1K 家庭中枢"
+    port: 21063
+    advertise_ip: "$(get_lan_ip)"
+    filter:
+      include_domains:
+        - light
+        - switch
+        - climate
+        - cover
+        - fan
+        - lock
+        - humidifier
+
+sbe_hub:
+EOF
+	grep -q '^sbe_hub:' "$HA_CFG/configuration.yaml" || printf '\nsbe_hub:\n' >> "$HA_CFG/configuration.yaml"
+}
+
+run_deploy_worker() {
+	local mode="$1" pack="$2" pname="$3" pport="$4"
+	mkdir -p "$DATA_MNT"
+	: > "$LOG"
+	echo "running" > "$STATE"
+	echo "开始部署智能家居中枢（模式: $mode, 包: $(basename "$pack")）" >> "$LOG"
+	if [ ! -f "$pack" ]; then
+		echo "错误：离线包不存在" >> "$LOG"; echo "error" > "$STATE"; return 1
+	fi
+	local mf ma
+	mf="$(tar -xOf "$pack" manifest.json 2>/dev/null || true)"
+	case "$mf" in
+		*'"sbe-smarthome"'*) ;;
+		*) echo "错误：无效离线包（manifest 缺少 sbe-smarthome 标记）" >> "$LOG"; echo "error" > "$STATE"; return 1 ;;
+	esac
+	local px_img ha_img
+	px_img="$(printf '%s' "$mf" | jsonfilter -e '@.proxy_image' 2>/dev/null || true)"
+	ha_img="$(printf '%s' "$mf" | jsonfilter -e '@.ha_image' 2>/dev/null || true)"
+	[ -n "$px_img" ] || px_img="sbe-smarthome/ble-proxy:latest"
+	[ -n "$ha_img" ] || ha_img="sbe-smarthome/homeassistant:latest"
+	[ -n "$pname" ] || pname="$(cat /proc/sys/kernel/hostname 2>/dev/null || echo SBE1V1K)-BLE-Proxy"
+	ensure_mount || { echo "错误：数据盘未挂载" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+	ensure_bt
+	ensure_docker || { echo "错误：Docker 未就绪" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+	echo "1/4 导入蓝牙 Mesh 2.0 代理镜像..." >> "$LOG"
+	tar -xOf "$pack" ble-proxy.tar.gz 2>/dev/null | docker load >> "$LOG" 2>&1 || { echo "错误：代理镜像导入失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+	docker rm -f sbe-mesh-ble-proxy >/dev/null 2>&1 || true
+	docker run -d --name sbe-mesh-ble-proxy --restart=unless-stopped --network=host --privileged \
+		-v /run/dbus:/run/dbus:ro \
+		-e EXM_MODE=proxy -e EXM_PROXY_HOST=0.0.0.0 -e EXM_PROXY_PORT="$pport" \
+		-e EXM_PROXY_NAME="$pname" -e EXM_PROXY_MDNS=true -e EXM_BLE_ADAPTER=hci0 \
+		-e EXM_PROXY_TX_MS=120 "$px_img" >> "$LOG" 2>&1 || { echo "错误：代理容器启动失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+	if [ "$mode" = "hub" ]; then
+		echo "2/4 导入 Home Assistant 镜像..." >> "$LOG"
+		tar -xOf "$pack" homeassistant.tar.gz 2>/dev/null | docker load >> "$LOG" 2>&1 || { echo "错误：HA 镜像导入失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+		echo "3/4 释放离线插件..." >> "$LOG"
+		mkdir -p "$HA_CFG/custom_components"
+		tar -xOf "$pack" plugins.tar.gz 2>/dev/null | tar -xzf - -C "$HA_CFG/custom_components" >> "$LOG" 2>&1 || true
+		install_hub_component
+		echo "4/4 启动 Home Assistant 容器..." >> "$LOG"
+		docker rm -f homeassistant >/dev/null 2>&1 || true
+		docker run -d --name homeassistant --restart=unless-stopped --network=host --privileged \
+			-e TZ=Asia/Shanghai \
+			-v "$HA_CFG:/config" -v /run/dbus:/run/dbus:ro "$ha_img" >> "$LOG" 2>&1 || { echo "错误：HA 容器启动失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+		local i=0
+		while [ "$i" -lt 45 ]; do
+			wget -qO /dev/null http://127.0.0.1:8123/ 2>/dev/null && break
+			i=$((i + 1)); sleep 2
+		done
+		echo "Home Assistant 已启动: http://$(get_lan_ip):8123" >> "$LOG"
+	fi
+	rm -f "$pack"
+	echo "done" > "$STATE"
+	echo "部署完成" >> "$LOG"
+}
+
+deploy_offline() {
+	local mode="${1:-hub}" pack="${2:-$PACK}" pname="${3:-}" pport="${4:-6053}"
+	[ "$mode" = "proxy" ] || mode="hub"
+	ensure_mount || { echo "error"; return 1; }
+	uci set sbe_smarthome.main.mode="$mode" >/dev/null 2>&1 || true
+	[ -n "$pname" ] && uci set sbe_smarthome.main.proxy_name="$pname" >/dev/null 2>&1 || true
+	uci set sbe_smarthome.main.proxy_port="$pport" >/dev/null 2>&1 || true
+	uci commit sbe_smarthome >/dev/null 2>&1 || true
+	( run_deploy_worker "$mode" "$pack" "$pname" "$pport" ) </dev/null >/dev/null 2>&1 &
+	echo "started"
+}
+
+sync_proxies() {
+	local quiet="${1:-}"
+	if ! container_running homeassistant; then
+		[ "$quiet" = "--quiet" ] || echo '{"ok":false,"error":"Home Assistant 容器未运行"}'
+		return 0
+	fi
+	local lan_ip neigh res
+	lan_ip="$(get_lan_ip)"
+	neigh="$(ip neigh show dev br-lan 2>/dev/null | awk '$1 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $NF != "FAILED" {print $1}' | tr '\n' ',')"
+	res="$(docker exec -i -e SBE_LAN_IP="$lan_ip" -e SBE_NEIGH="$neigh" homeassistant python3 - < "$SCRIPTS/sync_proxies.py" 2>/dev/null)"
+	case "$res" in
+		*'"changed": true'*|*'"changed":true'*)
+			log_msg "发现新的蓝牙代理节点，重载 Home Assistant"
+			docker restart homeassistant >/dev/null 2>&1 || true
+			;;
+	esac
+	[ "$quiet" = "--quiet" ] || echo "$res"
+}
+
+sync_homekit() {
+	local no_restart="${1:-}"
+	if ! container_running homeassistant; then
+		echo '{"ok":false,"error":"Home Assistant 未运行"}'
+		return 0
+	fi
+	local res
+	res="$(docker exec -i homeassistant python3 - < "$SCRIPTS/sync_homekit.py" 2>/dev/null)"
+	case "$res" in
+		*'"changed": true'*|*'"changed":true'*)
+			if [ "$no_restart" != "--no-restart" ]; then
+				rm -f "$HA_CFG/sbe_homekit_qr.json"
+				docker restart homeassistant >/dev/null 2>&1 || true
+			fi
+			;;
+	esac
+	echo "$res"
+}
+
+action() {
+	case "${1:-}" in
+		restart_ha) rm -f "$HA_CFG/sbe_homekit_qr.json"; docker restart homeassistant >/dev/null 2>&1 || true ;;
+		stop_ha) docker stop homeassistant >/dev/null 2>&1 || true ;;
+		start_ha) docker start homeassistant >/dev/null 2>&1 || true ;;
+		remove_ha) docker rm -f homeassistant >/dev/null 2>&1 || true ;;
+		restart_proxy) docker restart sbe-mesh-ble-proxy >/dev/null 2>&1 || true ;;
+		stop_proxy) docker stop sbe-mesh-ble-proxy >/dev/null 2>&1 || true ;;
+		start_proxy) docker start sbe-mesh-ble-proxy >/dev/null 2>&1 || true ;;
+		remove_proxy) docker rm -f sbe-mesh-ble-proxy >/dev/null 2>&1 || true ;;
+		*) echo '{"ok":false,"error":"unknown action"}'; return 1 ;;
+	esac
+	echo '{"ok":true}'
+}
+
+status() {
+	local enabled data_dev mounted ready docker_ok state mode pname pport ha px
+	enabled="$(uci -q get sbe_smarthome.main.enabled || echo 0)"
+	mode="$(uci -q get sbe_smarthome.main.mode || echo hub)"
+	pname="$(uci -q get sbe_smarthome.main.proxy_name || true)"
+	pport="$(uci -q get sbe_smarthome.main.proxy_port || echo 6053)"
+	data_dev="$(find_data_dev 2>/dev/null || echo '')"
+	mounted=0; is_mounted && mounted=1
+	ready=0; [ -f "$DATA_MNT/.sbe-smarthome" ] && ready=1
+	docker_ok=0
+	if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then docker_ok=1; fi
+	ha=0; container_running homeassistant && ha=1
+	px=0; container_running sbe-mesh-ble-proxy && px=1
+	state="$(cat "$STATE" 2>/dev/null || echo idle)"
+	echo "enabled=$enabled"
+	echo "mode=$mode"
+	echo "proxy_name=$pname"
+	echo "proxy_port=$pport"
+	echo "data_device=$data_dev"
+	echo "data_mount=$DATA_MNT"
+	echo "data_mounted=$mounted"
+	echo "data_ready=$ready"
+	echo "docker=$docker_ok"
+	echo "ha_running=$ha"
+	echo "proxy_running=$px"
+	echo "deploy_state=$state"
+	echo "ha_url=http://$(get_lan_ip):8123"
+}
+
+cmd="${1:-status}"
+shift 2>/dev/null || true
+case "$cmd" in
+	status) status ;;
+	set_enabled|enable) set_enabled "${1:-1}" ;;
+	init_data) init_data "${1:-}" ;;
+	start) start_service ;;
+	stop) stop_service ;;
+	deploy_offline) deploy_offline "${1:-hub}" "${2:-$PACK}" "${3:-}" "${4:-6053}" ;;
+	sync_proxies) sync_proxies "${1:-}" ;;
+	sync_homekit) sync_homekit "${1:-}" ;;
+	action) action "${1:-}" ;;
+	*) echo "usage: $0 {status|set_enabled 0|1|init_data yes|start|stop|deploy_offline hub|proxy pack|sync_proxies|sync_homekit|action ...}" >&2; exit 1 ;;
+esac

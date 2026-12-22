@@ -32,6 +32,11 @@ need 'CONFIG_PACKAGE_bluez-utils-extra=y'
 need 'CONFIG_PACKAGE_bluez-daemon=y'
 need 'CONFIG_PACKAGE_dbus=y'
 need 'CONFIG_PACKAGE_sbe-bt=y'
+need 'CONFIG_PACKAGE_sbe-smarthome=y'
+need 'CONFIG_PACKAGE_dockerd=y'
+need 'CONFIG_PACKAGE_docker=y'
+need 'CONFIG_PACKAGE_containerd=y'
+need 'CONFIG_PACKAGE_runc=y'
 # QCA feed overrides must be active (see release/feeds.sh)
 grep -q '^CONFIG_OVERRIDE_PKGS="hostapd mac80211 qca-nss-dp qca-ssdk wifi-scripts"$' "$C" || { echo "check-config: feed overrides differ: $(grep ^CONFIG_OVERRIDE_PKGS "$C")"; fail=1; }
 for d in prpl_freedom qcom_alxx qcom_db-al01-c2 qcom_rdp433; do

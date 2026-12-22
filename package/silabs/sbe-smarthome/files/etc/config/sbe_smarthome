@@ -1,0 +1,7 @@
+config smarthome 'main'
+	option enabled '0'
+	option data_mount '/srv/sbe-data'
+	option mode 'hub'
+	option mirror 'direct'
+	option proxy_name ''
+	option proxy_port '6053'

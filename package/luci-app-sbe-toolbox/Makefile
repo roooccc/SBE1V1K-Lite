@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-sbe-toolbox
-PKG_VERSION:=1.1
+PKG_VERSION:=1.2
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0
 PKG_MAINTAINER:=SBE1V1K-Lite
@@ -12,8 +12,8 @@ define Package/luci-app-sbe-toolbox
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=SBE1V1K-Lite toolbox (eMMC health, 6GHz Mesh, Wi-Fi roaming, Bluetooth)
-  DEPENDS:=+luci-base +sbe1v1k-lite-defaults +sbe-bt
+  TITLE:=SBE1V1K-Lite toolbox (eMMC health, 6GHz Mesh, Wi-Fi roaming, Bluetooth, Smart Home)
+  DEPENDS:=+luci-base +sbe1v1k-lite-defaults +sbe-bt +sbe-smarthome
   PKGARCH:=all
 endef
 

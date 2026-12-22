@@ -3,12 +3,12 @@
 		"description": "Grant ubus access for SBE1V1K Toolbox (eMMC health, 6GHz Mesh wizard, 802.11k/v/r roaming, game QoS, device naming, Bluetooth)",
 		"read": {
 			"ubus": {
-				"sbe-toolbox": [ "emmc_status", "mesh_status", "roaming_status", "qos_status", "bt_status" ]
+				"sbe-toolbox": [ "emmc_status", "mesh_status", "roaming_status", "qos_status", "bt_status", "smarthome_status" ]
 			}
 		},
 		"write": {
 			"ubus": {
-				"sbe-toolbox": [ "apply_mesh", "apply_roaming", "set_device_name", "confirm_net", "apply_qos", "bt_set_enabled" ]
+				"sbe-toolbox": [ "apply_mesh", "apply_roaming", "set_device_name", "confirm_net", "apply_qos", "bt_set_enabled", "smarthome_set_enabled", "smarthome_init_data", "smarthome_action", "smarthome_sync_proxies", "smarthome_sync_homekit" ]
 			}
 		}
 	}

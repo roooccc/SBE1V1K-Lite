@@ -1,0 +1,7 @@
+{
+  "domain": "sbe_hub",
+  "name": "SBE1V1K Smart Home Bridge",
+  "version": "1.0.0",
+  "after_dependencies": ["homekit"],
+  "iot_class": "local_push"
+}

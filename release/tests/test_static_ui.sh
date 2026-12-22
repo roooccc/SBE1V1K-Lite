@@ -73,6 +73,20 @@ check "bundled EFR32 RCP image present" test -s "$TOP/package/silabs/sbe-bt/file
 check "flash helper toggles EFR32 reset/boot GPIOs" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" 'gpio576'
 check "xmodem sender uses H4-independent 115200 CRTSCTS" has "$TOP/package/silabs/sbe-bt/xmodem_send.c" 'CRTSCTS'
 
+# Optional smart-home control plane (default off, Docker runtime only, P42 data disk).
+SH="$TOP/package/silabs/sbe-smarthome"
+check "smarthome default disabled" has "$SH/files/etc/config/sbe_smarthome" "option enabled '0'"
+check "bluetooth default disabled" has "$TOP/package/silabs/sbe-bt/files/etc/config/sbe_bt" "option enabled '0'"
+check "smarthome ctl uses P42 user_data" has "$SH/files/usr/sbin/sbe-smarthome-ctl" 'user_data'
+check "smarthome ctl defaults to /srv/sbe-data" has "$SH/files/usr/sbin/sbe-smarthome-ctl" '/srv/sbe-data'
+check "smarthome ctl refuses unconfirmed format" has "$SH/files/usr/sbin/sbe-smarthome-ctl" 'confirmation required'
+check "smarthome upload is chunked" has "$SH/files/www/cgi-bin/sbe-smarthome-upload" 'sbe-smarthome-pack.tar'
+check "smarthome hub component exposes QR" has "$SH/files/usr/share/sbe-smarthome/sbe_hub/__init__.py" 'sbe_homekit_qr.json'
+check "smarthome proxy sync targets esphome_xiaomi_mesh" has "$SH/files/usr/share/sbe-smarthome/scripts/sync_proxies.py" 'esphome_xiaomi_mesh'
+check "acl grants smarthome_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" 'smarthome_status'
+check "toolbox exposes smarthome_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'smarthome_status:'
+check "smarthome view exposes switch" has "$TBOX/smarthome.js" 'callSetEnabled'
+
 # Mesh sync accepts tokens only from the header and uses shared helpers.
 MESH="$TOP/package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync"
 check "mesh sync has no query token" lacks "$MESH" 'QUERY_STRING'

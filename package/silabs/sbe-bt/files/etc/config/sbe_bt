@@ -1,2 +1,2 @@
 config sbe_bt 'main'
-	option enabled '1'
+	option enabled '0'

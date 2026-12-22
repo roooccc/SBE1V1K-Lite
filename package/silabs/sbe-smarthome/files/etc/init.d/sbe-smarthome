@@ -1,0 +1,17 @@
+#!/bin/sh /etc/rc.common
+# Optional smart-home control plane. Disabled by default; starts only when enabled=1.
+START=98
+STOP=5
+
+start() {
+	[ "$(uci -q get sbe_smarthome.main.enabled || echo 0)" = "1" ] || return 0
+	/usr/sbin/sbe-smarthome-ctl start >/dev/null 2>&1 || true
+}
+
+stop() {
+	/usr/sbin/sbe-smarthome-ctl stop >/dev/null 2>&1 || true
+}
+
+reload() {
+	/usr/sbin/sbe-smarthome-ctl restart >/dev/null 2>&1 || true
+}

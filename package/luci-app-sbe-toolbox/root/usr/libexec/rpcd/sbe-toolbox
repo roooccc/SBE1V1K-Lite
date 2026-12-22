@@ -732,7 +732,89 @@ function set_bt_enabled(args) {
 	};
 }
 
+function get_smarthome_status() {
+	let st = {};
+	let out = run_cmd('/usr/sbin/sbe-smarthome-ctl status 2>/dev/null') || '';
+	for (let line in split(out, '\n')) {
+		let m = match(line, /^([^=]+)=(.*)$/);
+		if (m) st[trim(m[1])] = trim(m[2]);
+	}
+	let log = readfile('/srv/sbe-data/deploy.log');
+	let hk = { ready: false, paired: false, pincode: '', qr_svg: '' };
+	let q = readfile('/srv/sbe-data/homeassistant/config/sbe_homekit_qr.json');
+	if (q) {
+		try { hk = json(trim(q)); } catch (e) {}
+	}
+	return {
+		enabled: st.enabled == '1',
+		mode: st.mode || 'hub',
+		proxy_name: st.proxy_name || '',
+		proxy_port: st.proxy_port || '6053',
+		data_device: st.data_device || '',
+		data_mount: st.data_mount || '/srv/sbe-data',
+		data_mounted: st.data_mounted == '1',
+		data_ready: st.data_ready == '1',
+		docker: st.docker == '1',
+		ha_running: st.ha_running == '1',
+		proxy_running: st.proxy_running == '1',
+		deploy_state: st.deploy_state || 'idle',
+		ha_url: st.ha_url || '',
+		log: log ? trim(log) : '',
+		homekit: hk
+	};
+}
+
+function smarthome_set_enabled(args) {
+	let en = (args.enabled === true || args.enabled == 1 || args.enabled == '1') ? '1' : '0';
+	let out = trim(run_cmd('/usr/sbin/sbe-smarthome-ctl set_enabled ' + en + ' 2>&1') || '');
+	let ok = (out == 'ok');
+	let msg = ok ? (en == '1' ? '智能家居中枢已开启' : '智能家居中枢已关闭') : out;
+	return { ok: ok, enabled: en == '1', message: msg, smarthome: get_smarthome_status() };
+}
+
+function smarthome_init_data(args) {
+	if (!args.confirm)
+		return { ok: false, message: '需要二次确认才会格式化 P42 user_data' };
+	let out = trim(run_cmd('/usr/sbin/sbe-smarthome-ctl init_data yes 2>&1') || '');
+	return { ok: out == 'ok', message: out == 'ok' ? 'P42 user_data 数据盘已初始化' : out, smarthome: get_smarthome_status() };
+}
+
+function smarthome_action(args) {
+	let act = trim(args.action || '');
+	if (act != 'restart_ha' && act != 'stop_ha' && act != 'start_ha' && act != 'remove_ha' &&
+	    act != 'restart_proxy' && act != 'stop_proxy' && act != 'start_proxy' && act != 'remove_proxy')
+		return { ok: false, message: '不支持的操作' };
+	run_cmd('/usr/sbin/sbe-smarthome-ctl action ' + act + ' >/dev/null 2>&1');
+	return { ok: true, smarthome: get_smarthome_status() };
+}
+
+function smarthome_sync(kind) {
+	let out = trim(run_cmd('/usr/sbin/sbe-smarthome-ctl ' + kind + ' 2>&1') || '');
+	return { ok: true, output: out, smarthome: get_smarthome_status() };
+}
+
 const methods = {
+	smarthome_status: {
+		call: () => ({ smarthome: get_smarthome_status() })
+	},
+	smarthome_set_enabled: {
+		args: { enabled: true },
+		call: (req) => smarthome_set_enabled(req.args)
+	},
+	smarthome_init_data: {
+		args: { confirm: true },
+		call: (req) => smarthome_init_data(req.args)
+	},
+	smarthome_action: {
+		args: { action: 'string' },
+		call: (req) => smarthome_action(req.args)
+	},
+	smarthome_sync_proxies: {
+		call: () => smarthome_sync('sync_proxies')
+	},
+	smarthome_sync_homekit: {
+		call: () => smarthome_sync('sync_homekit')
+	},
 	emmc_status: {
 		call: () => ({ emmc: get_emmc_health() })
 	},

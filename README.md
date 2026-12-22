@@ -6,9 +6,11 @@ SBE1V1K-Lite 是 Spectrum SBE1V1K / Askey RTQ7300T（Qualcomm IPQ9574 + 3× QCN9
 
 ## 下载
 
-当前版本 **v1.5.19**。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发，随 `SBE1V1K-Flasher` 刷机包提供。
+当前版本 **v1.5.20**。系统固件为 `SBE1V1K-Lite-<版本>-sysupgrade.bin`，刷机工具与 U-Boot / Chainloader 不在本仓库分发，随 `SBE1V1K-Flasher` 刷机包提供。
 
-> **刷机前必读**：本固件已不再基于 Wiro U-Boot。刷固件前必须先刷入通用 YYH http-uboot Chainloader `yyh-http-uboot-sbe1v1k-chainloader.itb`（在 `SBE1V1K-Flasher` 包内），再刷 `SBE1V1K-Lite-1.5.19-sysupgrade.bin`；Wiro U-Boot / Chainloader 仅用于旧版 ≤1.5.15 回退或布局迁移过渡。
+> **刷机前必读**：本固件已不再基于 Wiro U-Boot。刷固件前必须先刷入通用 YYH http-uboot Chainloader `yyh-http-uboot-sbe1v1k-chainloader.itb`（在 `SBE1V1K-Flasher` 包内），再刷 `SBE1V1K-Lite-1.5.20-sysupgrade.bin`；Wiro U-Boot / Chainloader 仅用于旧版 ≤1.5.15 回退或布局迁移过渡。
+
+v1.5.20 新增可选智能家居中枢控制面：镜像内置 `dockerd`/`docker`/`containerd`/`runc` 运行时（不含 docker-compose / Dockerman UI）与 `sbe-smarthome` 控制脚本、分片上传 CGI、LuCI `服务 → 智能家居中枢` 页面；**蓝牙与 Docker 默认关闭**，用户需要时再开启。首次启用需在页面确认初始化 P42 `user_data`（约 4.7 GiB）作为 `/srv/sbe-data` 专用数据盘（不动 GPT / U-Boot / Chainloader / P29 overlay，保留 mainline 恢复链路）；Home Assistant、BLE Mesh 代理和 `xiaomi_home`/`esphome_xiaomi_mesh` 插件放在单独的离线包中，由公开上游镜像/插件自建（`release/mk-smarthome-pack.sh` 可生成），不写入固件。
 
 v1.5.19 新增板载 Silicon Labs EFR32MG21 蓝牙 LE（BLE HCI 5.4）：cpcd 4.9.1 经 CPC 连接 `/dev/ttyMSM2`，`cpc_hci_bridge` + `btattach` 生成 `hci0`，BlueZ 5.72 `bluetoothd` + D-Bus 提供标准蓝牙栈；新增 LuCI `网络 → 蓝牙` 开关和状态页（`/etc/config/sbe_bt`，默认开启），并提供 `/usr/sbin/sbe-bt-flash` 与针对本机 512KB EFR32MG21A020F512IM32 编译的内置 RCP 固件，在设备上通过内部 UART 以 XMODEM 更新；内核新增 `1628-Bluetooth-tolerate-status-only-Read-Local-Name-command-complete.patch`（共 1595 个内核补丁），兼容 RCP 对 `Read Local Name` 返回 status-only Unknown Command 的情况，消除 `unexpected cc 0x0c14` 与 `hciconfig hci0 up` I/O error。EFR32 RCP 固件独立存放在芯片 Flash 中，升级路由固件不会清除。
 
@@ -24,12 +26,13 @@ v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sb
 - **界面**：OpenWrt 原生 Bootstrap 主题、中文 LuCI 与 `_()` i18n；原生首页（`admin/home`）、设备管理、网络向导、性能选项；自定义页面统一 h2 标题
 - **iStore 应用商店**：保留应用商店、离线安装（`.ipk` / `.apk` / `.run`）与安装记录；原「系统 → 软件包」的完整 opkg 包管理已融合为 iStore 的「软件包」标签（支持全部仓库包搜索/安装/升级/卸载、软件源配置、依赖处理、`--force-overwrite`、URL/本地 ipk 安装）；列表更新/下载与 iStore 共用 `istore.istore.ipv4`（默认 `1`，强制 IPv4），避免 IPv6 线路下载 OpenWrt 仓库卡住
 - **代理/分流**：Nikki（Mihomo 内核，`/usr/bin/mihomo`）取代 OpenClash；支持 Redirect / TPROXY / TUN、规则、订阅、Mixin、配置编辑、定时重启
-- **蓝牙（BLE）**：板载 EFR32MG21A020F512IM32（512KB Flash）多协议 RCP（CPC over `/dev/ttyMSM2`，460800，无流控）提供 BLE HCI 5.4；内核 `btattach` 生成 `hci0`，BlueZ 5.72 + D-Bus 提供 `bluetoothctl` / `btmgmt` / dbus API；LuCI `网络 → 蓝牙` 开关和状态页，关闭时停止 cpcd / cpc_hci_bridge / btattach / bluetoothd；内置 `/usr/sbin/sbe-bt-flash` 与匹配 512KB 芯片的 RCP 固件 `/usr/share/sbe-bt/sbe1v1k-rcp.gbl` 在线更新
-- **系统工具箱**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟、蓝牙状态/开关
+- **蓝牙（BLE）**：板载 EFR32MG21A020F512IM32（512KB Flash）多协议 RCP（CPC over `/dev/ttyMSM2`，460800，无流控）提供 BLE HCI 5.4；内核 `btattach` 生成 `hci0`，BlueZ 5.72 + D-Bus 提供 `bluetoothctl` / `btmgmt` / dbus API；LuCI `网络 → 蓝牙` 开关和状态页（**默认关闭**，按需开启），关闭时停止 cpcd / cpc_hci_bridge / btattach / bluetoothd；内置 `/usr/sbin/sbe-bt-flash` 与匹配 512KB 芯片的 RCP 固件 `/usr/share/sbe-bt/sbe1v1k-rcp.gbl` 在线更新
+- **智能家居中枢（可选）**：预装 Docker 运行时（`dockerd`/`docker`/`containerd`/`runc`）与 `sbe-smarthome` 控制面，**默认关闭**；`服务 → 智能家居中枢` 按需开启蓝牙与 Docker、初始化 P42 `user_data`（约 4.7 GiB，ext4 挂载 `/srv/sbe-data`，不改 GPT/Chainloader/P29），上传公开上游自建的离线包后部署 Home Assistant + Xiaomi Home + esphome_xiaomi_mesh BLE 代理；支持多节点 6053 代理发现与 HomeKit 二维码/识别闪灯辅助
+- **系统工具箱**：eMMC 健康度、6GHz Mesh 向导、802.11k/v/r 无线漫游、PPE 硬件 QoS 游戏低延迟、蓝牙状态/开关、智能家居中枢控制页
 - **系统**：overlay 自愈、Wi-Fi guard、原厂 MAC、PPPoE PADT 清理、LAN 192.168.30.1、PWM 状态灯、PWM 风扇（内核温控 `step_wise`）
 - **容器**：保留 LXC 基础组件；Docker / dockerd 不包含在镜像中
 - **调优**：`/etc/config/sbe_tuning` 统一管理 mesh fast_xmit、CPU governor、conntrack 上限
-- **发布校验与测试**：`release/build.sh` 构建前运行宿主机测试（静态 UI/配置守卫、shellcheck、单元与 mock 测试），并按 feed 补丁变更自动清理受影响包；`release/mkrelease.sh` 对产物做 70 项校验；`release/gate.sh` 执行发布门禁（干净工作树/tag、pin、私有数据与 UI 文案扫描）；GitHub Actions CI 在 push/PR 运行宿主机测试
+- **发布校验与测试**：`release/build.sh` 构建前运行宿主机测试（静态 UI/配置守卫、shellcheck、单元与 mock 测试），并按 feed 补丁变更自动清理受影响包；`release/mkrelease.sh` 对产物做 71 项校验；`release/gate.sh` 执行发布门禁（干净工作树/tag、pin、私有数据与 UI 文案扫描）；GitHub Actions CI 在 push/PR 运行宿主机测试
 
 ## 已移除 / 精简的功能
 
@@ -39,7 +42,7 @@ v1.5.18 将内部 `wiro-*` 包/脚本/UCI/资源路径全部改为 `sbe-*`（`sb
 - **诊断工具**：`tcpdump`、`file`/`libmagic`、`openssl-util`（TLS 库 `libopenssl3` 仍保留，供 wpad/wget 等使用）
 - **SMB / 文件共享**：ksmbd、Samba4、luci-app-filetransfer、SFTP
 - **存储 / RAID / LUKS**：NTFS-3G、dosfstools、mdadm、LVM2、cryptsetup、FUSE
-- **外设**：USB 打印机/p910nd、minicom/remserial/lrzsz、USB 网卡、智能卡/PKI（经典蓝牙音频 / 智能家居中枢不包含；仅保留板载 EFR32MG21 BLE）
+- **外设**：USB 打印机/p910nd、minicom/remserial/lrzsz、USB 网卡、智能卡/PKI（经典蓝牙音频不包含；仅保留板载 EFR32MG21 BLE；智能家居中枢镜像内容为可选离线包，不写入固件）
 - **调试 / 跑分**：perf、gdb、valgrind、strace、coremark、iozone、内核 debug info、ATH_DEBUG、udebug
 - **容器 / 服务**：Docker / dockerd / containerd / docker-compose、HAProxy
 - **主题**：Argon（改用 OpenWrt 原生 Bootstrap，减少约 0.6 MB 主题资源）
@@ -169,7 +172,7 @@ EFR32MG21 (RCP: BLE HCI + CPC)
   -> bluetoothd (BlueZ 5.72) + dbus-daemon
 ```
 
-- **LuCI 页面**：`网络 → 蓝牙`。开关写入 `/etc/config/sbe_bt` 的 `main.enabled` 并执行 `/etc/init.d/sbe-bt start|stop`；关闭时停止 `cpcd`、`cpc_hci_bridge`、`btattach`、`bluetoothd`（`dbus-daemon` 保留运行），状态页显示适配器 MAC、HCI 版本、厂商、`hci0` 状态及各进程。默认开启，重启后保持开关状态。
+- **LuCI 页面**：`网络 → 蓝牙`。开关写入 `/etc/config/sbe_bt` 的 `main.enabled` 并执行 `/etc/init.d/sbe-bt start|stop`；关闭时停止 `cpcd`、`cpc_hci_bridge`、`btattach`、`bluetoothd`（`dbus-daemon` 保留运行），状态页显示适配器 MAC、HCI 版本、厂商、`hci0` 状态及各进程。**v1.5.20 起默认关闭**，需要时在页面开启，重启后保持开关状态；在 `服务 → 智能家居中枢` 开启该功能时也会自动拉起蓝牙和 Docker。
 - **命令行**：
 
   ```bash
@@ -235,7 +238,8 @@ EFR32MG21 (RCP: BLE HCI + CPC)
 - **iStore / 软件包**：应用数据保留；iStore 自升级接口已禁用（避免覆盖定制「软件包」标签），日常请通过 iStore 的「软件包」标签或应用商店更新组件；「软件包」标签更新列表/安装/升级与 iStore 一样默认走 IPv4（`istore.istore.ipv4=1`），如 IPv6 正常可执行 `uci set istore.istore.ipv4='0' && uci commit istore` 恢复双栈
 - **Nikki 订阅 / GeoIP**：订阅编辑中的 User-Agent 默认使用 `clash.meta`（Mihomo 格式；部分服务商对 `clash` 返回空节点，可在订阅中手动修改）；GeoIP/GeoSite 数据默认使用固定提交的 jsDelivr 镜像下载（可在 Nikki 的「混入配置 → GeoX Config」中改回 GitHub 或自定义地址），避免默认 GitHub 下载超时导致核心测试失败、显示「未在运行」
 - **性能选项 / Turbo ACC**：`系统 → 性能选项` 负责 Wi-Fi 7、CPU 调频（governor / 采样间隔 / 上调阈值）、Mesh fast_xmit 策略与 conntrack 上限；Fullcone NAT、QCA ECM、Shortcut-FE、BBR 统一在 `网络 → Turbo ACC 网络加速`
-- **蓝牙配置**：`/etc/config/sbe_bt` 通过 `/lib/upgrade/keep.d/sbe-bt` 保留，默认 `main.enabled='1'`；升级路由固件不会擦除 EFR32 芯片里的 RCP 固件。`/etc/rc.d/S96sbe-bt` 负责启动，`bluetoothd` 自身的启动链接由 `/etc/uci-defaults/99-sbe-bt` 关闭，统一由 `sbe-bt` 管理
+- **蓝牙配置**：`/etc/config/sbe_bt` 通过 `/lib/upgrade/keep.d/sbe-bt` 保留，v1.5.20 起默认 `main.enabled='0'`（按需开启）；升级路由固件不会擦除 EFR32 芯片里的 RCP 固件。`/etc/rc.d/S96sbe-bt` 负责启动，`bluetoothd` 自身的启动链接由 `/etc/uci-defaults/99-sbe-bt` 关闭，统一由 `sbe-bt` 管理
+- **智能家居中枢（P42 专用数据盘）**：`/etc/config/sbe_smarthome` 默认 `enabled='0'`；`sbe-smarthome` 只在开启时启动 `dockerd`/容器，关闭时停止 Bluetooth、Docker 与容器。首次开启前在 `服务 → 智能家居中枢` 点「初始化 P42 数据盘」（会格式化 eMMC P42 `user_data`，约 4.7 GiB，挂载 `/srv/sbe-data`），不改 GPT / U-Boot / Chainloader / P29 overlay。离线包使用 `release/mk-smarthome-pack.sh` 从公开上游镜像/插件生成（Home Assistant + `XiaoMi/ha_xiaomi_home` + `elvin-li/esphome-xiaomi_mesh`），上传后由 `docker load` 部署；固件本身不包含 Home Assistant/代理镜像
 - **默认 root 密码**：仍为出厂脚本 `97-factory-password` 设置的 `password`，升级不会重置用户已修改的密码
 
 ## 来源与许可证

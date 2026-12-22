@@ -43,6 +43,17 @@
 			"acl": [ "luci-app-sbe-toolbox" ]
 		}
 	},
+	"admin/services/smarthome": {
+		"title": "智能家居中枢",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "sbetoolbox/smarthome"
+		},
+		"depends": {
+			"acl": [ "luci-app-sbe-toolbox" ]
+		}
+	},
 	"admin/network/game-qos": {
 		"title": "游戏低延迟",
 		"order": 37,
