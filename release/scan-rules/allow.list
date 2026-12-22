@@ -3,3 +3,9 @@
 # Surfaces: rootfs:, fit:, src:, ui:
 ^(rootfs|src):/.*(GeoSite\.dat|geosite\.dat|Country\.mmdb)$	^brand\.qwrt$	third-party domain-list data (contains the domain name), not our branding
 ^src:/package/sbe1v1k-lite-defaults/files/usr/sbin/factory-wireless-layout$	^ssid\.oem$	comment documents the OEM SSID scheme being replaced
+^rootfs:/etc/cpcd\.conf$	^cred\.binding$	CPC binding key file path only; key generated on device at pairing time
+^rootfs:/lib/upgrade/keep\.d/sbe-bt$	^cred\.binding$	keeps on-device CPC binding key across sysupgrade; key not shipped
+^rootfs:/usr/sbin/sbe-bt-pair$	^cred\.binding$	references the on-device CPC binding key path for pairing
+^src:/package/silabs/sbe-bt/files/etc/cpcd\.conf$	^cred\.binding$	source copy of CPC binding key file path only
+^src:/package/silabs/sbe-bt/files/lib/upgrade/keep\.d/sbe-bt$	^cred\.binding$	source copy of keep.d entry for on-device key
+^src:/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-pair$	^cred\.binding$	source copy of pairing helper referencing key path
