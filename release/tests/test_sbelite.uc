@@ -10,7 +10,8 @@ import {
 	parse_json_body, soft_find_by_url, soft_current_from_raw, rewrite_url,
 	rewrite_feed_line, rewrite_feed_content, parse_leases, parse_arp,
 	is_random_mac, line_url, arr_has, sync_token_from_key,
-	enrich_client_record, enrich_device_list, mesh_peer_allowed, token_matches
+	enrich_client_record, enrich_device_list, mesh_peer_allowed, token_matches,
+	merge_client_sources
 } from 'sbelite';
 
 let fails = 0;
@@ -104,6 +105,24 @@ eq('arp intr', arp['aa:bb:cc:dd:ee:ff'].intr, 'br-lan');
 eq('arp skip incomplete', arp['00:00:00:00:00:00'], null);
 eq('random mac', is_random_mac('aa:bb:cc:dd:ee:ff'), true);
 eq('global mac', is_random_mac('00:11:22:33:44:55'), false);
+
+// merged client sources precedence (local lease/alias > ARP/static > main-router)
+let merged = merge_client_sources(
+	{ 'aa:bb:cc:dd:ee:ff': { ip: '192.168.30.10', hostname: 'phone' } },
+	{ 'aa:bb:cc:dd:ee:ff': { ip: '192.168.30.99', intr: 'br-lan' },
+	  '11:22:33:44:55:66': { ip: '192.168.30.11', intr: 'br-lan' },
+	  '22:33:44:55:66:77': { ip: '192.168.30.1', intr: 'br-lan' } },
+	{ '33:44:55:66:77:88': { ip: '192.168.30.12', host: 'nas' } },
+	{ '11:22:33:44:55:66': { ip: '192.168.30.11', host: 'main-name', alias: '主别名', note: 'main-note' } },
+	{ 'aa:bb:cc:dd:ee:ff': { alias: '手机', note: 'mine' } },
+	{ gw: '192.168.30.1', gw_host: '主路由' }
+);
+eq('merge lease precedence', merged['aa:bb:cc:dd:ee:ff'].ip, '192.168.30.10');
+eq('merge local alias precedence', merged['aa:bb:cc:dd:ee:ff'].alias, '手机');
+eq('merge main host fallback', merged['11:22:33:44:55:66'].host, 'main-name');
+eq('merge static host', merged['33:44:55:66:77:88'].host, 'nas');
+eq('merge gw host', merged['22:33:44:55:66:77'].host, '主路由');
+eq('merge invalid mac skipped', merged['not-a-mac'] || null, null);
 
 // sync token: must match sha256("sbe-mesh-sync:" + key)
 eq('sync token empty', sync_token_from_key(''), '');

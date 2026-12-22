@@ -126,10 +126,15 @@ return view.extend({
 			}).catch(function() {});
 		}, 30000);
 		window.__sbeHomeTimer = timer;
-		window.addEventListener('beforeunload', function() {
-			if (window.__sbeHomeTimer)
+		if (window.__sbeHomeUnload)
+			window.removeEventListener('beforeunload', window.__sbeHomeUnload);
+		window.__sbeHomeUnload = function() {
+			if (window.__sbeHomeTimer) {
 				clearInterval(window.__sbeHomeTimer);
-		});
+				window.__sbeHomeTimer = null;
+			}
+		};
+		window.addEventListener('beforeunload', window.__sbeHomeUnload);
 
 		var actions = E('div', { 'class': 'sbe-home-actions' }, [
 			actionCard(_('网络向导'), _('网络配置引导'), _('智能配置'), URL_WIZARD, SVG_NAV),

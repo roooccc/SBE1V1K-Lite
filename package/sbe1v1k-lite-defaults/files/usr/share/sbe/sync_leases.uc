@@ -4,7 +4,8 @@
 import { readfile, writefile, access } from 'fs';
 import { cursor } from 'uci';
 import {
-	trim, parse_arp, lookup_vendors, mesh_read_aliases, mesh_main_devices
+	trim, parse_arp, lookup_vendors, mesh_read_aliases, mesh_main_devices,
+	merge_client_sources
 } from 'sbelite';
 
 // Only write /tmp/dhcp.leases on Mesh/AP nodes where local LAN DHCP is disabled
@@ -15,29 +16,10 @@ if (c.get('dhcp', 'lan', 'ignore') != '1')
 	exit(0);
 
 let gw = trim(c.get('network', 'lan', 'gateway') || '');
-let devices = mesh_main_devices(c, '/tmp/sbe_main_leases.json', 10);
-
-// Also merge local ARP entries (e.g. gateway itself or wired devices)
+let main_devs = mesh_main_devices(c, '/tmp/sbe_main_leases.json', 10);
 let arp = parse_arp(readfile('/proc/net/arp') || '');
-for (let mac, a in arp) {
-	if (!devices[mac])
-		devices[mac] = { ip: a.ip, host: '', alias: '', note: '' };
-	else if (!devices[mac].ip)
-		devices[mac].ip = a.ip;
-	if (a.ip == gw && !devices[mac].host)
-		devices[mac].host = '主路由';
-}
-
-// Merge local custom aliases (/etc/config/sbe_devices) — highest priority
 let aliases = mesh_read_aliases(c);
-for (let mac, a in aliases) {
-	if (!devices[mac])
-		devices[mac] = { ip: '', host: '', alias: '', note: '' };
-	if (a.alias)
-		devices[mac].alias = a.alias;
-	if (a.note)
-		devices[mac].note = a.note;
-}
+let devices = merge_client_sources({}, arp, {}, main_devs, aliases, { gw: gw, gw_host: '主路由' });
 
 let all_macs = [];
 for (let mac, info in devices)

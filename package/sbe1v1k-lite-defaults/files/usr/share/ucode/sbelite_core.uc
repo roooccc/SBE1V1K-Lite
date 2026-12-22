@@ -170,6 +170,38 @@ export function bool_true_default(v, defv) {
 	return bool_true(v);
 };
 
+export function find_wan_iface(c) {
+	if (!c)
+		return 'wan';
+	if (c.get('network', 'wan') != null)
+		return 'wan';
+	let found = '';
+	c.foreach('network', 'interface', (s) => {
+		if (found != '')
+			return;
+		let name = s['.name'];
+		if (name == 'lan' || name == 'loopback' || name == 'wan6')
+			return;
+		let dev = trim(s.device || s.ifname || '');
+		if (dev == 'eth1' || s.proto == 'pppoe' || match(name, /^wan/))
+			found = name;
+	});
+	return found != '' ? found : 'wan';
+};
+
+export function wan_device(c, iface) {
+	if (!c)
+		return 'eth1';
+	let dev = '';
+	if (iface != null && c.get('network', iface) != null)
+		dev = trim(c.get('network', iface, 'device') || c.get('network', iface, 'ifname') || '');
+	if (dev == '')
+		dev = trim(c.get('network', 'wan', 'device') || c.get('network', 'wan', 'ifname') || '');
+	if (dev == '')
+		return 'eth1';
+	return split(dev, ' ')[0] || 'eth1';
+};
+
 /* ---------------- network rollback ---------------- */
 
 export function net_rollback_confirm() {

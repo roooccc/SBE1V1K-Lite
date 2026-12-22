@@ -6,7 +6,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/sbe1v1k-lite-defaults
   SECTION:=base
   CATEGORY:=Base system
-  TITLE:=SBE1V1K-Lite 2.0 factory defaults (LAN 30.1 + per-unit wireless layout)
+  TITLE:=SBE1V1K-Lite 2.0 factory defaults (LAN 30.1 + per-unit wireless layout + shared ucode libs)
   # 99-z-overlay-selfheal formats the overlay partition with mkfs.ext4
   DEPENDS:=+e2fsprogs +sbe-ppe-qos
   PKGARCH:=all
@@ -18,8 +18,6 @@ endef
 define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_DIR) $(1)/usr/share/ucode
 	$(CP) ./files/usr/share/ucode/. $(1)/usr/share/ucode/
-	$(INSTALL_DIR) $(1)/www/luci-static/resources/sbelite
-	$(INSTALL_DATA) ./files/www/luci-static/resources/sbelite/common.js $(1)/www/luci-static/resources/sbelite/common.js
 	$(INSTALL_DIR) $(1)/usr/share/sbe
 	$(INSTALL_DATA) ./files/usr/share/sbe/oui.txt $(1)/usr/share/sbe/
 	$(INSTALL_BIN) ./files/usr/share/sbe/enrich_clients.uc $(1)/usr/share/sbe/
@@ -36,7 +34,6 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_BIN) ./files/etc/hotplug.d/iface/95-sbe-qos $(1)/etc/hotplug.d/iface/
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/ieee80211
 	$(INSTALL_BIN) ./files/etc/hotplug.d/ieee80211/20-sbe-wifi-start $(1)/etc/hotplug.d/ieee80211/
-	$(INSTALL_BIN) ./files/usr/sbin/sbe-wireless-relay $(1)/usr/sbin/
 	$(INSTALL_DIR) $(1)/etc/rc.d
 	ln -sf ../init.d/sbe-opkg-db $(1)/etc/rc.d/S13sbe-opkg-db
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
@@ -45,6 +42,7 @@ define Package/sbe1v1k-lite-defaults/install
 	$(CP) ./files/etc/config/. $(1)/etc/config/
 	$(INSTALL_DIR) $(1)/lib/functions
 	$(INSTALL_DATA) ./files/lib/functions/sbe-common.sh $(1)/lib/functions/sbe-common.sh
+	$(INSTALL_DATA) ./files/lib/functions/sbe-wifi-fix.sh $(1)/lib/functions/sbe-wifi-fix.sh
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
 	$(INSTALL_DATA) ./files/lib/upgrade/keep.d/sbe1v1k-lite-defaults $(1)/lib/upgrade/keep.d/
 	$(INSTALL_DIR) $(1)/etc/sysctl.d

@@ -33,6 +33,8 @@ export LD_LIBRARY_PATH="$TOP/staging_dir/hostpkg/lib${LD_LIBRARY_PATH:+:$LD_LIBR
 
 MOCK="$TOP/release/tests/mock"
 LIBDIR="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/ucode"
+HWLIB="$TOP/package/luci-app-sbe-hardware/root/usr/share/ucode"
+TBOXLIB="$TOP/package/luci-app-sbe-toolbox/root/usr/share/ucode"
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 
@@ -47,7 +49,7 @@ for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
-	package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply \
+	package/luci-app-sbe-hardware/root/usr/sbin/* \
 	package/luci-app-sbe-hardware/root/etc/init.d/sbe-lanctrl \
 	package/luci-app-sbe-hardware/root/etc/uci-defaults/99-sbe-lanctrl-cron \
 	package/sbe1v1k-lite-defaults/files/etc/init.d/* \
@@ -89,7 +91,7 @@ for f in \
 	package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync \
 	release/tests/test_mesh_fetch.uc; do
 	[ -f "$f" ] || continue
-	if ! "$UCODE" -L "$MOCK" -L "$LIBDIR" -c -o "$W/out.uc" "$f" >"$W/ucerr" 2>&1; then
+	if ! "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" -L "$TBOXLIB" -c -o "$W/out.uc" "$f" >"$W/ucerr" 2>&1; then
 		fail "ucode syntax $f: $(head -n 5 "$W/ucerr" | tr '\n' ' ')"
 	fi
 done
@@ -107,7 +109,6 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 	for f in \
 		package/luci-app-sbe-hardware/htdocs/luci-static/resources/view/sbe-hardware/*.js \
 		package/luci-app-sbe-hardware/htdocs/luci-static/resources/sbelite/*.js \
-		package/sbe1v1k-lite-defaults/files/www/luci-static/resources/sbelite/common.js \
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/view/sbetoolbox/*.js \
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js; do
 		[ -f "$f" ] || continue
@@ -133,6 +134,7 @@ else
 	for f in \
 		release/clean-feed-patched-packages.sh \
 		package/sbe1v1k-lite-defaults/files/lib/functions/sbe-common.sh \
+		package/sbe1v1k-lite-defaults/files/lib/functions/sbe-wifi-fix.sh \
 		package/sbe1v1k-lite-defaults/files/etc/init.d/sbe-wifi-performance \
 		package/sbe1v1k-lite-defaults/files/etc/init.d/sbe-wifi-guard \
 		package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply \
@@ -158,10 +160,10 @@ fi
 say "sbe-home / sbe-lanctrl mock API tests"
 rm -f "$W/uci-state.json"
 if ! TEST_UCI_STATE="$W/uci-state.json" \
-     TEST_UCODE="$UCODE" TEST_MOCK="$MOCK" TEST_LIB="$LIBDIR" \
+     TEST_UCODE="$UCODE" TEST_MOCK="$MOCK" TEST_LIB="$LIBDIR" TEST_HWLIB="$HWLIB" \
      TEST_HOME="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-home.uc" \
      TEST_LAN="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc" \
-     "$UCODE" -L "$MOCK" -L "$LIBDIR" release/tests/test_api_mock.uc; then
+     "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" release/tests/test_api_mock.uc; then
 	fail "test_api_mock.uc"
 fi
 

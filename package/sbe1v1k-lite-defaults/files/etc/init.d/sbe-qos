@@ -4,19 +4,14 @@ START=96
 STOP=10
 
 USE_PROCD=0
+SBE_COMMON_SH=${SBE_COMMON_SH:-/lib/functions/sbe-common.sh}
+. "$SBE_COMMON_SH"
 
 get_wan_devs() {
-	WAN_DEV=""
-	WAN_L3=""
-	local st
-	st=$(ubus call network.interface.wan status 2>/dev/null)
-	if [ -n "$st" ]; then
-		WAN_DEV=$(echo "$st" | jsonfilter -e '@.device' 2>/dev/null)
-		WAN_L3=$(echo "$st" | jsonfilter -e '@.l3_device' 2>/dev/null)
-	fi
-	[ -z "$WAN_DEV" ] && WAN_DEV=$(uci -q get network.wan.device)
-	[ -z "$WAN_DEV" ] && WAN_DEV="eth1"
-	[ -z "$WAN_L3" ] && WAN_L3="$WAN_DEV"
+	WAN_DEV=$(sbe_wan_device)
+	WAN_L3=$(sbe_wan_l3_device)
+	[ -n "$WAN_DEV" ] || WAN_DEV="eth1"
+	[ -n "$WAN_L3" ] || WAN_L3="$WAN_DEV"
 }
 
 clear_qos() {
@@ -86,7 +81,7 @@ apply_qos() {
 		echo "    type filter hook prerouting priority mangle - 5; policy accept;"
 		for mac in $(uci -q get sbe_qos.global.vip_mac); do
 			case "$mac" in
-				??:??:??:??:??:??)
+				[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f])
 					echo "    ether saddr $mac ct mark set ct mark | 0x80000000"
 					echo "    ether daddr $mac ct mark set ct mark | 0x80000000"
 					;;

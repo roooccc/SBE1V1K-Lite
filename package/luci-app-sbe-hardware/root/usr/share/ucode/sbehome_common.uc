@@ -5,7 +5,8 @@ import { readfile, access } from 'fs';
 import { cursor } from 'uci';
 import {
 	trim, as_list, arr_has, valid_ipv4, int_ip4, mask_prefix, prefix_mask,
-	pool_bounds, pool_range, bool_true
+	pool_bounds, pool_range, bool_true,
+	find_wan_iface as core_find_wan_iface, wan_device as core_wan_device
 } from 'sbelite_core';
 
 export const DISTFEEDS = '/etc/opkg/distfeeds.conf';
@@ -26,33 +27,13 @@ export function uci_cursor(cfg) {
 	return c;
 };
 
+// Kept as thin re-exports for existing callers; implementation lives in sbelite_core.
 export function find_wan_iface(c) {
-	if (c.get('network', 'wan') != null)
-		return 'wan';
-	let found = '';
-	c.foreach('network', 'interface', (s) => {
-		if (found != '')
-			return;
-		let name = s['.name'];
-		if (name == 'lan' || name == 'loopback' || name == 'wan6')
-			return;
-		let dev = trim(s.device || s.ifname || '');
-		if (dev == 'eth1' || s.proto == 'pppoe' || match(name, /^wan/))
-			found = name;
-	});
-	return found != '' ? found : 'wan';
+	return core_find_wan_iface(c);
 };
 
 export function wan_device(c, iface) {
-	let dev = '';
-	if (iface != null && c.get('network', iface) != null)
-		dev = trim(c.get('network', iface, 'device') || c.get('network', iface, 'ifname') || '');
-	if (dev == '')
-		dev = trim(c.get('network', 'wan', 'device') || c.get('network', 'wan', 'ifname') || '');
-	if (dev == '')
-		return 'eth1';
-	let parts = split(dev, ' ');
-	return parts[0];
+	return core_wan_device(c, iface);
 };
 
 export function ensure_iface(c, iface, dev) {
