@@ -15,6 +15,10 @@ SBE1V1K-Lite 是 **Spectrum SBE1V1K / Askey RTQ7300T**（Qualcomm IPQ9574 + 3× 
 - **可选功能**：板载 EFR32MG21 蓝牙 LE（BlueZ / CPC）与 Docker + Home Assistant 智能家居中枢，默认关闭
 - **精简**：移除 VPN、OpenClash/PassWall、SMB、DDNS 与调试工具
 
+## 使用注意
+
+- **Wi-Fi 7 性能模式（5G+6G MLO）与「游戏低延迟」不建议同时开启**：两者分别使用 Wi-Fi MLO 与 PPE 硬件队列 QoS，叠加时在 5G 链路上可能出现断流、视频卡顿或掉线；需要 MLO 时请把游戏低延迟设为「关闭加速」，两者与 Turbo ACC 本身不冲突。
+
 ## 版本与下载
 
 - 发布包与更新说明见 **Releases**：<https://github.com/roooccc/SBE1V1K-Lite/releases>
