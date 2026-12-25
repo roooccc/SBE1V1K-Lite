@@ -11,11 +11,12 @@ number) and tab bar from the store Vue shell, and drop the redundant
 diff --git a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
 --- a/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
 +++ b/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js
-@@ -1150,12 +1150,21 @@
+@@ -1150,12 +1150,22 @@
  	},
  
  	render: function(listData) {
 +		var base = location.pathname.replace(/\/packages\/?$/, '');
++		var pages = base + '/pages';
  		var query = decodeURIComponent(L.toArray(location.search.match(/\bquery=([^=]+)\b/))[1] || '');
  
  		var view = E([], [
@@ -25,10 +26,10 @@ diff --git a/applications/luci-app-package-manager/htdocs/luci-static/resources/
 +			E('h2', { 'name': 'content' }, [ 'iStore' ]),
 +
 +			E('ul', { 'class': 'tabs' }, [
-+				E('li', {}, [ E('a', { 'href': base + '/installed' }, '已安装') ]),
-+				E('li', {}, [ E('a', { 'href': base + '/store' }, '全部软件') ]),
-+				E('li', {}, [ E('a', { 'href': base + '/upload' }, '手动安装') ]),
-+				E('li', {}, [ E('a', { 'href': base + '/maintance' }, '维护') ]),
++				E('li', {}, [ E('a', { 'href': pages + '/installed' }, '已安装') ]),
++				E('li', {}, [ E('a', { 'href': pages + '/store' }, '全部软件') ]),
++				E('li', {}, [ E('a', { 'href': pages + '/upload' }, '手动安装') ]),
++				E('li', {}, [ E('a', { 'href': pages + '/maintance' }, '维护') ]),
 +				E('li', { 'class': 'active cbi-tab' }, [ E('a', { 'href': base + '/packages' }, '软件包') ])
 +			]),
  
