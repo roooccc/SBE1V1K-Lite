@@ -117,6 +117,15 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 			fail "JS syntax $f: $(head -n 3 "$W/jserr" | tr '\n' ' ')"
 		fi
 	done
+	VALIDATION_JS=feeds/luci/modules/luci-base/htdocs/luci-static/resources/validation.js
+	NETWORK_JS=feeds/luci/modules/luci-base/htdocs/luci-static/resources/network.js
+	if [ -f "$VALIDATION_JS" ] && [ -f "$NETWORK_JS" ]; then
+		say "frontend validation behavior"
+		if ! "$NODE_BIN" release/tests/test_frontend_validation.js "$VALIDATION_JS" "$NETWORK_JS" \
+			package/luci-app-sbe-hardware/htdocs/luci-static/resources/sbelite/common.js >"$W/jsvalid" 2>&1; then
+			fail "test_frontend_validation.js: $(head -n 5 "$W/jsvalid" | tr '\n' ' ')"
+		fi
+	fi
 else
 	fail "JS syntax check requires node (install nodejs or set NODE=/path/to/node)"
 fi

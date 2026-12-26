@@ -35,13 +35,7 @@ function renderLanForm(body, d) {
 		dhcpStart: d.dhcpStart || '',
 		dhcpEnd: d.dhcpEnd || ''
 	};
-	if (!state.dhcpStart || !state.dhcpEnd) {
-		var p = S.poolFromConfig(state.lanIp, state.netMask, state.startOffset, state.limit);
-		if (p) {
-			state.dhcpStart = p.start;
-			state.dhcpEnd = p.end;
-		}
-	}
+	var poolSeq = 0;
 
 	while (body.firstChild)
 		body.removeChild(body.firstChild);
@@ -76,14 +70,18 @@ function renderLanForm(body, d) {
 	function syncPoolFromInputs() {
 		state.lanIp = ipInput.value.trim();
 		state.netMask = maskInput.value.trim();
+		var seq = ++poolSeq;
 		if (S.isIPv4(state.lanIp) && S.isValidMask(state.netMask)) {
-			var p = S.poolFromConfig(state.lanIp, state.netMask, state.startOffset, state.limit);
-			if (p) {
-				startInput.value = p.start;
-				endInput.value = p.end;
-				state.dhcpStart = p.start;
-				state.dhcpEnd = p.end;
-			}
+			S.callHome('lan-pool', {
+				lanIp: state.lanIp, netMask: state.netMask,
+				startOffset: state.startOffset, limit: state.limit
+			}).then(function(p) {
+				if (seq !== poolSeq || !p) return;
+				startInput.value = p.dhcpStart || '';
+				endInput.value = p.dhcpEnd || '';
+				state.dhcpStart = startInput.value;
+				state.dhcpEnd = endInput.value;
+			}).catch(function() {});
 		}
 		startInput.disabled = !state.enableDhcp;
 		endInput.disabled = !state.enableDhcp;
@@ -136,13 +134,9 @@ function renderLanForm(body, d) {
 			netMask: mask
 		};
 		if (state.enableDhcp) {
-			var st = startInput.value.trim();
-			var en = endInput.value.trim();
-			if (!S.poolRange(ip, mask, st, en))
-				{ S.showErr(errBox, _('DHCP的IP池格式错误或超出子网范围')); return; }
 			payload.enableDhcp = true;
-			payload.dhcpStart = st;
-			payload.dhcpEnd = en;
+			payload.dhcpStart = startInput.value.trim();
+			payload.dhcpEnd = endInput.value.trim();
 		}
 		saveBtn.disabled = true;
 		S.callHome('lan-set', payload).then(function(r) {

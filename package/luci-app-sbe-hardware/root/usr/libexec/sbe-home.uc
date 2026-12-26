@@ -6,7 +6,7 @@
 // /usr/share/ucode; invoked through rpcd fs.exec: sbe-home.uc <command> [json-body]
 import { ok, fail } from 'sbehome_common';
 import {
-	cmd_ports, cmd_lan_get, cmd_lan_set, cmd_dns_get, cmd_dns_set,
+	cmd_ports, cmd_lan_get, cmd_lan_pool, cmd_lan_set, cmd_dns_get, cmd_dns_set,
 	cmd_softsource_list, cmd_softsource_get, cmd_softsource_set
 } from 'sbehome_net';
 import {
@@ -24,6 +24,8 @@ if (cmd == 'ports')
 	out = cmd_ports();
 else if (cmd == 'lan-get')
 	out = cmd_lan_get();
+else if (cmd == 'lan-pool')
+	out = cmd_lan_pool(body);
 else if (cmd == 'lan-set')
 	out = cmd_lan_set(body);
 else if (cmd == 'dns-get')
