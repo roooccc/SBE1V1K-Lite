@@ -47,7 +47,8 @@ for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_mesh_fetch.sh release/tests/test_config_guards.sh \
 	 release/tests/test_wireless_relay.sh release/tests/test_static_ui.sh \
 	 release/tests/test_luci_patch_hygiene.sh \
-	 release/tests/test_tmp_private.sh release/tests/test_private_dir.sh; do
+	 release/tests/test_tmp_private.sh release/tests/test_private_dir.sh \
+	 release/tests/test_6g_sanitize.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
@@ -65,6 +66,8 @@ for f in \
 	package/sbe-pppoe-padt/files/sbe-pppoe-padt.init \
 	target/linux/feeds/ipq95xx/base-files/etc/init.d/* \
 	target/linux/feeds/ipq95xx/base-files/etc/hotplug.d/*/* \
+	target/linux/feeds/ipq95xx/base-files/etc/uci-defaults/* \
+	target/linux/feeds/ipq95xx/base-files/lib/functions/*.sh \
 	target/linux/feeds/ipq95xx/base-files/usr/sbin/*; do
 	[ -f "$f" ] || continue
 	head -n1 "$f" 2>/dev/null | grep -qE '^#!.*/(sh|ash|bash)' || continue
@@ -92,7 +95,8 @@ for f in \
 	package/sbe1v1k-lite-defaults/files/usr/share/sbe/sync_leases.uc \
 	package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox \
 	package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync \
-	release/tests/test_mesh_fetch.uc release/tests/test_private_dir.uc; do
+	release/tests/test_mesh_fetch.uc release/tests/test_private_dir.uc \
+	release/tests/test_sbetoolbox_qos.uc release/tests/test_sbehome_net.uc; do
 	[ -f "$f" ] || continue
 	if ! "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" -L "$TBOXLIB" -c -o "$W/out.uc" "$f" >"$W/ucerr" 2>&1; then
 		fail "ucode syntax $f: $(head -n 5 "$W/ucerr" | tr '\n' ' ')"
@@ -162,6 +166,7 @@ else
 		release/clean-feed-patched-packages.sh \
 		package/sbe1v1k-lite-defaults/files/lib/functions/sbe-common.sh \
 		package/sbe1v1k-lite-defaults/files/lib/functions/sbe-wifi-fix.sh \
+		package/sbe1v1k-lite-defaults/files/lib/functions/sbe-6g-sanitize.sh \
 		package/sbe1v1k-lite-defaults/files/etc/init.d/sbe-wifi-performance \
 		package/sbe1v1k-lite-defaults/files/etc/init.d/sbe-wifi-guard \
 		package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply \
@@ -195,6 +200,23 @@ rm -f "$W"/ubus-*.json
 if ! PATH="$MOCK/bin:$PATH" TEST_UBUS_FIXTURE_DIR="$W" SBE_RUN_DIR="$W/sbe-run" \
      "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" -L "$TBOXLIB" release/tests/test_sbetoolbox_mesh.uc; then
 	fail "test_sbetoolbox_mesh.uc"
+fi
+
+# ---- 4c2. toolbox qos qdisc stats tests (AUDIT-F14) ------------------------
+say "sbetoolbox qos stats tests"
+rm -f "$W/qos-tc.json" "$W/qos-cmd.log" "$W/qos-uci.json"
+if ! TEST_QOS_TC_JSON_FILE="$W/qos-tc.json" TEST_QOS_CMD_LOG="$W/qos-cmd.log" \
+     TEST_UCI_STATE="$W/qos-uci.json" SBE_RUN_DIR="$W/sbe-run" \
+     PATH="$MOCK/bin:$PATH" \
+     "$UCODE" -L "$TOP/release/tests/mock_qos" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" -L "$TBOXLIB" release/tests/test_sbetoolbox_qos.uc; then
+	fail "test_sbetoolbox_qos.uc"
+fi
+
+# ---- 4c3. home network feed rewrite tests (AUDIT-F15) ----------------------
+say "sbehome net feed tests"
+if ! TEST_WORK_DIR="$W" TEST_UCI_STATE="$W/home-net-uci.json" SBE_RUN_DIR="$W/sbe-run" \
+     "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" release/tests/test_sbehome_net.uc; then
+	fail "test_sbehome_net.uc"
 fi
 
 # ---- 4d. private runtime dir / rollback tests (AUDIT-F9) -------------------
@@ -239,6 +261,11 @@ fi
 say "config guard mock tests"
 if ! sh release/tests/test_config_guards.sh; then
 	fail "test_config_guards.sh"
+fi
+
+say "6G sanitize shared rule tests"
+if ! sh release/tests/test_6g_sanitize.sh; then
+	fail "test_6g_sanitize.sh"
 fi
 
 say "wireless relay mock tests"

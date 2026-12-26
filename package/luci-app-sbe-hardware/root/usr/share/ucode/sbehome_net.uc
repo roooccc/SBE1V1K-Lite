@@ -1,7 +1,7 @@
 'use strict';
 
 // Homepage network commands: port overview, LAN/DNS settings and software sources.
-import { readfile, writefile, access } from 'fs';
+import { readfile, writefile, access, rename, unlink } from 'fs';
 import {
 	trim, as_list, arr_has, valid_ipv4, int_ip4, mask_prefix, prefix_mask,
 	parse_json_body, pool_bounds, pool_range, bool_true, net_rollback_arm, reload_bg
@@ -258,15 +258,34 @@ export function soft_current() {
 
 export function rewrite_feed_file(path, newbase) {
 	if (!access(path))
-		return;
+		return false;
 	let raw = readfile(path);
 	if (raw == null)
-		return;
+		return false;
 	let next = rewrite_feed_content(raw, newbase);
 	let tmp = path + '.sbe-new';
-	if (!writefile(tmp, next))
-		return;
-	system('mv -f ' + tmp + ' ' + path);
+	let wrote = false, moved = false;
+	try {
+		let n = writefile(tmp, next);
+		wrote = (n != null);
+		if (wrote) {
+			let r = rename(tmp, path);
+			moved = (r != null && r !== false);
+		}
+	} catch (e) { moved = false; }
+	if (!wrote || !moved) {
+		try { unlink(tmp); } catch (e) {}
+		return false;
+	}
+	return true;
+};
+
+export function apply_softsource(base, dist_path, apk_path) {
+	if (!rewrite_feed_file(dist_path, base))
+		return fail('保存软件源失败');
+	if (apk_path != '' && access(apk_path) && !rewrite_feed_file(apk_path, base))
+		return fail('保存软件源失败');
+	return ok({});
 };
 
 export function cmd_softsource_list() {
@@ -293,8 +312,5 @@ export function cmd_softsource_set(body) {
 		return fail('没有获取到对应的软件源');
 	if (!access(DISTFEEDS))
 		return fail('opkg feed not found');
-	rewrite_feed_file(DISTFEEDS, base);
-	if (access(APK_DISTFEEDS))
-		rewrite_feed_file(APK_DISTFEEDS, base);
-	return ok({});
+	return apply_softsource(base, DISTFEEDS, APK_DISTFEEDS);
 };

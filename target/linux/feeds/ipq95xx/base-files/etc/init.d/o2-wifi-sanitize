@@ -8,40 +8,19 @@
 # this band never comes up. It is landed as OWE instead, the factory
 # default of this band (factory-wireless-layout).
 #
-# Nothing else is rewritten. Mesh and SAE are left alone: 802.11s needs
-# SAE, the ath12k stack supports it, and the 1.1 images run their 6G mesh
-# backhaul on this band (see sbe-wifi-watchdog and sbe-mesh-accel).
-#
-# Up to 1.1.3 this pass also turned mesh into ap and SAE into
-# "encryption=ccmp" plus a bare "owe=1". wifi-scripts reads "ccmp" as an
-# open network (wpa=0, auth_type=none) and no script reads an "owe"
-# option, so the result was a BSS hostapd rejects, with the key deleted
-# and the mesh gone (node dry run 2026-11-29: mesh6g -> ap, both 6G
-# interfaces ccmp). The first-boot layer (99-6g-sae-sanitizer) writes
-# encryption=owe for the same case.
+# The rule lives in /lib/functions/sbe-6g-sanitize.sh and is shared with
+# the first-boot layer (99-6g-sae-sanitizer). Nothing else is rewritten:
+# mesh and SAE are left alone on this band.
 START=15
 USE_PROCD=0
 
+SBE_6G_SANITIZE_SH=${SBE_6G_SANITIZE_SH:-/lib/functions/sbe-6g-sanitize.sh}
+WIRELESS_CONF=${SBE_WIRELESS_CONFIG:-/etc/config/wireless}
+. "$SBE_6G_SANITIZE_SH"
+
 sanitize() {
-	[ -s /etc/config/wireless ] || return 0
-	for s in $(uci show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
-		dev=$(uci get wireless.$s.device 2>/dev/null)
-		band=$(uci get wireless.$dev.band 2>/dev/null)
-		[ "$band" = "6g" ] || [ "$band" = "3" ] || continue
-		[ "$(uci get wireless.$s.mode 2>/dev/null)" = "ap" ] || continue
-		enc=$(uci get wireless.$s.encryption 2>/dev/null)
-		case "$enc" in
-			''|none) ;;
-			*) continue ;;
-		esac
-		# encryption=owe is what wifi-scripts parses (wpa=2, auth_type=owe);
-		# ieee80211w=2 because 6 GHz requires PMF.
-		uci set wireless.$s.encryption='owe'
-		uci set wireless.$s.ieee80211w='2'
-		uci -q delete wireless.$s.owe
-		uci commit wireless
-		logger -t 6g-sanitizer "boot pass: band $band $s: open AP -> OWE (hostapd refuses an open BSS on 6 GHz)"
-	done
+	[ -s "$WIRELESS_CONF" ] || return 0
+	sbe_6g_sanitize_open_aps "boot pass"
 }
 
 start() {
