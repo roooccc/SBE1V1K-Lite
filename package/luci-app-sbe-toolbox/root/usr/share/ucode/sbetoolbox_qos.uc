@@ -18,6 +18,30 @@ function get_wan_phys_dev() {
 	return valid_ifname(dev) ? dev : 'eth1';
 }
 
+export function parse_qdisc_stats(raw) {
+	let out = { active: false, game_bytes: 0, game_pkts: 0, norm_bytes: 0, norm_pkts: 0 };
+	let arr = null;
+	try { arr = json(raw); } catch (e) { arr = null; }
+	if (type(arr) != 'array') return out;
+	for (let q in arr) {
+		if (type(q) != 'object') continue;
+		let kind = '' + (q.kind || '');
+		let handle = trim('' + (q.handle || ''));
+		/* tc -j -s qdisc prints bytes/packets at the qdisc object top level;
+		 * accept a nested stats object only as a fallback. */
+		let bytes_raw = q.bytes, pkts_raw = q.packets;
+		if (type(q.stats) == 'object') {
+			if (bytes_raw == null) bytes_raw = q.stats.bytes;
+			if (pkts_raw == null) pkts_raw = q.stats.packets;
+		}
+		let bytes = int(bytes_raw || 0), pkts = int(pkts_raw || 0);
+		if (kind == 'ppehtb' && handle == '1:') out.active = true;
+		else if (kind == 'ppepfifo' && handle == '10:') { out.game_bytes = bytes; out.game_pkts = pkts; }
+		else if (kind == 'ppepfifo' && handle == '20:') { out.norm_bytes = bytes; out.norm_pkts = pkts; }
+	}
+	return out;
+};
+
 export function get_qos_status() {
 	let c = cursor();
 	let enabled = (c.get('sbe_qos', 'global', 'enabled') == '1');
@@ -32,20 +56,11 @@ export function get_qos_status() {
 	else if (type(vip_raw) == 'string' && length(trim(vip_raw)) > 0) vip_macs = [ trim(vip_raw) ];
 
 	let wan_dev = get_wan_phys_dev();
-	let q_out = run_cmd(`tc -s qdisc show dev ${wan_dev} 2>/dev/null`);
-	let active = index(q_out, 'qdisc ppehtb 1:') >= 0;
-	let game_bytes = 0, game_pkts = 0, norm_bytes = 0, norm_pkts = 0;
-	let cur_q = '';
-	for (let line in split(q_out, '\n')) {
-		if (index(line, 'qdisc ppepfifo 10:') >= 0) cur_q = 'game';
-		else if (index(line, 'qdisc ppepfifo 20:') >= 0) cur_q = 'norm';
-		else if (index(line, 'qdisc ') == 0) cur_q = '';
-		let m = match(line, /Sent\s+(\d+)\s+bytes\s+(\d+)\s+pkt/);
-		if (m) {
-			if (cur_q == 'game') { game_bytes = int(m[1]); game_pkts = int(m[2]); }
-			else if (cur_q == 'norm') { norm_bytes = int(m[1]); norm_pkts = int(m[2]); }
-		}
-	}
+	let q_out = run_cmd(`tc -j -s qdisc show dev ${wan_dev} 2>/dev/null`);
+	let qstat = parse_qdisc_stats(q_out);
+	let active = qstat.active;
+	let game_bytes = qstat.game_bytes, game_pkts = qstat.game_pkts;
+	let norm_bytes = qstat.norm_bytes, norm_pkts = qstat.norm_pkts;
 
 	let neigh = get_neigh_map();
 	let macs = [];

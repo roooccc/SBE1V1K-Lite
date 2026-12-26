@@ -9,24 +9,12 @@
 # allowed in 6 GHz"). Such AP sections are landed as OWE
 # (encryption=owe + PMF), the factory default of this band.
 #
-# Nothing else is rewritten: mesh (802.11s) and SAE are supported on 6G
-# here and the 1.1 images run their mesh backhaul on this band. Up to 1.1.3
-# this pass also turned every mesh into an AP and every SAE AP into OWE.
-for s in $(uci show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
-	dev=$(uci get wireless.$s.device 2>/dev/null)
-	band=$(uci get wireless.$dev.band 2>/dev/null)
-	[ "$band" = "6g" ] || [ "$band" = "3" ] || continue
-	[ "$(uci get wireless.$s.mode 2>/dev/null)" = "ap" ] || continue
-	enc=$(uci get wireless.$s.encryption 2>/dev/null)
-	case "$enc" in
-		''|none|*sae*) ;;
-		*) continue ;;
-	esac
-	uci set wireless.$s.encryption='owe'
-	uci set wireless.$s.ieee80211w='2'
-	for o in sae sae_pwe key owe; do
-		uci -q delete wireless.$s.$o
-	done
-	logger -t 6g-sanitizer "$s (band $band): AP [$enc] -> OWE"
-done
-uci commit wireless
+# The rule lives in /lib/functions/sbe-6g-sanitize.sh and is shared with
+# the runtime layer (o2-wifi-sanitize). Nothing else is rewritten: mesh
+# (802.11s) and SAE are supported on 6G here and the 1.1 images run their
+# mesh backhaul on this band. Up to 1.1.3 this pass also turned every mesh
+# into an AP and every SAE AP into OWE.
+SBE_6G_SANITIZE_SH=${SBE_6G_SANITIZE_SH:-/lib/functions/sbe-6g-sanitize.sh}
+. "$SBE_6G_SANITIZE_SH"
+
+sbe_6g_sanitize_open_aps "first boot"

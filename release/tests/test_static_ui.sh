@@ -273,6 +273,46 @@ check "test_api_mock default speed private" has "$TOP/release/tests/test_api_moc
 check "test_api_mock drops fixed speed default" lacks "$TOP/release/tests/test_api_mock.uc" "$TMP_SBE_SPEED"
 check "package has no fixed tmp/sbe_ paths" sh -c '! grep -rIn --exclude-dir=.git "/tmp/sbe""_" "$1"' _ "$TOP/package"
 
+# AUDIT-F14: QoS status parses `tc -j -s qdisc` JSON (top-level stats).
+QOS_UC="$TOP/package/luci-app-sbe-toolbox/root/usr/share/ucode/sbetoolbox_qos.uc"
+check "qos drops Sent text regex" lacks "$QOS_UC" 'Sent\s+'
+check "qos uses tc -j -s qdisc show dev" has "$QOS_UC" 'tc -j -s qdisc show dev ${wan_dev} 2>/dev/null'
+check "qos parses qdisc stats json" has "$QOS_UC" 'parse_qdisc_stats'
+check "qos uses json()" has "$QOS_UC" 'json(raw)'
+check "qos reads top-level bytes" has "$QOS_UC" 'q.bytes'
+check "qos reads top-level packets" has "$QOS_UC" 'q.packets'
+check "qos fixture test present" test -f "$TOP/release/tests/test_sbetoolbox_qos.uc"
+check "qos mock shim present" test -f "$TOP/release/tests/mock_qos/sbelite.uc"
+
+# AUDIT-F15: feed rewrite uses fs.writefile + fs.rename and reports failures.
+check "home net drops system mv" lacks "$NET_UC" "system('mv"
+check "home net imports rename" has "$NET_UC" 'rename, unlink'
+check "home net calls rename" has "$NET_UC" 'rename(tmp, path)'
+check "home net exports apply_softsource" has "$NET_UC" 'export function apply_softsource(base, dist_path, apk_path)'
+check "home net reports save failure" has "$NET_UC" "fail('保存软件源失败')"
+check "home net cmd uses apply_softsource" has "$NET_UC" 'return apply_softsource(base, DISTFEEDS, APK_DISTFEEDS)'
+check "home net fixture test present" test -f "$TOP/release/tests/test_sbehome_net.uc"
+
+# AUDIT-F16: shared 6G open-AP sanitize rule + board.d dedupe.
+SAN_6G="$TOP/package/sbe1v1k-lite-defaults/files/lib/functions/sbe-6g-sanitize.sh"
+SAN_O2="$TOP/target/linux/feeds/ipq95xx/base-files/etc/init.d/o2-wifi-sanitize"
+SAN_99="$TOP/target/linux/feeds/ipq95xx/base-files/etc/uci-defaults/99-6g-sae-sanitizer"
+BOARD1="$TOP/target/linux/feeds/ipq95xx/base-files/etc/board.d/01_network"
+BOARD2="$TOP/target/linux/feeds/ipq95xx/base-files/etc/board.d/02_ipq_board"
+check "6g sanitize shared file present" test -f "$SAN_6G"
+check "6g sanitize shared function" has "$SAN_6G" 'sbe_6g_sanitize_open_aps()'
+check "6g sanitize defaults makefile installs shared" has "$TOP/package/sbe1v1k-lite-defaults/Makefile" 'sbe-6g-sanitize.sh $(1)/lib/functions/sbe-6g-sanitize.sh'
+check "6g sanitize o2 default path" has "$SAN_O2" 'SBE_6G_SANITIZE_SH:-/lib/functions/sbe-6g-sanitize.sh'
+check "6g sanitize o2 sources shared" has "$SAN_O2" '. "$SBE_6G_SANITIZE_SH"'
+check "6g sanitize o2 calls shared" has "$SAN_O2" 'sbe_6g_sanitize_open_aps "boot pass"'
+check "6g sanitize 99 default path" has "$SAN_99" 'SBE_6G_SANITIZE_SH:-/lib/functions/sbe-6g-sanitize.sh'
+check "6g sanitize 99 sources shared" has "$SAN_99" '. "$SBE_6G_SANITIZE_SH"'
+check "6g sanitize 99 calls shared" has "$SAN_99" 'sbe_6g_sanitize_open_aps "first boot"'
+check "6g sanitize 99 drops sae wildcard" lacks "$SAN_99" '*sae*'
+check "6g sanitize fixture test present" test -f "$TOP/release/tests/test_6g_sanitize.sh"
+check "board 01_network single sbe1v1k" test "$(grep -c 'askey,sbe1v1k' "$BOARD1")" = 1
+check "board 02_ipq_board single sbe1v1k" test "$(grep -c 'askey,sbe1v1k' "$BOARD2")" = 1
+
 # Source-side C44 equivalent: no h1/h3/h4/h5/h6 headings in custom views/resources.
 check "views avoid non-h2 headings" sh -c '! grep -rqE "E\(.h[13456].\)|<h[13456][ >]" "$1" "$2" "$3"' _ "$VIEWS" "$TBOX" "$RES"
 
