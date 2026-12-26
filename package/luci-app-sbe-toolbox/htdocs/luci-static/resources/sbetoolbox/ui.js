@@ -27,20 +27,18 @@ function signalInfo(rssi) {
 	return { text: _('很弱') + ' (' + rssi + ' dBm)', tone: 'crit' };
 }
 
-function formatRate(raw) {
-	if (!raw) return '-';
-	var m = String(raw).match(/([\d.]+)\s*MBit\/s/i);
-	if (!m) return raw;
-	var mbps = parseFloat(m[1]);
+function formatRate(rate) {
+	if (!rate || typeof rate !== 'object' || !(rate.rate > 0))
+		return '-';
+	var mbps = rate.rate / 1000;
 	var speed = mbps >= 1000 ? (mbps / 1000).toFixed(2) + ' Gbps' : Math.round(mbps) + ' Mbps';
 	var gen = '';
-	if (/EHT-MCS/i.test(raw)) gen = 'Wi-Fi 7';
-	else if (/HE-MCS/i.test(raw)) gen = 'Wi-Fi 6';
-	else if (/VHT-MCS/i.test(raw)) gen = 'Wi-Fi 5';
-	var bw = String(raw).match(/(\d+MHz)/i);
+	if (rate.eht) gen = 'Wi-Fi 7';
+	else if (rate.he) gen = 'Wi-Fi 6';
+	else if (rate.vht) gen = 'Wi-Fi 5';
 	var extra = [];
 	if (gen) extra.push(gen);
-	if (bw) extra.push(bw[1]);
+	if (rate.mhz > 0) extra.push(rate.mhz + 'MHz');
 	return extra.length ? (speed + ' (' + extra.join(' · ') + ')') : speed;
 }
 

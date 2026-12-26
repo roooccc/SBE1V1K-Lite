@@ -91,6 +91,34 @@ check "sbehome_wizard implements cmd_relay_scan" has "$WIZARD_UC" 'cmd_relay_sca
 check "sbehome_wizard lists iwinfo devices" has "$WIZARD_UC" 'ubus call iwinfo devices'
 check "sbehome_wizard calls ubus iwinfo scan" has "$WIZARD_UC" 'ubus call iwinfo scan'
 
+# Toolbox mesh/roaming status uses ubus iwinfo JSON, no iw text parsing.
+TBOX_MESH_UC="$TOP/package/luci-app-sbe-toolbox/root/usr/share/ucode/sbetoolbox_mesh.uc"
+TBOX_UI="$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js"
+MOCK_UBUS="$TOP/release/tests/mock/bin/ubus"
+check "toolbox mesh calls ubus iwinfo" has "$TBOX_MESH_UC" 'ubus call iwinfo '
+check "toolbox mesh enumerates iwinfo devices" has "$TBOX_MESH_UC" "iwinfo_call('devices'"
+check "toolbox mesh queries iwinfo info" has "$TBOX_MESH_UC" "iwinfo_call('info'"
+check "toolbox mesh queries iwinfo assoclist" has "$TBOX_MESH_UC" "iwinfo_call('assoclist'"
+check "toolbox mesh reads mesh plink field" has "$TBOX_MESH_UC" "s['mesh plink']"
+check "toolbox mesh maps wifi-mld ifname" has "$TBOX_MESH_UC" "c.foreach('wireless', 'wifi-mld'"
+check "toolbox mesh drops iw dev parsing" lacks "$TBOX_MESH_UC" 'iw dev'
+check "toolbox mesh drops station dump parsing" lacks "$TBOX_MESH_UC" 'station dump'
+check "toolbox mesh drops tx bitrate text parsing" lacks "$TBOX_MESH_UC" 'tx bitrate:'
+check "toolbox mesh drops rx bitrate text parsing" lacks "$TBOX_MESH_UC" 'rx bitrate:'
+check "toolbox mesh drops inactive time text parsing" lacks "$TBOX_MESH_UC" 'inactive time:'
+check "toolbox mesh drops mesh plink text parsing" lacks "$TBOX_MESH_UC" 'mesh plink:'
+check "toolbox ui formatRate reads rate.rate" has "$TBOX_UI" 'rate.rate'
+check "toolbox ui formatRate reads rate.mhz" has "$TBOX_UI" 'rate.mhz'
+check "toolbox ui formatRate reads rate.eht" has "$TBOX_UI" 'rate.eht'
+check "toolbox ui formatRate reads rate.he" has "$TBOX_UI" 'rate.he'
+check "toolbox ui formatRate reads rate.vht" has "$TBOX_UI" 'rate.vht'
+check "toolbox ui drops MBit text parsing" lacks "$TBOX_UI" 'MBit'
+check "toolbox ui drops EHT-MCS text parsing" lacks "$TBOX_UI" 'EHT-MCS'
+check "toolbox ui drops HE-MCS text parsing" lacks "$TBOX_UI" 'HE-MCS'
+check "toolbox ui drops VHT-MCS text parsing" lacks "$TBOX_UI" 'VHT-MCS'
+check "mock ubus serves iwinfo info" has "$MOCK_UBUS" 'call iwinfo info'
+check "mock ubus serves iwinfo assoclist" has "$MOCK_UBUS" 'call iwinfo assoclist'
+
 # CSS is a static file, not a giant injected JS string.
 check "toolbox ui.js links ui.css" has "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js" '/luci-static/resources/sbetoolbox/ui.css'
 check "toolbox ui.css exists" test -f "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.css"
