@@ -70,6 +70,27 @@ check "home modal drops S.poolFromConfig" lacks "$HOMEMOD" 'S.poolFromConfig'
 check "sbe-home dispatches lan-pool" has "$SBEHOME_UC" 'lan-pool'
 check "sbehome_net implements cmd_lan_pool" has "$NET_UC" 'cmd_lan_pool'
 
+# Wireless relay scan uses ubus iwinfo JSON via ucode, no text parsing.
+RELAY_SH="$TOP/package/luci-app-sbe-hardware/root/usr/sbin/sbe-wireless-relay"
+RELAY_JS="$VIEWS/wireless-relay.js"
+WIZARD_UC="$TOP/package/luci-app-sbe-hardware/root/usr/share/ucode/sbehome_wizard.uc"
+check "relay shell has no iwinfo text scan" lacks "$RELAY_SH" 'iwinfo'
+check "relay shell has no ESSID parsing" lacks "$RELAY_SH" 'ESSID:'
+check "relay shell has no Encryption parsing" lacks "$RELAY_SH" 'Encryption:'
+check "relay shell has no fixed scan tmpbase" lacks "$RELAY_SH" 'tmpbase'
+check "relay shell usage apply or disable only" has "$RELAY_SH" 'usage: $0 apply|disable'
+check "relay view uses common helper" has "$RELAY_JS" "'require sbelite.common as S'"
+check "relay view scans via relay-scan" has "$RELAY_JS" "S.callHome('relay-scan'"
+check "relay view has no mapEncryption" lacks "$RELAY_JS" 'mapEncryption'
+check "relay view has no parseScan" lacks "$RELAY_JS" 'parseScan'
+check "relay view has no iwinfo text" lacks "$RELAY_JS" 'iwinfo'
+check "relay view has no ESSID parsing" lacks "$RELAY_JS" 'ESSID:'
+check "relay view has no Encryption parsing" lacks "$RELAY_JS" 'Encryption:'
+check "sbe-home dispatches relay-scan" has "$SBEHOME_UC" 'relay-scan'
+check "sbehome_wizard implements cmd_relay_scan" has "$WIZARD_UC" 'cmd_relay_scan'
+check "sbehome_wizard lists iwinfo devices" has "$WIZARD_UC" 'ubus call iwinfo devices'
+check "sbehome_wizard calls ubus iwinfo scan" has "$WIZARD_UC" 'ubus call iwinfo scan'
+
 # CSS is a static file, not a giant injected JS string.
 check "toolbox ui.js links ui.css" has "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js" '/luci-static/resources/sbetoolbox/ui.css'
 check "toolbox ui.css exists" test -f "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.css"
