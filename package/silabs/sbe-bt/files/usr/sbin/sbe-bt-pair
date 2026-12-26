@@ -2,7 +2,8 @@
 # Pair cpcd with the EFR32MG21 once; the generated key persists across upgrades.
 KEY=/etc/cpcd-binding.key
 CONF=/etc/cpcd.conf
-LOG=/tmp/sbe-bt-pair.log
+LOG=/var/run/sbe-bt-pair.log
+umask 077
 
 [ -s "$KEY" ] && exit 0
 [ -c /dev/ttyMSM2 ] || exit 1

@@ -1,7 +1,7 @@
 'use strict';
 
 // SBE1V1K-Lite shared ucode core: text, IPv4, process and rollback helpers.
-import { readfile, writefile, access, popen, stat } from 'fs';
+import { readfile, writefile, access, popen, stat, lstat, dirname } from 'fs';
 
 export function trim(s) {
 	return s ? replace(s, /^\s+|\s+$/g, '') : '';
@@ -202,19 +202,103 @@ export function wan_device(c, iface) {
 	return split(dev, ' ')[0] || 'eth1';
 };
 
-/* ---------------- network rollback ---------------- */
+/* ---------------- root-private runtime directory ---------------- */
 
-export function net_rollback_confirm() {
-	system('if [ -f /tmp/sbe-net-rollback/pid ]; then kill "$(cat /tmp/sbe-net-rollback/pid)" 2>/dev/null || true; fi; rm -rf /tmp/sbe-net-rollback');
+function safe_abs_path(p) {
+	if (type(p) != 'string' || p == '' || !match(p, /^\/[A-Za-z0-9_.\/-]+$/))
+		return false;
+	for (let seg in split(p, '/'))
+		if (seg == '..')
+			return false;
+	return true;
 };
 
-export function net_rollback_arm(files, seconds, extra_cmd) {
+export function sbe_run_dir() {
+	let env = trim(getenv('SBE_RUN_DIR') || '');
+	if (env != '' && safe_abs_path(env))
+		return env;
+	return '/var/run/sbe';
+};
+
+function sbe_current_uid() {
+	let s = trim(run_cmd('id -u 2>/dev/null') || '');
+	if (!match(s, /^[0-9]+$/))
+		return -1;
+	return int(s);
+};
+
+export function private_dir_ok(path) {
+	if (!safe_abs_path(path))
+		return false;
+	let st = lstat(path);
+	if (!st || st.type != 'directory')
+		return false;
+	if ((st.mode & 511) != 448)
+		return false;
+	let uid = sbe_current_uid();
+	return uid >= 0 && st.uid == uid;
+};
+
+export function ensure_private_dir(path) {
+	if (private_dir_ok(path))
+		return true;
+	if (!safe_abs_path(path))
+		return false;
+	if (lstat(path))
+		return false;
+	let pst = lstat(dirname(path));
+	if (!pst || pst.type != 'directory')
+		return false;
+	system(sprintf("umask 077; mkdir '%s' 2>/dev/null", path));
+	return private_dir_ok(path);
+};
+
+/* ---------------- network rollback ---------------- */
+
+function rollback_dir() {
+	return sbe_run_dir() + '/net-rollback';
+};
+
+export function rollback_restore_body(dir, restores, extra, opts) {
+	opts = opts || {};
+	if (!safe_abs_path(dir))
+		return ':';
+	let reload = '/etc/init.d/network reload >/dev/null 2>&1; /etc/init.d/dnsmasq restart >/dev/null 2>&1; /etc/init.d/firewall reload >/dev/null 2>&1; /etc/init.d/odhcpd restart >/dev/null 2>&1';
+	let log = "logger -t sbe-net-rollback 'network config not confirmed, rolled back'";
+	if (opts.test_silent === true) {
+		reload = ':';
+		log = ':';
+	}
+	if (restores != '' && !match(restores, /;[ \t]*$/))
+		restores += ';';
+	let tail = sprintf("rm -rf -- '%s'; %s; %s;", dir, log, reload);
+	if (extra != '')
+		tail += ' ' + extra;
+	return sprintf("if [ -d '%s' ] && [ ! -L '%s' ]; then set -- $(ls -ldn '%s' 2>/dev/null); if [ \"$1\" = \"drwx------\" ] && [ \"$3\" = \"$(id -u)\" ]; then %s %s fi; fi", dir, dir, dir, restores, tail);
+};
+
+export function net_rollback_confirm() {
+	let dir = rollback_dir();
+	if (!private_dir_ok(dir))
+		return false;
+	let pid = trim(readfile(dir + '/pid') || '');
+	if (match(pid, /^[0-9]+$/))
+		system(sprintf('kill %s 2>/dev/null || true', pid));
+	system(sprintf("rm -rf -- '%s'", dir));
+	return true;
+};
+
+export function net_rollback_arm(files, seconds, extra_cmd, opts) {
+	opts = opts || {};
+	let config_dir = opts.config_dir || '/etc/config';
+	if (!safe_abs_path(config_dir))
+		return false;
 	net_rollback_confirm();
 	let names = [];
 	for (let cfg in files) {
 		if (!match(cfg, /^[a-zA-Z0-9_-]+$/))
 			continue;
-		if (access('/etc/config/' + cfg))
+		if (access(config_dir + '/' + cfg))
 			push(names, cfg);
 	}
 	if (length(names) == 0)
@@ -224,14 +308,22 @@ export function net_rollback_arm(files, seconds, extra_cmd) {
 		secs = 30;
 	if (secs > 300)
 		secs = 300;
-	system('mkdir -p /tmp/sbe-net-rollback');
-	for (let cfg in names)
-		system(sprintf('cp -f /etc/config/%s /tmp/sbe-net-rollback/%s', cfg, cfg));
-	let restore = '';
+	let run = sbe_run_dir();
+	if (!ensure_private_dir(run))
+		return false;
+	let dir = rollback_dir();
+	if (!private_dir_ok(dir)) {
+		if (lstat(dir))
+			return false;
+		if (!ensure_private_dir(dir))
+			return false;
+	}
+	let restores = '';
 	for (let cfg in names) {
-		restore += sprintf(
-			'[ -f /tmp/sbe-net-rollback/%s ] && cp -f /tmp/sbe-net-rollback/%s /etc/config/%s; ',
-			cfg, cfg, cfg);
+		system(sprintf("umask 077; cp -f '%s/%s' '%s/%s' 2>/dev/null", config_dir, cfg, dir, cfg));
+		if (!access(dir + '/' + cfg))
+			return false;
+		restores += sprintf('[ -f "%s/%s" ] && cp -f "%s/%s" "%s/%s"; ', dir, cfg, dir, cfg, config_dir, cfg);
 	}
 	let extra = '';
 	if (extra_cmd != null) {
@@ -239,8 +331,7 @@ export function net_rollback_arm(files, seconds, extra_cmd) {
 		if (ec != '' && match(ec, /^[A-Za-z0-9_ .;:\/-]+$/))
 			extra = sprintf('(%s) >/dev/null 2>&1 || true; ', ec);
 	}
-	system(sprintf(
-		"(sleep %d; if [ -d /tmp/sbe-net-rollback ]; then %s rm -rf /tmp/sbe-net-rollback; logger -t sbe-net-rollback 'network config not confirmed, rolled back'; /etc/init.d/network reload >/dev/null 2>&1; /etc/init.d/dnsmasq restart >/dev/null 2>&1; /etc/init.d/firewall reload >/dev/null 2>&1; /etc/init.d/odhcpd restart >/dev/null 2>&1; %sfi) >/dev/null 2>&1 & echo $! > /tmp/sbe-net-rollback/pid",
-		secs, restore, extra));
+	let body = rollback_restore_body(dir, restores, extra, opts);
+	system(sprintf("( sleep %d; %s ) >/dev/null 2>&1 & p=$!; ( umask 077; echo $p > '%s/pid' )", secs, body, dir));
 	return true;
 };

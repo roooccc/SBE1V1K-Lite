@@ -5,7 +5,7 @@ import { readfile, writefile, access } from 'fs';
 import { cursor } from 'uci';
 import {
 	trim, parse_arp, lookup_vendors, mesh_read_aliases, mesh_main_devices,
-	merge_client_sources
+	merge_client_sources, sbe_run_dir, ensure_private_dir
 } from 'sbelite';
 
 // Only write /tmp/dhcp.leases on Mesh/AP nodes where local LAN DHCP is disabled
@@ -16,7 +16,7 @@ if (c.get('dhcp', 'lan', 'ignore') != '1')
 	exit(0);
 
 let gw = trim(c.get('network', 'lan', 'gateway') || '');
-let main_devs = mesh_main_devices(c, '/tmp/sbe_main_leases.json', 10);
+let main_devs = mesh_main_devices(c, null, 10);
 let arp = parse_arp(readfile('/proc/net/arp') || '');
 let aliases = mesh_read_aliases(c);
 let devices = merge_client_sources({}, arp, {}, main_devs, aliases, { gw: gw, gw_host: '主路由' });
@@ -40,5 +40,9 @@ for (let mac, info in devices) {
 }
 
 let content = length(lines) > 0 ? (join('\n', lines) + '\n') : '';
-writefile('/tmp/dhcp.leases.sbe', content);
-system('mv -f /tmp/dhcp.leases.sbe /tmp/dhcp.leases');
+let run = sbe_run_dir();
+if (!ensure_private_dir(run))
+	exit(0);
+let tmp_file = run + '/dhcp.leases.sbe';
+writefile(tmp_file, content);
+system(sprintf("mv -f '%s' /tmp/dhcp.leases", tmp_file));
