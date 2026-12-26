@@ -46,7 +46,8 @@ for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_watchdogs.sh release/tests/test_core_feed.sh \
 	 release/tests/test_mesh_fetch.sh release/tests/test_config_guards.sh \
 	 release/tests/test_wireless_relay.sh release/tests/test_static_ui.sh \
-	 release/tests/test_luci_patch_hygiene.sh; do
+	 release/tests/test_luci_patch_hygiene.sh \
+	 release/tests/test_tmp_private.sh release/tests/test_private_dir.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
@@ -91,7 +92,7 @@ for f in \
 	package/sbe1v1k-lite-defaults/files/usr/share/sbe/sync_leases.uc \
 	package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox \
 	package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync \
-	release/tests/test_mesh_fetch.uc; do
+	release/tests/test_mesh_fetch.uc release/tests/test_private_dir.uc; do
 	[ -f "$f" ] || continue
 	if ! "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" -L "$TBOXLIB" -c -o "$W/out.uc" "$f" >"$W/ucerr" 2>&1; then
 		fail "ucode syntax $f: $(head -n 5 "$W/ucerr" | tr '\n' ' ')"
@@ -191,9 +192,20 @@ fi
 # ---- 4c. toolbox mesh/roaming status tests (AUDIT-F7) ----------------------
 say "sbetoolbox mesh/roaming status tests"
 rm -f "$W"/ubus-*.json
-if ! PATH="$MOCK/bin:$PATH" TEST_UBUS_FIXTURE_DIR="$W" \
+if ! PATH="$MOCK/bin:$PATH" TEST_UBUS_FIXTURE_DIR="$W" SBE_RUN_DIR="$W/sbe-run" \
      "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" -L "$TBOXLIB" release/tests/test_sbetoolbox_mesh.uc; then
 	fail "test_sbetoolbox_mesh.uc"
+fi
+
+# ---- 4d. private runtime dir / rollback tests (AUDIT-F9) -------------------
+say "tmp private shell tests"
+if ! sh release/tests/test_tmp_private.sh; then
+	fail "test_tmp_private.sh"
+fi
+
+say "ucode private dir tests"
+if ! UCODE="$UCODE" LIBDIR="$LIBDIR" sh release/tests/test_private_dir.sh; then
+	fail "test_private_dir.sh"
 fi
 
 # ---- 5. mock API tests -----------------------------------------------------
@@ -202,6 +214,7 @@ rm -f "$W/uci-state.json"
 rm -f "$W/dhcp.leases" "$W/arp" "$W/speeds.json"
 if ! TEST_UCI_STATE="$W/uci-state.json" \
      TEST_WORK_DIR="$W" \
+     SBE_RUN_DIR="$W/sbe-run" \
      SBE_LANCTRL_LEASES_FILE="$W/dhcp.leases" \
      SBE_LANCTRL_ARP_FILE="$W/arp" \
      SBE_LANCTRL_SPEED_FILE="$W/speeds.json" \

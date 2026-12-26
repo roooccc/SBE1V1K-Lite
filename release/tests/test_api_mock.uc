@@ -306,7 +306,7 @@ eq('relay-scan negative cases clean temp dirs', tmp_after, tmp_before);
 // sbe-lanctrl: speed limit without time schedule must not create default slots
 let leaseFile = getenv('SBE_LANCTRL_LEASES_FILE') || '/tmp/dhcp.leases';
 let arpFile = getenv('SBE_LANCTRL_ARP_FILE') || '/proc/net/arp';
-let speedFile = getenv('SBE_LANCTRL_SPEED_FILE') || '/tmp/sbe_lanctrl_speeds';
+let speedFile = getenv('SBE_LANCTRL_SPEED_FILE') || '/var/run/sbe/lanctrl_speeds';
 writefile(leaseFile, '0 aa:bb:cc:dd:ee:01 192.168.30.50 phone *\n');
 writefile(arpFile, '192.168.30.50 0x1 0x2 aa:bb:cc:dd:ee:01 * br-lan\n');
 writefile(speedFile, '{"ts":1,"rates":{"192.168.30.50":{"up":2048,"down":1572864}}}\n');

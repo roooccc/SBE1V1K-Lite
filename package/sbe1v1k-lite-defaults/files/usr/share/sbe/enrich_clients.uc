@@ -23,7 +23,7 @@ try {
 }
 
 let aliases = mesh_read_aliases(cursor());
-let main_devs = mesh_main_devices(cursor(), '/tmp/sbe_main_leases.json', 10);
+let main_devs = mesh_main_devices(cursor(), null, 10);
 
 if (ARGV[0] == '--single') {
 	let obj = data.client ? data.client : data;

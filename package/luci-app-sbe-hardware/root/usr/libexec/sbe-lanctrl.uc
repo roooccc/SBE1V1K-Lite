@@ -19,7 +19,7 @@ function env_path(name, def) {
 
 const LEASES_FILE = env_path('SBE_LANCTRL_LEASES_FILE', '/tmp/dhcp.leases');
 const ARP_FILE = env_path('SBE_LANCTRL_ARP_FILE', '/proc/net/arp');
-const SPEED_FILE = env_path('SBE_LANCTRL_SPEED_FILE', '/tmp/sbe_lanctrl_speeds');
+const SPEED_FILE = env_path('SBE_LANCTRL_SPEED_FILE', '/var/run/sbe/lanctrl_speeds');
 
 
 
@@ -650,7 +650,7 @@ function enrich_list_devices(out) {
 		let data = json(out);
 		let c = cursor();
 		let aliases = mesh_read_aliases(c);
-		let main_devs = mesh_main_devices(c, '/tmp/sbe_main_leases.json', 10);
+		let main_devs = mesh_main_devices(c, null, 10);
 		let net = net_info();
 		data = enrich_device_list(data, aliases, main_devs, net.lan_gw || '');
 		return sprintf('%J\n', data);

@@ -1,7 +1,7 @@
 #!/usr/bin/ucode
 'use strict';
 
-import { readfile, writefile, access, unlink, stat, glob } from 'fs';
+import { readfile, writefile, access, unlink, stat, lstat, glob } from 'fs';
 import { fetch_mesh_main, sync_token_from_key } from 'sbelite';
 
 let dir = getenv('TEST_MESH_DIR') || '';
@@ -219,6 +219,23 @@ check('hdr mismatch returns cached device', rm['aa:bb:cc:dd:ee:ff'] && rm['aa:bb
 check('hdr mismatch cleans pending', !access(cache_mismatch + '.pending'));
 check('hdr mismatch creates fail', access(cache_mismatch + '.fail'));
 check('hdr mismatch no curl', curl_count() == count_mismatch);
+
+// 10. F9: cache parent directory must be a private 0700 current-uid dir.
+let open_dir = dir + '/open';
+system("mkdir -p '" + open_dir + "' && chmod 755 '" + open_dir + "'");
+let r_open = fetch_mesh_main('192.168.30.1', open_dir + '/leases.json', 30, token);
+check('0755 cache parent returns empty', length(keys(r_open)) == 0);
+check('0755 cache parent not written', !access(open_dir + '/leases.json') && !access(open_dir + '/leases.json.pending'));
+
+let target_dir = dir + '/target';
+system("mkdir -p '" + target_dir + "' && chmod 700 '" + target_dir + "'");
+let link_dir = dir + '/linkdir';
+system("ln -s '" + target_dir + "' '" + link_dir + "'");
+let lst = lstat(link_dir);
+check('cache symlink parent is symlink', lst && lst.type == 'link');
+let r_link = fetch_mesh_main('192.168.30.1', link_dir + '/leases.json', 30, token);
+check('symlink cache parent returns empty', length(keys(r_link)) == 0);
+check('symlink cache parent not written', !access(target_dir + '/leases.json') && !access(target_dir + '/leases.json.pending'));
 
 print(`${total - fails} PASS / ${fails} FAIL (total ${total})\n`);
 exit(fails ? 1 : 0);

@@ -12,6 +12,7 @@ STATE=$W/state
 ETC=$W/etc
 BIN=$W/bin
 mkdir -p "$MOCK" "$STATE" "$ETC/config" "$BIN"
+chmod 700 "$STATE"
 
 # --- mock commands ----------------------------------------------------------
 cat > "$BIN/uci" <<'EOF'
@@ -96,7 +97,26 @@ echo "$*" >> "$MOCK_DIR/conntrack.log"
 exit 0
 EOF
 
-chmod +x "$BIN/uci" "$BIN/ip" "$BIN/tc" "$BIN/nft" "$BIN/conntrack"
+# Synthetic ls -ldn for sbe_private_dir(): lets both Git Bash (noacl) and the
+# POSIX build host exercise accept/reject branches deterministically. Real
+# POSIX 0700/symlink semantics are covered by test_tmp_private.sh real mode.
+cat > "$BIN/ls" <<'EOF'
+#!/bin/sh
+case "$*" in
+	"-ldn "*)
+		echo "${MOCK_LS_MODE:-drwx------} 2 ${MOCK_OWNER_UID:-$(id -u)} $(id -g) 0 Jan  1 00:00 $2"
+		exit 0
+		;;
+esac
+exec /usr/bin/ls "$@" 2>/dev/null || exec /bin/ls "$@"
+EOF
+
+chmod +x "$BIN/uci" "$BIN/ip" "$BIN/tc" "$BIN/nft" "$BIN/conntrack" "$BIN/ls"
+
+FAILBIN=$W/failbin
+mkdir -p "$FAILBIN"
+printf '#!/bin/sh\necho "mock mktemp failed" >&2\nexit 1\n' > "$FAILBIN/mktemp"
+chmod +x "$FAILBIN/mktemp"
 
 # Minimal /lib/functions.sh equivalents for the UCI fixture in $ETC/config.
 cat > "$MOCK/functions.sh" <<'EOF'
@@ -150,19 +170,28 @@ fe80::be5f:f4ff:fec9:e0b1 lladdr bc:5f:f4:c9:e0:b1 STALE
 fdb1:dd1a:e8b1:0:1111:2222:3333:4444 lladdr 00:11:22:33:44:55 STALE
 EOF
 
+run_apply_env() {
+	_state=$1
+	shift
+	env SBE_LANCTRL_STATE_DIR="$_state" \
+		SBE_LANCTRL_ETC_DIR="$ETC" \
+		SBE_LANCTRL_FUNCTIONS_SH="$MOCK/functions.sh" \
+		SBE_LANCTRL_LEASES="$ETC/dhcp.leases" \
+		SBE_LANCTRL_ARP="$ETC/arp" \
+		SBE_LANCTRL_TC="$BIN/tc" \
+		SBE_LANCTRL_IP="$BIN/ip" \
+		SBE_LANCTRL_NFT="$BIN/nft" \
+		SBE_LANCTRL_CONNTRACK="$BIN/conntrack" \
+		SBE_COMMON_SH="$TOP/package/sbe1v1k-lite-defaults/files/lib/functions/sbe-common.sh" \
+		MOCK_DIR="$MOCK" MOCK_CONFIG_DIR="$ETC" MOCK_LAN_DEV=br-lan MOCK_WAN_DEV=eth1 \
+		MOCK_IP6_NEIGH="$MOCK/ip6-neigh" \
+		MOCK_LS_MODE="${MOCK_LS_MODE:-drwx------}" \
+		MOCK_OWNER_UID="${MOCK_OWNER_UID:-$(id -u)}" \
+		PATH="${TEST_PATH_PREFIX:+$TEST_PATH_PREFIX:}$BIN:$PATH" \
+		"$@" "$APPLY"
+}
 run_apply() {
-	SBE_LANCTRL_STATE_DIR="$STATE" \
-	SBE_LANCTRL_ETC_DIR="$ETC" \
-	SBE_LANCTRL_FUNCTIONS_SH="$MOCK/functions.sh" \
-	SBE_LANCTRL_LEASES="$ETC/dhcp.leases" \
-	SBE_LANCTRL_ARP="$ETC/arp" \
-	SBE_LANCTRL_TC="$BIN/tc" \
-	SBE_LANCTRL_IP="$BIN/ip" \
-	SBE_LANCTRL_NFT="$BIN/nft" \
-	SBE_LANCTRL_CONNTRACK="$BIN/conntrack" \
-	MOCK_DIR="$MOCK" MOCK_CONFIG_DIR="$ETC" MOCK_LAN_DEV=br-lan MOCK_WAN_DEV=eth1 \
-	MOCK_IP6_NEIGH="$MOCK/ip6-neigh" \
-	PATH="$BIN:$PATH" "$APPLY"
+	run_apply_env "$STATE" "$@"
 }
 reset_logs() {
 	: > "$MOCK/tc.log"
@@ -499,6 +528,44 @@ run_apply
 check "QoS disabled restores eth1 htb" has "$MOCK/tc.log" "qdisc add dev eth1 root handle 1: htb default 1"
 check "QoS disabled restores upload class" has "$MOCK/tc.log" "class replace dev eth1 parent 1: classid 1:11 htb rate 10000kbit ceil 10000kbit"
 check "QoS disabled restores prio rule" has "$MOCK/prio.nft" "ip saddr 192.168.30.141 meta priority set 1:11"
+
+# ---- F9 private state dir / mktemp fail-closed negatives -------------------
+run_apply_reject() {
+	_state=$1
+	shift
+	if run_apply_env "$_state" "$@" >/dev/null 2>&1; then
+		return 1
+	fi
+	return 0
+}
+: > "$MOCK/nft.log"
+: > "$MOCK/tc.log"
+check "bad mode state dir rejected" run_apply_reject "$STATE" MOCK_LS_MODE=drwxr-xr-x
+check "bad owner state dir rejected" run_apply_reject "$STATE" MOCK_OWNER_UID=12345
+check "rejected state dir does not run nft" test ! -s "$MOCK/nft.log"
+
+SFILE=$W/state-file
+printf 'not-a-dir\n' > "$SFILE"
+check "file state path rejected" run_apply_reject "$SFILE"
+check "file state path intact" test "$(cat "$SFILE")" = "not-a-dir"
+
+if ln -s "$W" "$W/state-link" 2>/dev/null && [ -L "$W/state-link" ]; then
+	check "symlink state path rejected" run_apply_reject "$W/state-link"
+else
+	echo "SKIP: symlink state path (filesystem does not support symlinks)"
+fi
+check "own work dirs cleaned after normal runs" test -z "$(ls -d "$STATE"/nft.* 2>/dev/null)"
+
+BEFORE=$(ls -A "$STATE" | sort)
+: > "$MOCK/nft.log"
+if TEST_PATH_PREFIX="$FAILBIN" run_apply >/dev/null 2>&1; then
+	check "mktemp failure exits non-zero" false
+else
+	check "mktemp failure exits non-zero" true
+fi
+AFTER=$(ls -A "$STATE" | sort)
+check "mktemp failure leaves state dir unchanged" test "$BEFORE" = "$AFTER"
+check "mktemp failure does not run nft" test ! -s "$MOCK/nft.log"
 
 if [ "$fails" -eq 0 ]; then
 	echo "lanctrl-apply mock tests: $total PASS"

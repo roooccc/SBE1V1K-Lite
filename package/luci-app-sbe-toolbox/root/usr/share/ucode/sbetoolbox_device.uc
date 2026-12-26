@@ -40,7 +40,7 @@ export function get_neigh_map() {
 	let c = cursor();
 	let leases = parse_leases(readfile('/tmp/dhcp.leases') || '');
 	let arp = parse_arp(readfile('/proc/net/arp') || '');
-	let main_devs = mesh_main_devices(c, '/tmp/sbe_main_leases.json', 10);
+	let main_devs = mesh_main_devices(c, null, 10);
 	let aliases = mesh_read_aliases(c);
 	return merge_client_sources(leases, arp, null, main_devs, aliases);
 };

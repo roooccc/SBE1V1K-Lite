@@ -8,7 +8,7 @@
 [ -s /etc/config/wireless ] || exit 0
 COLD=/tmp/.sbe-wifi-cold-boot
 [ -f "$COLD" ] || exit 0
-LOCK=/tmp/sbe-wifi-start.lock
+LOCK=/var/run/sbe-wifi-start.lock
 mkdir "$LOCK" 2>/dev/null || exit 0
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 if ! ubus call network.wireless status 2>/dev/null | grep -q '"up": *true'; then

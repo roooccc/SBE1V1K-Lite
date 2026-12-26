@@ -71,7 +71,19 @@ apply_qos() {
 		echo 1 > /sys/kernel/debug/ecm/ecm_classifier_dscp/enabled 2>/dev/null || true
 
 	# 3. Build isolated nftables table 'inet sbe_qos' (never touches fw4 or Nikki/Mihomo tables)
-	local nft_file="/tmp/sbe_qos.nft"
+	local base
+	base=$(sbe_run_dir) || return 1
+	if ! sbe_private_dir "$base"; then
+		logger -t sbe-qos "unsafe runtime dir $base"
+		return 1
+	fi
+	umask 077
+	SBE_QOS_NFT_TMP=$(mktemp "$base/sbe_qos.XXXXXX") || {
+		logger -t sbe-qos "cannot create nft temp file"
+		return 1
+	}
+	trap 'rm -f "${SBE_QOS_NFT_TMP:-}"' EXIT
+	local nft_file="$SBE_QOS_NFT_TMP"
 	local wan_oif="\"$WAN_DEV\""
 	[ "$WAN_L3" != "$WAN_DEV" ] && wan_oif="\"$WAN_DEV\", \"$WAN_L3\""
 
@@ -115,6 +127,7 @@ apply_qos() {
 	nft delete table inet sbe_qos 2>/dev/null || true
 	nft -f "$nft_file" 2>/dev/null || logger -t sbe-qos "nft load failed"
 	rm -f "$nft_file"
+	SBE_QOS_NFT_TMP=""
 	logger -t sbe-qos "PPE HW QoS active on $WAN_DEV (${eff_mbps}Mbps, prio0=1:10, default=1:20)"
 	reconcile_lanctrl
 }

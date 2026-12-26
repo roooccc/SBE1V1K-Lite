@@ -207,6 +207,60 @@ check "mesh fetch reads header from proc fd" has "$LIB" '-H @/proc/self/fd/'
 check "mesh fetch has no wget header argv" lacks "$LIB" 'wget -q -T 2 --header'
 check "mesh fetch has no X-SBE-Token command template" lacks "$LIB" "--header='X-SBE-Token"
 
+# F9: root-private runtime dir replaces fixed tmp paths; no fixed tmp/sbe_* names
+TMP_SBE_PREFIX="/tmp/sbe""_"
+TMP_SBE_MAIN="$TMP_SBE_PREFIX/main_leases.json"
+TMP_SBE_QOS="$TMP_SBE_PREFIX/qos.nft"
+TMP_SBE_SPEED="$TMP_SBE_PREFIX/lanctrl_speeds"
+CORE_UC="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/ucode/sbelite_core.uc"
+COMMON_SH="$TOP/package/sbe1v1k-lite-defaults/files/lib/functions/sbe-common.sh"
+LAN_APPLY="$TOP/package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-apply"
+QOS_SCRIPT="$TOP/package/sbe1v1k-lite-defaults/files/etc/init.d/sbe-qos"
+SPEED_SCRIPT="$TOP/package/luci-app-sbe-hardware/root/usr/sbin/sbe-lanctrl-speed"
+LAN_UC="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-lanctrl.uc"
+SYNC_LEASES="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/sbe/sync_leases.uc"
+ENRICH_CLIENTS="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/sbe/enrich_clients.uc"
+TBOX_DEVICE="$TOP/package/luci-app-sbe-toolbox/root/usr/share/ucode/sbetoolbox_device.uc"
+WIFI_START="$TOP/package/sbe1v1k-lite-defaults/files/etc/hotplug.d/ieee80211/20-sbe-wifi-start"
+BT_PAIR="$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-pair"
+check "common defines sbe_private_dir" has "$COMMON_SH" 'sbe_private_dir()'
+check "common defines sbe_run_dir" has "$COMMON_SH" 'sbe_run_dir()'
+check "core defines sbe_run_dir" has "$CORE_UC" 'function sbe_run_dir'
+check "core defines private_dir_ok" has "$CORE_UC" 'function private_dir_ok'
+check "core defines ensure_private_dir" has "$CORE_UC" 'function ensure_private_dir'
+check "core defines rollback_restore_body" has "$CORE_UC" 'function rollback_restore_body'
+check "core drops /tmp/sbe-net-rollback" lacks "$CORE_UC" '/tmp/sbe-net-rollback'
+check "mesh drops fixed main leases path" lacks "$LIB" "$TMP_SBE_MAIN"
+check "mesh drops fixed oui cache path" lacks "$LIB" '/tmp/sbe-oui-cache'
+check "mesh uses private cache helper" has "$LIB" 'ensure_private_dir'
+check "lanctrl apply has no /tmp state default" lacks "$LAN_APPLY" 'STATE_DIR=${SBE_LANCTRL_STATE_DIR:-/tmp}'
+check "lanctrl apply sources common" has "$LAN_APPLY" 'SBE_COMMON_SH'
+check "lanctrl apply uses sbe_private_dir" has "$LAN_APPLY" 'sbe_private_dir "$STATE_DIR"'
+check "lanctrl apply umask 077" has "$LAN_APPLY" 'umask 077'
+check "lanctrl apply mktemp fail-closed" has "$LAN_APPLY" 'mktemp -d "$STATE_DIR/nft.XXXXXX") || {'
+check "lanctrl apply trap cleanup" has "$LAN_APPLY" "trap '[ -n"
+check "sbe-qos uses sbe_private_dir" has "$QOS_SCRIPT" 'sbe_private_dir "$base"'
+check "sbe-qos mktemp" has "$QOS_SCRIPT" 'mktemp "$base/sbe_qos.XXXXXX"'
+check "sbe-qos mktemp fail-closed" has "$QOS_SCRIPT" 'mktemp "$base/sbe_qos.XXXXXX") || {'
+check "sbe-qos drops fixed nft path" lacks "$QOS_SCRIPT" "$TMP_SBE_QOS"
+check "sbe-qos drops fixed tmp prefix" lacks "$QOS_SCRIPT" "$TMP_SBE_PREFIX"
+check "speed default private" has "$SPEED_SCRIPT" "DEFAULT_OUT = RUN_DIR + '/lanctrl_speeds'"
+check "speed drops fixed tmp default" lacks "$SPEED_SCRIPT" "$TMP_SBE_SPEED"
+check "lanctrl uc default speed private" has "$LAN_UC" '/var/run/sbe/lanctrl_speeds'
+check "lanctrl uc drops fixed speed path" lacks "$LAN_UC" "$TMP_SBE_SPEED"
+check "lanctrl uc drops fixed main leases" lacks "$LAN_UC" "$TMP_SBE_MAIN"
+check "sync leases uses private temp dir" has "$SYNC_LEASES" 'ensure_private_dir'
+check "sync leases drops fixed temp file" lacks "$SYNC_LEASES" '/tmp/dhcp.leases.sbe'
+check "enrich clients drops fixed main leases" lacks "$ENRICH_CLIENTS" "$TMP_SBE_MAIN"
+check "toolbox device drops fixed main leases" lacks "$TBOX_DEVICE" "$TMP_SBE_MAIN"
+check "wifi start lock under /var/run" has "$WIFI_START" '/var/run/sbe-wifi-start.lock'
+check "wifi start drops /tmp lock" lacks "$WIFI_START" '/tmp/sbe-wifi-start.lock'
+check "bt pair log under /var/run" has "$BT_PAIR" '/var/run/sbe-bt-pair.log'
+check "bt pair drops /tmp log" lacks "$BT_PAIR" '/tmp/sbe-bt-pair.log'
+check "test_api_mock default speed private" has "$TOP/release/tests/test_api_mock.uc" '/var/run/sbe/lanctrl_speeds'
+check "test_api_mock drops fixed speed default" lacks "$TOP/release/tests/test_api_mock.uc" "$TMP_SBE_SPEED"
+check "package has no fixed tmp/sbe_ paths" sh -c '! grep -rIn --exclude-dir=.git "/tmp/sbe""_" "$1"' _ "$TOP/package"
+
 # Source-side C44 equivalent: no h1/h3/h4/h5/h6 headings in custom views/resources.
 check "views avoid non-h2 headings" sh -c '! grep -rqE "E\(.h[13456].\)|<h[13456][ >]" "$1" "$2" "$3"' _ "$VIEWS" "$TBOX" "$RES"
 
