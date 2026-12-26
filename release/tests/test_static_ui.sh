@@ -35,6 +35,9 @@ done
 check "home view imports modal module" has "$VIEWS/home.js" "'require sbelite.home-modals as HM'"
 check "home modal module exists" test -f "$RES/sbelite/home-modals.js"
 check "home view calls modal module" has "$VIEWS/home.js" 'HM.openLanModal'
+check "wireless relay hint explains open upstream ext networks" has "$VIEWS/wireless-relay.js" '2.4G/5G 扩展网络保持开放'
+check "wireless relay hint requires 6GHz SAE key" has "$VIEWS/wireless-relay.js" '6GHz 扩展网络使用 WPA3-SAE'
+check "wireless relay hint requires at least 8 chars" has "$VIEWS/wireless-relay.js" '填写时至少 8 位'
 check "hardware Makefile installs modal module" has "$TOP/package/luci-app-sbe-hardware/Makefile" 'htdocs/luci-static/resources/sbelite/*.js'
 
 # CSS is a static file, not a giant injected JS string.

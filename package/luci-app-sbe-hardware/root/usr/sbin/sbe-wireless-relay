@@ -63,15 +63,28 @@ apply() {
 	esac
 
 	key=$(uci -q get sbe_tuning.relay.upstream_key)
-	if [ "$enc" != none ] && [ -z "$key" ]; then
-		die "加密方式不是开放时必须填写上游 Wi-Fi 密码"
+	if [ "$enc" != none ]; then
+		[ -n "$key" ] || die "加密方式不是开放时必须填写上游 Wi-Fi 密码"
+		[ ${#key} -ge 8 ] || die "上游 Wi-Fi 密码至少需要 8 位"
+	else
+		key=""
 	fi
 
 	ext_ssid=$(uci -q get sbe_tuning.relay.ext_ssid)
 	[ -n "$ext_ssid" ] || ext_ssid="$ssid"
 	ext_key=$(uci -q get sbe_tuning.relay.ext_key)
 	[ -n "$ext_key" ] || ext_key="$key"
-	[ ${#ext_key} -ge 8 ] || die "扩展 Wi-Fi 密码至少需要 8 位"
+	need_ext_key=0
+	for b in 0 1 2; do
+		[ "$b" = "$band" ] && continue
+		uci -q get "wireless.radio0_band$b" >/dev/null || continue
+		[ "$b" = "2" ] && need_ext_key=1
+	done
+	if [ -n "$ext_key" ]; then
+		[ ${#ext_key} -ge 8 ] || die "扩展 Wi-Fi 密码至少需要 8 位"
+	elif [ "$need_ext_key" = "1" ]; then
+		die "6GHz 扩展网络使用 WPA3-SAE，请填写至少 8 位扩展 Wi-Fi 密码"
+	fi
 
 	# Keep the pre-relay wireless config so "disable" can restore router mode.
 	[ -f /etc/sbe-wireless-relay.bak ] || cp /etc/config/wireless /etc/sbe-wireless-relay.bak
@@ -122,11 +135,16 @@ apply() {
 			if [ "$b" = 2 ]; then
 				uci -q set "wireless.default_radio0_band$b.encryption=sae"
 				uci -q set "wireless.default_radio0_band$b.ieee80211w=2"
-			else
+				uci -q set "wireless.default_radio0_band$b.key=$ext_key"
+			elif [ -n "$ext_key" ]; then
 				uci -q set "wireless.default_radio0_band$b.encryption=psk2"
 				uci -q set "wireless.default_radio0_band$b.ieee80211w=0"
+				uci -q set "wireless.default_radio0_band$b.key=$ext_key"
+			else
+				uci -q set "wireless.default_radio0_band$b.encryption=none"
+				uci -q set "wireless.default_radio0_band$b.ieee80211w=0"
+				uci -q delete "wireless.default_radio0_band$b.key"
 			fi
-			uci -q set "wireless.default_radio0_band$b.key=$ext_key"
 			uci -q delete "wireless.default_radio0_band$b.owe_transition_ifname"
 			uci -q delete "wireless.owe_radio0_band$b"
 		fi
@@ -136,6 +154,9 @@ apply() {
 	uci -q set sbe_tuning.relay.upstream_band="$band"
 	uci -q set sbe_tuning.relay.upstream_ssid="$ssid"
 	uci -q set sbe_tuning.relay.upstream_encryption="$enc"
+	if [ "$enc" = none ]; then
+		uci -q delete sbe_tuning.relay.upstream_key
+	fi
 	uci -q commit wireless || die "保存 wireless 配置失败"
 	uci -q commit sbe_tuning || die "保存 sbe_tuning 配置失败"
 

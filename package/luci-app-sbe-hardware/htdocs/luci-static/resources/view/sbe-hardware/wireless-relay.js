@@ -108,7 +108,7 @@ return view.extend({
 		o.value(data.currentKey || '', data.currentLabel || _('请点击“扫描”按钮搜索附近 Wi-Fi'));
 		o.rmempty = false;
 
-		o = s.option(form.Value, 'upstream_key', _('上游 Wi-Fi 密码'), _('加密方式不是“开放”时必填。'));
+		o = s.option(form.Value, 'upstream_key', _('上游 Wi-Fi 密码'), _('加密方式不是“开放”时必填（至少 8 位）。'));
 		o.password = true;
 		o.rmempty = true;
 
@@ -116,7 +116,7 @@ return view.extend({
 		o.rmempty = true;
 		o.placeholder = _('留空则与上游 SSID 相同');
 
-		o = s.option(form.Value, 'ext_key', _('扩展 Wi-Fi 密码'), _('留空则使用上游 Wi-Fi 密码；至少 8 位。6GHz 扩展网络使用 WPA3-SAE。'));
+		o = s.option(form.Value, 'ext_key', _('扩展 Wi-Fi 密码'), _('留空则使用上游 Wi-Fi 密码；填写时至少 8 位。开放上游且未填写时，2.4G/5G 扩展网络保持开放；6GHz 扩展网络使用 WPA3-SAE，必须填写扩展密码。'));
 		o.password = true;
 		o.rmempty = true;
 
