@@ -160,7 +160,7 @@ local function is_exec(cmd, async)
 end
 
 function redirect_index()
-    luci.http.redirect(luci.dispatcher.build_url(unpack(page_index)))
+    luci.http.redirect(luci.dispatcher.build_url("admin", "store", "pages", "store"))
 end
 
 function store_index()
