@@ -11,7 +11,7 @@ import {
 } from 'sbehome_net';
 import {
 	cmd_pppoe_get, cmd_pppoe_set, cmd_client_get, cmd_client_set,
-	cmd_gateway_set, cmd_wizard_status
+	cmd_gateway_set, cmd_wizard_status, cmd_relay_scan
 } from 'sbehome_wizard';
 import { cmd_portcfg_get, cmd_portcfg_set } from 'sbehome_portcfg';
 import { net_rollback_confirm } from 'sbelite_core';
@@ -50,6 +50,8 @@ else if (cmd == 'gateway-set')
 	out = cmd_gateway_set(body);
 else if (cmd == 'wizard-status')
 	out = cmd_wizard_status();
+else if (cmd == 'relay-scan')
+	out = cmd_relay_scan();
 else if (cmd == 'net-confirm') {
 	net_rollback_confirm();
 	out = ok({ confirmed: true });

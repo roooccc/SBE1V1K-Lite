@@ -278,3 +278,145 @@ export function cmd_wizard_status() {
 		dnsList: dns
 	});
 };
+
+/* ---------------- wireless relay upstream scan (ubus iwinfo JSON) ---------------- */
+
+function relay_scan_enc(enc) {
+	if (type(enc) != 'object' || !enc.enabled)
+		return 'none';
+	let eap = false, psk = false, sae = false;
+	if (type(enc.authentication) == 'array') {
+		for (let a in enc.authentication) {
+			let v = lc(trim('' + (a || '')));
+			if (match(v, /802\.1x|eap/))
+				eap = true;
+			else if (v == 'psk')
+				psk = true;
+			else if (v == 'sae')
+				sae = true;
+		}
+	}
+	if (eap)
+		return null;
+	let wpa2 = false;
+	if (type(enc.wpa) == 'array')
+		for (let w in enc.wpa)
+			if (int(w) == 2)
+				wpa2 = true;
+	if (sae && (psk || wpa2))
+		return 'sae-mixed';
+	if (sae)
+		return 'sae';
+	if (psk)
+		return 'psk2';
+	return null;
+};
+
+function relay_scan_band(e) {
+	let f = int(e.mhz || e.frequency || 0);
+	if (f > 0) {
+		if (f >= 2400 && f < 2500)
+			return 0;
+		if (f >= 4900 && f < 5925)
+			return 1;
+		return -1;
+	}
+	let ch = int(e.channel || 0);
+	if (ch >= 1 && ch <= 14)
+		return 0;
+	if (ch >= 32 && ch <= 177)
+		return 1;
+	return -1;
+};
+
+function relay_scan_collect(devs) {
+	if (length(devs) == 0)
+		return [];
+	let cmd = 'umask 077; D=$(mktemp -d /tmp/sbe-relay-scan.XXXXXX) || exit 1; echo "$D";';
+	let i = 0;
+	for (let dev in devs) {
+		cmd += sprintf(" ubus call iwinfo scan '%J' > \"$D/%d.json\" 2>/dev/null &", { device: dev }, i);
+		i++;
+	}
+	cmd += ' wait';
+	let dir = trim(run_cmd(cmd) || '');
+	if (!match(dir, /^\/tmp\/sbe-relay-scan\.[A-Za-z0-9_-]+$/))
+		return [];
+	let out = [];
+	let n = 0;
+	for (let dev in devs) {
+		let txt = readfile(sprintf('%s/%d.json', dir, n)) || '';
+		n++;
+		if (trim(txt) == '')
+			continue;
+		try {
+			let doc = json(txt);
+			if (type(doc) == 'object' && type(doc.results) == 'array')
+				for (let e in doc.results)
+					if (type(e) == 'object')
+						push(out, e);
+		} catch (e) {}
+	}
+	run_cmd(sprintf("rm -rf '%s'", dir));
+	return out;
+};
+
+function relay_scan_cmp(a, b) {
+	if (a.band != b.band)
+		return a.band - b.band;
+	if (a.signal != b.signal)
+		return b.signal - a.signal;
+	return a.ssid < b.ssid ? -1 : (a.ssid > b.ssid ? 1 : 0);
+};
+
+export function cmd_relay_scan() {
+	let devs = [];
+	try {
+		let raw = trim(run_cmd('ubus call iwinfo devices 2>/dev/null') || '');
+		let doc = json(raw);
+		if (type(doc) == 'object' && type(doc.devices) == 'array')
+			for (let d in doc.devices) {
+				let name = trim('' + (d || ''));
+				if (match(name, /^[A-Za-z0-9_.-]+$/) && !arr_has(devs, name))
+					push(devs, name);
+			}
+	} catch (e) {}
+	let entries = relay_scan_collect(devs);
+	let seen = {}, results = [];
+	for (let e in entries) {
+		let ssid = '' + (e.ssid || '');
+		if (ssid == '')
+			continue;
+		let enc = relay_scan_enc(e.encryption);
+		if (enc == null)
+			continue;
+		let band = relay_scan_band(e);
+		if (band != 0 && band != 1)
+			continue;
+		let sig = (e.signal != null) ? int(e.signal) : -999;
+		let bssid = '' + (e.bssid || '');
+		let k = band + '|' + ssid;
+		if (seen[k] == null) {
+			seen[k] = length(results);
+			push(results, {
+				band: band,
+				bandLabel: band == 0 ? '2.4G' : '5G',
+				ssid: ssid,
+				bssid: bssid,
+				enc: enc,
+				signal: sig,
+				key: band + '|' + enc + '|' + ssid
+			});
+		} else {
+			let idx = seen[k];
+			if (sig > results[idx].signal) {
+				results[idx].signal = sig;
+				results[idx].enc = enc;
+				results[idx].bssid = bssid;
+				results[idx].key = band + '|' + enc + '|' + ssid;
+			}
+		}
+	}
+	sort(results, relay_scan_cmp);
+	return ok({ results: results });
+};

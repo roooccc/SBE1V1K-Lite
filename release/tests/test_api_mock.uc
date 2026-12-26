@@ -35,7 +35,7 @@ function call_home(args, body) {
 	__reset();
 	let payload = '';
 	if (body != null) payload = ` '${replace(sprintf('%J', body), /'/g, "'\\''")}'`;
-	let cmd = `UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" -L "$TEST_HWLIB" "$TEST_HOME" ${args}${payload}`;
+	let cmd = `PATH="$TEST_MOCK/bin:$PATH" TEST_UBUS_FIXTURE_DIR="$TEST_WORK_DIR" UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" -L "$TEST_HWLIB" "$TEST_HOME" ${args}${payload}`;
 	let out = trim(run_cmd(cmd));
 	try {
 		return json(out);
@@ -54,7 +54,7 @@ function trim(s) {
 function call_home_keep(args, body) {
 	let payload = '';
 	if (body != null) payload = ` '${replace(sprintf('%J', body), /'/g, "'\\''")}'`;
-	let cmd = `UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" -L "$TEST_HWLIB" "$TEST_HOME" ${args}${payload}`;
+	let cmd = `PATH="$TEST_MOCK/bin:$PATH" TEST_UBUS_FIXTURE_DIR="$TEST_WORK_DIR" UCODE_TEST_LIB=1 "$TEST_UCODE" -L "$TEST_MOCK" -L "$TEST_LIB" -L "$TEST_HWLIB" "$TEST_HOME" ${args}${payload}`;
 	let out = trim(run_cmd(cmd));
 	try {
 		return json(out);
@@ -209,6 +209,99 @@ eq('net-confirm ack', r.result.confirmed, true);
 // unknown command
 r = call_home('no-such-command');
 eq('unknown command fails', r.success, 1);
+
+// relay-scan: ubus iwinfo JSON fixtures (AUDIT-F6)
+let work = getenv('TEST_WORK_DIR') || '';
+let scan0 = '{"results":['
+	+ '{"ssid":"OpenCafe","bssid":"AA:00:00:00:00:01","mode":"Master","channel":1,"mhz":2412,"signal":-50,"encryption":{"enabled":false}},'
+	+ '{"ssid":"Home24","bssid":"AA:00:00:00:00:02","mode":"Master","channel":6,"mhz":2437,"signal":-40,"encryption":{"enabled":true,"wpa":[2],"authentication":["psk"],"ciphers":["ccmp"]}},'
+	+ '{"ssid":"Home5G","bssid":"AA:00:00:00:00:03","mode":"Master","channel":36,"mhz":5180,"signal":-55,"encryption":{"enabled":true,"wpa":[3],"authentication":["sae"],"ciphers":["ccmp"]}},'
+	+ '{"ssid":"HomeMix","bssid":"AA:00:00:00:00:04","mode":"Master","channel":149,"mhz":5745,"signal":-62,"encryption":{"enabled":true,"wpa":[2,3],"authentication":["psk","sae"],"ciphers":["ccmp"]}},'
+	+ '{"ssid":"CorpEAP","bssid":"AA:00:00:00:00:07","mode":"Master","channel":1,"mhz":2412,"signal":-30,"encryption":{"enabled":true,"wpa":[2],"authentication":["802.1x"],"ciphers":["ccmp"]}},'
+	+ '{"ssid":"OldWEP","bssid":"AA:00:00:00:00:08","mode":"Master","channel":1,"mhz":2412,"signal":-70,"encryption":{"enabled":true,"wep":["open"],"ciphers":["wep-104"]}},'
+	+ '{"bssid":"AA:00:00:00:00:09","mode":"Master","channel":1,"mhz":2412,"signal":-20,"encryption":{"enabled":true,"wpa":[2],"authentication":["psk"]}},'
+	+ '{"ssid":"SixG","bssid":"AA:00:00:00:00:0a","mode":"Master","channel":5,"mhz":5955,"signal":-45,"encryption":{"enabled":true,"wpa":[3],"authentication":["sae"],"ciphers":["ccmp"]}},'
+	+ '{"ssid":"Chan5","bssid":"AA:00:00:00:00:05","mode":"Master","channel":36,"signal":-65,"encryption":{"enabled":true,"wpa":[2],"authentication":["psk"],"ciphers":["ccmp"]}}'
+	+ ']}';
+let scan1 = '{"results":['
+	+ '{"ssid":"Home24","bssid":"BB:00:00:00:00:02","mode":"Master","channel":11,"mhz":2462,"signal":-35,"encryption":{"enabled":true,"wpa":[2],"authentication":["psk"],"ciphers":["ccmp"]}},'
+	+ '{"ssid":"FiveOnly","bssid":"BB:00:00:00:00:06","mode":"Master","channel":165,"mhz":5825,"signal":-58,"encryption":{"enabled":true,"wpa":[2],"authentication":["psk"],"ciphers":["ccmp"]}}'
+	+ ']}';
+writefile(work + '/ubus-devices.json', '{"devices":["phy0-ap0","phy1-ap0"]}');
+writefile(work + '/ubus-scan-phy0-ap0.json', scan0);
+writefile(work + '/ubus-scan-phy1-ap0.json', scan1);
+let tmp_before = trim(run_cmd('ls -d /tmp/sbe-relay-scan.* 2>/dev/null || true'));
+r = call_home('relay-scan');
+let tmp_after = trim(run_cmd('ls -d /tmp/sbe-relay-scan.* 2>/dev/null || true'));
+eq('relay-scan cleans temp dirs', tmp_after, tmp_before);
+eq('relay-scan success', r.success, 0);
+let sr = (r.result && r.result.results) || [];
+eq('relay-scan results count', length(sr), 6);
+let rj = sprintf('%J', sr);
+eq('relay-scan order 0 ssid', sr[0].ssid, 'Home24');
+eq('relay-scan order 0 band', sr[0].band, 0);
+eq('relay-scan order 0 bandLabel', sr[0].bandLabel, '2.4G');
+eq('relay-scan order 0 enc', sr[0].enc, 'psk2');
+eq('relay-scan order 0 signal', sr[0].signal, -35);
+eq('relay-scan order 0 bssid', sr[0].bssid, 'BB:00:00:00:00:02');
+eq('relay-scan order 0 key', sr[0].key, '0|psk2|Home24');
+eq('relay-scan order 1 ssid', sr[1].ssid, 'OpenCafe');
+eq('relay-scan order 1 enc', sr[1].enc, 'none');
+eq('relay-scan order 1 bandLabel', sr[1].bandLabel, '2.4G');
+eq('relay-scan order 1 key', sr[1].key, '0|none|OpenCafe');
+eq('relay-scan order 2 ssid', sr[2].ssid, 'Home5G');
+eq('relay-scan order 2 enc', sr[2].enc, 'sae');
+eq('relay-scan order 2 band', sr[2].band, 1);
+eq('relay-scan order 2 key', sr[2].key, '1|sae|Home5G');
+eq('relay-scan order 3 ssid', sr[3].ssid, 'FiveOnly');
+eq('relay-scan order 3 enc', sr[3].enc, 'psk2');
+eq('relay-scan order 3 signal', sr[3].signal, -58);
+eq('relay-scan order 3 key', sr[3].key, '1|psk2|FiveOnly');
+eq('relay-scan order 4 ssid', sr[4].ssid, 'HomeMix');
+eq('relay-scan order 4 enc', sr[4].enc, 'sae-mixed');
+eq('relay-scan order 4 signal', sr[4].signal, -62);
+eq('relay-scan order 4 key', sr[4].key, '1|sae-mixed|HomeMix');
+eq('relay-scan order 5 ssid', sr[5].ssid, 'Chan5');
+eq('relay-scan order 5 enc', sr[5].enc, 'psk2');
+eq('relay-scan order 5 band', sr[5].band, 1);
+eq('relay-scan order 5 key', sr[5].key, '1|psk2|Chan5');
+ok('relay-scan drops EAP', !match(rj, /CorpEAP/));
+ok('relay-scan drops WEP', !match(rj, /OldWEP/));
+ok('relay-scan drops 6GHz', !match(rj, /SixG/));
+ok('relay-scan drops hidden ssid', !match(rj, /AA:00:00:00:00:09/));
+
+// single interface fixture
+writefile(work + '/ubus-devices.json', '{"devices":["phy0-ap0"]}');
+r = call_home('relay-scan');
+sr = (r.result && r.result.results) || [];
+eq('relay-scan single iface count', length(sr), 5);
+eq('relay-scan single iface strongest stored', sr[0].ssid, 'Home24');
+eq('relay-scan single iface signal', sr[0].signal, -40);
+eq('relay-scan single iface bssid', sr[0].bssid, 'AA:00:00:00:00:02');
+
+// duplicate and malicious device names are ignored
+writefile(work + '/ubus-devices.json', '{"devices":["phy0-ap0","phy1-ap0","phy0-ap0","phy0;rm -rf /","bad/name"]}');
+r = call_home('relay-scan');
+eq('relay-scan filters device names success', r.success, 0);
+eq('relay-scan filters device names count', length((r.result && r.result.results) || []), 6);
+
+// corrupt scan JSON from one interface does not break the others
+writefile(work + '/ubus-scan-phy1-ap0.json', '{not json');
+r = call_home('relay-scan');
+eq('relay-scan corrupt json success', r.success, 0);
+eq('relay-scan corrupt json keeps good iface', length((r.result && r.result.results) || []), 5);
+
+// unparseable or empty devices response returns empty results
+writefile(work + '/ubus-devices.json', 'not-json');
+r = call_home('relay-scan');
+eq('relay-scan invalid devices json success', r.success, 0);
+eq('relay-scan invalid devices json empty', length((r.result && r.result.results) || []), 0);
+writefile(work + '/ubus-devices.json', '{"devices":[]}');
+r = call_home('relay-scan');
+eq('relay-scan empty devices success', r.success, 0);
+eq('relay-scan empty devices results', length((r.result && r.result.results) || []), 0);
+tmp_after = trim(run_cmd('ls -d /tmp/sbe-relay-scan.* 2>/dev/null || true'));
+eq('relay-scan negative cases clean temp dirs', tmp_after, tmp_before);
 
 // sbe-lanctrl: speed limit without time schedule must not create default slots
 let leaseFile = getenv('SBE_LANCTRL_LEASES_FILE') || '/tmp/dhcp.leases';
