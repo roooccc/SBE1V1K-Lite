@@ -97,6 +97,31 @@ eq('lan-get mask', r.result.netMask, '255.255.255.0');
 eq('lan-get pool start', r.result.dhcpStart, '192.168.30.100');
 eq('lan-get pool end', r.result.dhcpEnd, '192.168.30.249');
 
+// lan-pool preview (reuses sbelite_core pool_bounds)
+r = call_home('lan-pool', { lanIp: '192.168.30.1', netMask: '255.255.255.0', startOffset: 100, limit: 150 });
+eq('lan-pool default success', r.success, 0);
+eq('lan-pool default start', r.result.dhcpStart, '192.168.30.100');
+eq('lan-pool default end', r.result.dhcpEnd, '192.168.30.249');
+r = call_home('lan-pool', { lanIp: '192.168.30.1', netMask: '255.255.255.0' });
+eq('lan-pool omitted bounds start', r.result.dhcpStart, '192.168.30.100');
+eq('lan-pool omitted bounds end', r.result.dhcpEnd, '192.168.30.249');
+r = call_home('lan-pool', { lanIp: '192.168.30.1', netMask: '255.255.255.0', startOffset: 10, limit: 5 });
+eq('lan-pool custom success', r.success, 0);
+eq('lan-pool custom start', r.result.dhcpStart, '192.168.30.10');
+eq('lan-pool custom end', r.result.dhcpEnd, '192.168.30.14');
+r = call_home('lan-pool', { lanIp: '999.1.1.1', netMask: '255.255.255.0' });
+eq('lan-pool rejects bad ip', r.success, 1);
+r = call_home('lan-pool', { lanIp: '192.168.30.1', netMask: '255.0.255.0' });
+eq('lan-pool rejects non-contiguous mask', r.success, 1);
+r = call_home('lan-pool', { lanIp: '192.168.30.1', netMask: '0.0.0.0' });
+eq('lan-pool rejects zero mask', r.success, 1);
+r = call_home('lan-pool', { lanIp: '192.168.30.1', netMask: '255.255.255.255' });
+eq('lan-pool rejects host mask', r.success, 1);
+r = call_home('lan-pool', { lanIp: '192.168.30.1', netMask: '255.255.255.0', startOffset: 1000, limit: 10 });
+eq('lan-pool out of range success', r.success, 0);
+eq('lan-pool out of range start', r.result.dhcpStart, '');
+eq('lan-pool out of range end', r.result.dhcpEnd, '');
+
 // lan-set validation
 r = call_home('lan-set', { lanIp: '999.1.1.1', netMask: '255.255.255.0', enableDhcp: true });
 eq('lan-set rejects bad ip', r.success, 1);

@@ -2,6 +2,8 @@
 'require baseclass';
 'require fs';
 'require ui';
+'require validation';
+'require network';
 
 var HOME_CMD = '/usr/libexec/sbe-home.uc';
 var LAN_CMD = '/usr/libexec/sbe-lanctrl.uc';
@@ -56,68 +58,12 @@ function notify(msg, type) {
 }
 
 function isIPv4(v) {
-	return /^(\d{1,3}\.){3}\d{1,3}$/.test(v || '') &&
-		v.split('.').every(function(n) { n = parseInt(n, 10); return n >= 0 && n <= 255; });
+	return validation.parseIPv4(String(v == null ? '' : v).trim()) != null;
 }
 
 function isValidMask(m) {
-	if (!isIPv4(m))
-		return false;
-	var bits = '';
-	m.split('.').forEach(function(x) {
-		var n = parseInt(x, 10).toString(2);
-		while (n.length < 8)
-			n = '0' + n;
-		bits += n;
-	});
-	return /^1*0*$/.test(bits) && bits !== '00000000000000000000000000000000';
-}
-
-function ip4ToInt(s) {
-	var p = s.split('.');
-	return ((+p[0] * 256 + +p[1]) * 256 + +p[2]) * 256 + +p[3];
-}
-
-function intToIp4(n) {
-	var a = Math.floor(n / 16777216) % 256;
-	var b = Math.floor(n / 65536) % 256;
-	var c = Math.floor(n / 256) % 256;
-	var d = n % 256;
-	return [ a, b, c, d ].join('.');
-}
-
-function poolFromConfig(ip, mask, startOffset, limit) {
-	if (!isIPv4(ip) || !isValidMask(mask))
-		return null;
-	var block = 4294967296 - ip4ToInt(mask);
-	if (block < 4)
-		return null;
-	var ipn = ip4ToInt(ip);
-	var net = ipn - (ipn % block);
-	var last = net + block - 2;
-	var st = net + (parseInt(startOffset, 10) || 100);
-	var en = st + (parseInt(limit, 10) || 150) - 1;
-	if (st <= net || st > last)
-		return null;
-	if (en > last)
-		en = last;
-	return { start: intToIp4(st), end: intToIp4(en) };
-}
-
-function poolRange(ip, mask, start, end) {
-	if (!isIPv4(ip) || !isValidMask(mask) || !isIPv4(start) || !isIPv4(end))
-		return null;
-	var block = 4294967296 - ip4ToInt(mask);
-	if (block < 4)
-		return null;
-	var ipn = ip4ToInt(ip);
-	var net = ipn - (ipn % block);
-	var last = net + block - 2;
-	var stn = ip4ToInt(start);
-	var enn = ip4ToInt(end);
-	if (stn <= net || enn > last || stn > enn)
-		return null;
-	return { startOffset: stn - net, limit: enn - stn + 1 };
+	var pfx = network.maskToPrefix(String(m == null ? '' : m).trim());
+	return pfx != null && pfx > 0 && pfx <= 30;
 }
 
 function ensureStyle(href, id) {
@@ -177,10 +123,6 @@ return baseclass.extend({
 	notify: notify,
 	isIPv4: isIPv4,
 	isValidMask: isValidMask,
-	ip4ToInt: ip4ToInt,
-	intToIp4: intToIp4,
-	poolFromConfig: poolFromConfig,
-	poolRange: poolRange,
 	ensureStyle: ensureStyle,
 	openModal: openModal,
 	modalTitle: modalTitle,

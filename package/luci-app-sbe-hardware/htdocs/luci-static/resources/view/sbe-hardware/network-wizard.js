@@ -378,7 +378,7 @@ function renderDhcp(data, host) {
 				var smask = (state.subnetMask || '').trim();
 				var sgw = (state.gateway || '').trim();
 				if (!S.isIPv4(sip)) { showError(errBox, _('请输入合法的 IP 地址')); return Promise.resolve(); }
-				if (!S.isIPv4(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
+				if (!S.isValidMask(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
 				if (sgw && !S.isIPv4(sgw)) { showError(errBox, _('请输入合法的网关地址')); return Promise.resolve(); }
 				payload.staticIp = sip;
 				payload.subnetMask = smask;
@@ -592,7 +592,7 @@ function renderGateway(host) {
 			var sgw = (state.gateway || '').trim();
 			var sdns = (state.staticDnsIp || '').trim();
 			if (!S.isIPv4(sip)) { showError(errBox, _('请输入合法的 IP 地址')); return Promise.resolve(); }
-			if (!S.isIPv4(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
+			if (!S.isValidMask(smask)) { showError(errBox, _('请输入合法的子网掩码')); return Promise.resolve(); }
 			if (!S.isIPv4(sgw)) { showError(errBox, _('请输入合法的网关地址')); return Promise.resolve(); }
 			if (!S.isIPv4(sdns)) { showError(errBox, _('请输入合法的 DNS 服务器地址')); return Promise.resolve(); }
 			var payload = {
