@@ -1,5 +1,6 @@
 #!/bin/sh
-# Mock ubus CLI for test_api_mock.uc relay-scan fixtures (AUDIT-F6).
+# Mock ubus CLI for test_api_mock.uc relay-scan fixtures (AUDIT-F6) and
+# toolbox mesh/roaming status fixtures (AUDIT-F7).
 dir=${TEST_UBUS_FIXTURE_DIR:-}
 case "$*" in
 	"call iwinfo devices")
@@ -7,6 +8,22 @@ case "$*" in
 			cat "$dir/ubus-devices.json"
 		else
 			printf '{"devices":[]}\n'
+		fi
+		;;
+	"call iwinfo info "*)
+		dev=$(printf '%s\n' "$4" | sed -n 's/.*"device"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+		if [ -n "$dir" ] && [ -n "$dev" ] && [ -f "$dir/ubus-info-$dev.json" ]; then
+			cat "$dir/ubus-info-$dev.json"
+		else
+			printf '{}\n'
+		fi
+		;;
+	"call iwinfo assoclist "*)
+		dev=$(printf '%s\n' "$4" | sed -n 's/.*"device"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+		if [ -n "$dir" ] && [ -n "$dev" ] && [ -f "$dir/ubus-assoclist-$dev.json" ]; then
+			cat "$dir/ubus-assoclist-$dev.json"
+		else
+			printf '{"results":[]}\n'
 		fi
 		;;
 	"call iwinfo scan "*)
