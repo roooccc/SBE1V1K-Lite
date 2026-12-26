@@ -347,6 +347,76 @@ check "stale stored ip not used" lacks "$MOCK/tc.log" "192.168.30.50"
 check "live lease ip wins for prio" has "$MOCK/prio.nft" "ip daddr 192.168.30.77 meta priority set 1:11"
 rm -f "$ETC/dhcp.leases"
 
+# EX-01 guardrail: invalid stored UCI IP / lease / ARP values must never reach
+# generated tc/nft rules; invalid live entries fall back to the stored IP.
+rm -f "$ETC/arp"
+write_conf <<'EOF'
+config speed 's_bad1'
+	option mac 'DE:AD:BE:EF:00:11'
+	option ip '999.1.1.1'
+	option enabled '1'
+	option download '10'
+	option upload '10'
+	option blocked '0'
+	option time_enabled '0'
+
+config speed 's_bad2'
+	option mac 'DE:AD:BE:EF:00:12'
+	option ip 'not-an-ip'
+	option enabled '1'
+	option download '10'
+	option upload '10'
+	option blocked '0'
+	option time_enabled '0'
+EOF
+reset_logs
+rm -f "$MOCK/prio.nft"
+run_apply
+check "invalid stored ip skipped for tc" lacks "$MOCK/tc.log" "999.1.1.1"
+check "invalid stored text ip skipped for tc" lacks "$MOCK/tc.log" "not-an-ip"
+check "invalid stored ip creates no tc class" lacks "$MOCK/tc.log" "class replace"
+check "invalid stored ip creates no prio table" lacks "$MOCK/nft.log" "-f "
+
+cat > "$ETC/dhcp.leases" <<'EOF'
+0 de:ad:be:ef:00:02 999.168.30.77 lease-dev *
+EOF
+write_conf <<'EOF'
+config speed 's_badlease'
+	option mac 'DE:AD:BE:EF:00:02'
+	option ip '192.168.30.60'
+	option enabled '1'
+	option download '10'
+	option upload '10'
+	option blocked '0'
+	option time_enabled '0'
+EOF
+reset_logs
+run_apply
+check "invalid lease falls back to stored ip for tc" has "$MOCK/tc.log" "u32 match ip dst 192.168.30.60/32 flowid 1:11"
+check "invalid lease ip not used" lacks "$MOCK/tc.log" "999.168.30.77"
+check "invalid lease falls back to stored ip for prio" has "$MOCK/prio.nft" "ip daddr 192.168.30.60 meta priority set 1:11"
+rm -f "$ETC/dhcp.leases"
+
+cat > "$ETC/arp" <<'EOF'
+999.1.1.1 0x1 0x2 de:ad:be:ef:00:03 * br-lan
+EOF
+write_conf <<'EOF'
+config speed 's_badarp'
+	option mac 'DE:AD:BE:EF:00:03'
+	option ip '192.168.30.61'
+	option enabled '1'
+	option download '10'
+	option upload '10'
+	option blocked '0'
+	option time_enabled '0'
+EOF
+reset_logs
+run_apply
+check "invalid arp falls back to stored ip for tc" has "$MOCK/tc.log" "u32 match ip dst 192.168.30.61/32 flowid 1:11"
+check "invalid arp ip not used" lacks "$MOCK/tc.log" "999.1.1.1"
+check "invalid arp falls back to stored ip for prio" has "$MOCK/prio.nft" "ip daddr 192.168.30.61 meta priority set 1:11"
+rm -f "$ETC/arp"
+
 # PPE hardware QoS enabled: LAN download shaping stays, WAN qdisc is owned by
 # sbe-qos, and Lite's old 1:11+ priority table is removed so it cannot clash
 # with ppehtb classes 1:10/1:20.

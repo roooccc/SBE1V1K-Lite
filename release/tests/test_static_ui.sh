@@ -40,6 +40,36 @@ check "wireless relay hint requires 6GHz SAE key" has "$VIEWS/wireless-relay.js"
 check "wireless relay hint requires at least 8 chars" has "$VIEWS/wireless-relay.js" '填写时至少 8 位'
 check "hardware Makefile installs modal module" has "$TOP/package/luci-app-sbe-hardware/Makefile" 'htdocs/luci-static/resources/sbelite/*.js'
 
+# IPv4/mask validation reuses LuCI modules; DHCP pool math lives in ucode.
+COMMON="$RES/sbelite/common.js"
+HOMEMOD="$RES/sbelite/home-modals.js"
+WIZ="$VIEWS/network-wizard.js"
+SBEHOME_UC="$TOP/package/luci-app-sbe-hardware/root/usr/libexec/sbe-home.uc"
+NET_UC="$TOP/package/luci-app-sbe-hardware/root/usr/share/ucode/sbehome_net.uc"
+check "common.js requires validation" has "$COMMON" "'require validation';"
+check "common.js requires network" has "$COMMON" "'require network';"
+check "common.js uses validation.parseIPv4" has "$COMMON" 'validation.parseIPv4'
+check "common.js uses network.maskToPrefix" has "$COMMON" 'network.maskToPrefix'
+check "common.js exports isIPv4" has "$COMMON" 'isIPv4: isIPv4'
+check "common.js exports isValidMask" has "$COMMON" 'isValidMask: isValidMask'
+check "common.js drops old ipv4 regex" lacks "$COMMON" "test(v || '')"
+check "common.js drops old mask bits logic" lacks "$COMMON" "var bits = ''"
+check "common.js drops ip4ToInt impl" lacks "$COMMON" 'function ip4ToInt'
+check "common.js drops intToIp4 impl" lacks "$COMMON" 'function intToIp4'
+check "common.js drops poolFromConfig impl" lacks "$COMMON" 'function poolFromConfig'
+check "common.js drops poolRange impl" lacks "$COMMON" 'function poolRange'
+check "common.js drops ip4ToInt export" lacks "$COMMON" 'ip4ToInt:'
+check "common.js drops intToIp4 export" lacks "$COMMON" 'intToIp4:'
+check "common.js drops poolFromConfig export" lacks "$COMMON" 'poolFromConfig:'
+check "common.js drops poolRange export" lacks "$COMMON" 'poolRange:'
+check "network wizard validates mask with isValidMask" has "$WIZ" 'S.isValidMask(smask)'
+check "network wizard no longer validates mask as IPv4" lacks "$WIZ" 'S.isIPv4(smask)'
+check "home modal previews pool via lan-pool" has "$HOMEMOD" "S.callHome('lan-pool'"
+check "home modal drops S.poolRange" lacks "$HOMEMOD" 'S.poolRange'
+check "home modal drops S.poolFromConfig" lacks "$HOMEMOD" 'S.poolFromConfig'
+check "sbe-home dispatches lan-pool" has "$SBEHOME_UC" 'lan-pool'
+check "sbehome_net implements cmd_lan_pool" has "$NET_UC" 'cmd_lan_pool'
+
 # CSS is a static file, not a giant injected JS string.
 check "toolbox ui.js links ui.css" has "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js" '/luci-static/resources/sbetoolbox/ui.css'
 check "toolbox ui.css exists" test -f "$TOP/package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.css"

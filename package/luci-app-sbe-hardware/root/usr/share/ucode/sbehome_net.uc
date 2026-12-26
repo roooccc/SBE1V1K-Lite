@@ -119,6 +119,29 @@ export function cmd_lan_get() {
 	return ok(res);
 };
 
+export function cmd_lan_pool(body) {
+	let data = parse_json_body(body);
+	if (!data)
+		return fail('invalid request');
+	let ip = trim(data.lanIp || '');
+	let mask = trim(data.netMask || '');
+	if (!valid_ipv4(ip))
+		return fail('IPv4地址格式错误');
+	let pfx = mask_prefix(mask);
+	if (pfx <= 0 || pfx > 30)
+		return fail('IPv4子网掩码格式错误');
+	let start_off = int(data.startOffset || 100);
+	let limit = int(data.limit || 150);
+	if (start_off <= 0)
+		start_off = 100;
+	if (limit <= 0)
+		limit = 150;
+	let b = pool_bounds(ip, mask, start_off, limit);
+	if (!b)
+		return ok({ dhcpStart: '', dhcpEnd: '' });
+	return ok({ dhcpStart: int_ip4(b.start), dhcpEnd: int_ip4(b.end) });
+};
+
 export function cmd_lan_set(body) {
 	let data = parse_json_body(body);
 	if (!data)
