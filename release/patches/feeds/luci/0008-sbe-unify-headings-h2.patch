@@ -287,17 +287,24 @@ index 9e0c8a3..03c1f39 100644
  				E('tr', { 'class': 'tr table-titles' }, [
  					E('th', { 'class': 'th' }, _('Host')),
 diff --git a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js
-index a4d5b1b..3b1d9e5 100644
 --- a/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js
 +++ b/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js
-@@ -174,4 +174,4 @@ return render_network_status(inst);};return m.render().then(L.bind(function(m,no
- else if(dsc.getAttribute('restart')=='1'){dsc.removeAttribute('restart');btns[0].classList.remove('spinning');btns[0].disabled=false;}});return Promise.all(tasks).then(L.bind(function(hosts_radios){const tasks=[];hosts_radios[1].forEach(r=>tasks.push(r.getWifiNetworks()));return Promise.all(tasks).then(function(data){hosts_radios[2]=[];for(let d of data)
- hosts_radios[2].push.apply(hosts_radios[2],d);return hosts_radios;});},network)).then(L.bind(function(hosts_radios_wifis){const tasks=[];hosts_radios_wifis[2].forEach(hrw=>tasks.push(hrw.getAssocList()));return Promise.all(tasks).then(function(data){hosts_radios_wifis[3]=[];for(let i=0;i<data.length;i++){const wifiNetwork=hosts_radios_wifis[2][i];const radioDev=hosts_radios_wifis[1].filter(function(d){return d.getName()==wifiNetwork.getWifiDeviceName();})[0];for(let dy of data[i])
- hosts_radios_wifis[3].push(Object.assign({radio:radioDev,network:wifiNetwork},dy));}
--return hosts_radios_wifis;});},network)).then(L.bind(function(zones,data){data.push(zones);return data;},network,zones)).then(L.bind(this.poll_status,this,nodes));},this),5);const table=E('table',{'class':'table assoclist','id':'wifi_assoclist_table'},[E('tr',{'class':'tr table-titles'},[E('th',{'class':'th nowrap'},_('Network')),E('th',{'class':'th hide-xs'},_('MAC address')),E('th',{'class':'th'},_('Host')),E('th',{'class':'th'},_('Signal / Noise')),E('th',{'class':'th'},_('RX Rate / TX Rate'))])]);cbi_update_table(table,[],E('em',{'class':'spinning'},_('Collecting data...')));return E([nodes,E('h3',_('Associated Stations')),table]);},this,m));},handleReset:null});
-\ No newline at end of file
-+return hosts_radios_wifis;});},network)).then(L.bind(function(zones,data){data.push(zones);return data;},network,zones)).then(L.bind(this.poll_status,this,nodes));},this),5);const table=E('table',{'class':'table assoclist','id':'wifi_assoclist_table'},[E('tr',{'class':'tr table-titles'},[E('th',{'class':'th nowrap'},_('Network')),E('th',{'class':'th hide-xs'},_('MAC address')),E('th',{'class':'th'},_('Host')),E('th',{'class':'th'},_('Signal / Noise')),E('th',{'class':'th'},_('RX Rate / TX Rate'))])]);cbi_update_table(table,[],E('em',{'class':'spinning'},_('Collecting data...')));return E([nodes,E('h2',_('Associated Stations')),table]);},this,m));},handleReset:null});
-\ No newline at end of file
+@@ -2493,14 +2493,14 @@
+ 					E('th', { 'class': 'th' }, _('Host')),
+ 					E('th', { 'class': 'th' }, _('Signal / Noise')),
+ 					E('th', { 'class': 'th' }, _('RX Rate / TX Rate'))
+ 				])
+ 			]);
+ 
+ 			cbi_update_table(table, [], E('em', { 'class': 'spinning' }, _('Collecting data...')));
+ 
+-			return E([ nodes, E('h3', _('Associated Stations')), table ]);
++			return E([ nodes, E('h2', _('Associated Stations')), table ]);
+ 		}, this, m));
+ 	},
+ 
+ 	handleReset: null
+ });
 diff --git a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js b/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js
 index 69ab8f1..7998549 100644
 --- a/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/40_dhcp.js
