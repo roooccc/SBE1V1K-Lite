@@ -4,67 +4,10 @@
 'require uci';
 'require fs';
 'require ui';
+'require sbelite.common as S';
 
 function bandLabel(band) {
 	return band == 0 ? '2.4G' : (band == 1 ? '5G' : '6G');
-}
-
-function mapEncryption(raw) {
-	var s = (raw || '').toLowerCase();
-	if (!s || s.indexOf('none') >= 0)
-		return 'none';
-	if (s.indexOf('802.1x') >= 0 || s.indexOf('eap') >= 0)
-		return null;
-	if (s.indexOf('sae') >= 0 && (s.indexOf('psk') >= 0 || s.indexOf('wpa2') >= 0))
-		return 'sae-mixed';
-	if (s.indexOf('sae') >= 0)
-		return 'sae';
-	if (s.indexOf('wpa') >= 0 || s.indexOf('psk') >= 0)
-		return 'psk2';
-	return 'psk2';
-}
-
-function parseScan(out) {
-	var seen = {};
-	var results = [];
-	(out || '').split(/\r?\n/).forEach(function(line) {
-		if (!line)
-			return;
-		var parts = line.split('\t');
-		if (parts.length < 3)
-			return;
-		var band = parseInt(parts[0], 10);
-		var ssid = parts[1] || '';
-		var enc = mapEncryption(parts[2]);
-		var sig = parseInt(parts[3], 10);
-		if (!ssid || enc == null || isNaN(band) || (band != 0 && band != 1))
-			return;
-		if (isNaN(sig))
-			sig = -999;
-		var key = band + '|' + ssid;
-		if (seen[key] == null) {
-			var item = {
-				band: band,
-				ssid: ssid,
-				enc: enc,
-				signal: sig,
-				bandLabel: bandLabel(band),
-				key: band + '|' + enc + '|' + ssid
-			};
-			seen[key] = results.length;
-			results.push(item);
-		}
-		else if (sig > results[seen[key]].signal) {
-			results[seen[key]].signal = sig;
-			results[seen[key]].enc = enc;
-			results[seen[key]].key = band + '|' + enc + '|' + ssid;
-		}
-	});
-	results.sort(function(a, b) {
-		return (a.band - b.band) || (b.signal - a.signal) ||
-			(a.ssid < b.ssid ? -1 : (a.ssid > b.ssid ? 1 : 0));
-	});
-	return results;
 }
 
 return view.extend({
@@ -151,15 +94,8 @@ return view.extend({
 				scanBtn.addEventListener('click', function() {
 					scanBtn.disabled = true;
 					scanBtn.textContent = _('正在扫描');
-					fs.exec('/usr/sbin/sbe-wireless-relay', [ 'scan' ]).catch(function(e) {
-						return { code: 1, stdout: '', stderr: String(e) };
-					}).then(function(res) {
-						if (res && res.code) {
-							scanBtn.textContent = _('扫描失败');
-							resetScanBtn(_('扫描'), 1000);
-							return;
-						}
-						var results = parseScan((res && res.stdout) || '');
+					S.callHome('relay-scan').then(function(res) {
+						var results = (res && res.results) || [];
 						if (results.length) {
 							var oldVal = select.value;
 							select.innerHTML = '';
@@ -171,6 +107,9 @@ return view.extend({
 							select.dispatchEvent(new Event('change', { bubbles: true }));
 						}
 						scanBtn.textContent = _('扫描完成');
+						resetScanBtn(_('扫描'), 1000);
+					}).catch(function() {
+						scanBtn.textContent = _('扫描失败');
 						resetScanBtn(_('扫描'), 1000);
 					});
 				});

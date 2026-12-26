@@ -204,6 +204,12 @@ for enc in sae sae-mixed; do
 	check "${enc} short key no writes/backup" no_writes
 done
 
+# AUDIT-F6: scan moved to the ucode relay-scan backend; old text scan entry is gone.
+RC=0
+sh "$W/relay.sh" scan > "$W/out" 2> "$W/err" || RC=$?
+check "scan subcommand removed" eq "$RC" 2
+check "scan usage lists apply and disable" err_has 'apply|disable'
+
 if [ "$fail" -eq 0 ]; then
 	echo "wireless relay tests: $total PASS"
 	exit 0

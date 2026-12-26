@@ -1,0 +1,23 @@
+#!/bin/sh
+# Mock ubus CLI for test_api_mock.uc relay-scan fixtures (AUDIT-F6).
+dir=${TEST_UBUS_FIXTURE_DIR:-}
+case "$*" in
+	"call iwinfo devices")
+		if [ -n "$dir" ] && [ -f "$dir/ubus-devices.json" ]; then
+			cat "$dir/ubus-devices.json"
+		else
+			printf '{"devices":[]}\n'
+		fi
+		;;
+	"call iwinfo scan "*)
+		dev=$(printf '%s\n' "$4" | sed -n 's/.*"device"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+		if [ -n "$dir" ] && [ -n "$dev" ] && [ -f "$dir/ubus-scan-$dev.json" ]; then
+			cat "$dir/ubus-scan-$dev.json"
+		else
+			printf '{"results":[]}\n'
+		fi
+		;;
+	*)
+		printf '{}\n'
+		;;
+esac
