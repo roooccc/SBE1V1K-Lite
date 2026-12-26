@@ -24,29 +24,91 @@ function notify(msg, type) {
 	ui.addNotification(null, E('p', {}, msg), type || 'info');
 }
 
+var FID_KEY_PREFIX = 'sbe.smarthome.upload.fid:';
+
+function newFid() {
+	if (!window.crypto || !crypto.getRandomValues)
+		throw new Error('浏览器不支持安全随机数');
+	var a = new Uint8Array(16);
+	crypto.getRandomValues(a);
+	return Array.prototype.map.call(a, function(b) {
+		return ('0' + b.toString(16)).slice(-2);
+	}).join('');
+}
+
+function fidKey(file) {
+	return FID_KEY_PREFIX + file.name + ':' + file.size + ':' + file.lastModified;
+}
+
+function loadFid(key) {
+	try {
+		var v = sessionStorage.getItem(key);
+		return (v && /^[0-9a-f]{32}$/.test(v)) ? v : '';
+	} catch (e) {
+		return '';
+	}
+}
+
+function saveFid(key, fid) {
+	try {
+		if (fid)
+			sessionStorage.setItem(key, fid);
+		else
+			sessionStorage.removeItem(key);
+	} catch (e) {}
+}
+
 function uploadPack(file, mode, onProgress) {
 	var CHUNK = 8 * 1024 * 1024;
-	var fid = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-	var sid = (window.L && L.env && L.env.sessionid) ? L.env.sessionid : '';
+	var key = fidKey(file);
+	var fid = loadFid(key);
+	if (!fid) {
+		fid = newFid();
+		saveFid(key, fid);
+	}
 	function url(params) {
-		var parts = ['sid=' + encodeURIComponent(sid), 'fid=' + encodeURIComponent(fid), 'mode=' + encodeURIComponent(mode)];
+		var parts = ['fid=' + encodeURIComponent(fid), 'mode=' + encodeURIComponent(mode)];
 		for (var k in params) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
 		return '/cgi-bin/sbe-smarthome-upload?' + parts.join('&');
 	}
-	return fetch(url({ action: 'probe' })).then(function(r) { return r.json(); }).then(function(p) {
+	function parse(r) {
+		return r.json().catch(function() { return null; }).then(function(res) {
+			if (!r.ok)
+				throw new Error((res && res.error) || ('HTTP ' + r.status));
+			return res;
+		});
+	}
+	function postChunk(offset, end) {
+		return fetch(url({ action: 'chunk', offset: offset }), { method: 'POST', body: file.slice(offset, end) })
+			.then(function(r) {
+				return r.json().catch(function() { return null; }).then(function(res) {
+					if (!r.ok || !res || !res.ok) {
+						if (r.status === 409)
+							saveFid(key, '');
+						throw new Error((res && res.error) || '上传分片失败');
+					}
+					return res;
+				});
+			});
+	}
+	return fetch(url({ action: 'probe' })).then(function(r) { return parse(r); }).then(function(p) {
 		var offset = (p && p.offset) || 0;
 		function next() {
 			if (offset >= file.size)
-				return fetch(url({ action: 'finish' })).then(function(r) { return r.json(); });
-			var end = Math.min(offset + CHUNK, file.size);
-			return fetch(url({ action: 'chunk', offset: offset }), { method: 'POST', body: file.slice(offset, end) })
-				.then(function(r) { return r.json(); })
-				.then(function(res) {
-					if (!res || !res.ok) throw new Error((res && res.error) || '上传分片失败');
-					offset = res.offset;
-					onProgress(Math.floor(offset * 100 / file.size));
-					return next();
+				return fetch(url({ action: 'finish' })).then(function(r) { return parse(r); }).then(function(res) {
+					if (res && res.ok)
+						saveFid(key, '');
+					return res;
 				});
+			var end = Math.min(offset + CHUNK, file.size);
+			return postChunk(offset, end).then(function(res) {
+				if (typeof res.offset !== 'number')
+					throw new Error('上传响应缺少偏移量');
+				// The server only returns resync:true for the current fid.
+				offset = res.offset;
+				onProgress(Math.floor(offset * 100 / file.size));
+				return next();
+			});
 		}
 		return next();
 	});
@@ -224,7 +286,9 @@ return view.extend({
 				onUpload: function(file, mode) {
 					if (state.busy) return;
 					state.busy = true; state.progress = '0%'; draw(sh);
-					uploadPack(file, mode, function(pct) { state.progress = pct + '%'; }).then(function(res) {
+					Promise.resolve().then(function() {
+						return uploadPack(file, mode, function(pct) { state.progress = pct + '%'; });
+					}).then(function(res) {
 						state.busy = false;
 						state.progress = '';
 						notify((res && res.ok) ? _('上传完成，已开始后台部署') : ((res && res.error) || _('上传失败')), (res && res.ok) ? 'info' : 'error');

@@ -205,6 +205,11 @@ if ! UCODE="$UCODE" LIBDIR="$LIBDIR" sh release/tests/test_mesh_fetch.sh; then
 	fail "test_mesh_fetch.sh"
 fi
 
+say "smart-home upload mock tests"
+if ! sh release/tests/test_smarthome_upload.sh; then
+	fail "test_smarthome_upload.sh"
+fi
+
 # ---- 6. native package manager IPv4 preference ------------------------------
 say "package-manager-call IPv4 preference"
 PM="$TOP/feeds/luci/applications/luci-app-package-manager/root/usr/libexec/package-manager-call"
