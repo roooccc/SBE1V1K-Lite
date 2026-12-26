@@ -190,6 +190,18 @@ check "smarthome proxy sync targets esphome_xiaomi_mesh" has "$SH/files/usr/shar
 check "acl grants smarthome_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/share/rpcd/acl.d/luci-app-sbe-toolbox.json" 'smarthome_status'
 check "toolbox exposes smarthome_status" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'smarthome_status:'
 check "smarthome view exposes switch" has "$TBOX/smarthome.js" 'callSetEnabled'
+# AUDIT-F10: sync_homekit.py uses PyYAML structural edits + atomic replace.
+HK="$SH/files/usr/share/sbe-smarthome/scripts/sync_homekit.py"
+check "homekit script imports yaml" has "$HK" 'import yaml'
+check "homekit script composes with SafeLoader" has "$HK" 'yaml.compose(cfg_text, Loader=yaml.SafeLoader)'
+check "homekit script uses safe_dump" has "$HK" 'yaml.safe_dump'
+check "homekit script uses os.replace" has "$HK" 'os.replace'
+check "homekit script supports config dir override" has "$HK" 'SBE_HA_CONFIG_DIR'
+check "homekit script structurally handles sbe_hub" has "$HK" '"sbe_hub"'
+check "homekit script drops regex homekit removal" lacks "$HK" "re.sub(r'(?m)^homekit:"
+check "homekit script drops string-concat block" lacks "$HK" "block = ("
+check "homekit script drops direct non-atomic write" lacks "$HK" 'open(OUT, "w"'
+check "homekit fixture test present" test -f "$TOP/release/tests/test_sync_homekit.py"
 
 # Mesh sync accepts tokens only from the header and uses shared helpers.
 MESH="$TOP/package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync"

@@ -153,6 +153,14 @@ if ! sh release/tests/test_luci_patch_hygiene.sh; then
 	fail "test_luci_patch_hygiene.sh"
 fi
 
+# ---- 3b3. sync_homekit YAML tests (AUDIT-F10) -------------------------------
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import yaml' >/dev/null 2>&1; then
+	say "sync_homekit yaml tests"
+	if ! python3 release/tests/test_sync_homekit.py >"$W/homekitpy" 2>&1; then
+		fail "test_sync_homekit.py: $(head -n 5 "$W/homekitpy" | tr '\n' ' ')"
+	fi
+fi
+
 # ---- 3c. shellcheck --------------------------------------------------------
 say "shellcheck"
 if ! command -v shellcheck >/dev/null 2>&1; then
