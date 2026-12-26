@@ -43,6 +43,7 @@ define Package/sbe1v1k-lite-defaults/install
 	$(INSTALL_DIR) $(1)/lib/functions
 	$(INSTALL_DATA) ./files/lib/functions/sbe-common.sh $(1)/lib/functions/sbe-common.sh
 	$(INSTALL_DATA) ./files/lib/functions/sbe-wifi-fix.sh $(1)/lib/functions/sbe-wifi-fix.sh
+	$(INSTALL_DATA) ./files/lib/functions/sbe-6g-sanitize.sh $(1)/lib/functions/sbe-6g-sanitize.sh
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
 	$(INSTALL_DATA) ./files/lib/upgrade/keep.d/sbe1v1k-lite-defaults $(1)/lib/upgrade/keep.d/
 	$(INSTALL_DIR) $(1)/etc/sysctl.d

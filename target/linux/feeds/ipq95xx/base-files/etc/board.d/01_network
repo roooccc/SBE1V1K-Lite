@@ -73,7 +73,6 @@ ipq95xx_setup_interfaces()
 		ucidef_add_switch_attr "switch1" "enable" false
 		;;
 	askey,sbe1v1k |\
-	askey,sbe1v1k |\
 	spectrum,sbe1v1k)
 		# SBE1V1K-Lite factory port roles (SBE1V1K-Lite 1.0 parity):
 		# eth0 = 10G RTL8261N (LAN), eth1 = 2.5G QCA8081 (WAN),
