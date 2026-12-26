@@ -126,6 +126,11 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 			fail "test_frontend_validation.js: $(head -n 5 "$W/jsvalid" | tr '\n' ' ')"
 		fi
 	fi
+	say "toolbox ui behavior"
+	if ! "$NODE_BIN" release/tests/test_toolbox_ui.js \
+		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js >"$W/toolboxui" 2>&1; then
+		fail "test_toolbox_ui.js: $(head -n 5 "$W/toolboxui" | tr '\n' ' ')"
+	fi
 else
 	fail "JS syntax check requires node (install nodejs or set NODE=/path/to/node)"
 fi
@@ -170,6 +175,14 @@ fi
 say "sbelanctrl speed unit tests"
 if ! "$UCODE" -L "$HWLIB" release/tests/test_sbelanctrl_speed.uc; then
 	fail "test_sbelanctrl_speed.uc"
+fi
+
+# ---- 4c. toolbox mesh/roaming status tests (AUDIT-F7) ----------------------
+say "sbetoolbox mesh/roaming status tests"
+rm -f "$W"/ubus-*.json
+if ! PATH="$MOCK/bin:$PATH" TEST_UBUS_FIXTURE_DIR="$W" \
+     "$UCODE" -L "$MOCK" -L "$LIBDIR" -L "$HWLIB" -L "$TBOXLIB" release/tests/test_sbetoolbox_mesh.uc; then
+	fail "test_sbetoolbox_mesh.uc"
 fi
 
 # ---- 5. mock API tests -----------------------------------------------------

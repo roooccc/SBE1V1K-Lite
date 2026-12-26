@@ -10,52 +10,129 @@ import { get_neigh_map } from 'sbetoolbox_device';
 
 const PRE_NET_FILE = '/etc/sbe-mesh-pre-net.json';
 
-function parse_iw_dev() {
-	let out = run_cmd('iw dev 2>/dev/null');
-	let ifaces = [];
-	let cur = null;
-	for (let line in split(out, '\n')) {
-		let m;
-		if ((m = match(line, /^\s*Interface\s+(\S+)/))) {
-			if (cur) push(ifaces, cur);
-			cur = { ifname: m[1], ssid: '', type: '', channel: '', width: '', freq: 0, mld: false };
-		} else if (cur) {
-			if ((m = match(line, /^\s*ssid\s+(.+)$/))) cur.ssid = trim(m[1]);
-			else if ((m = match(line, /^\s*type\s+(.+)$/))) cur.type = trim(m[1]);
-			else if ((m = match(line, /^\s*-\s*link ID/))) cur.mld = true;
-			else if ((m = match(line, /^\s*channel\s+(\d+)\s+\((\d+)\s+MHz\),\s*width:\s*([^,]+)/))) {
-				cur.channel = m[1];
-				cur.freq = int(m[2]);
-				cur.width = trim(m[3]);
-			}
-		}
+function ubus_json(cmd) {
+	let raw = trim(run_cmd(cmd + ' 2>/dev/null') || '');
+	if (raw == '')
+		return null;
+	try {
+		let doc = json(raw);
+		return (type(doc) == 'object') ? doc : null;
+	} catch (e) {
+		return null;
 	}
-	if (cur) push(ifaces, cur);
+};
+
+function iwinfo_call(method, payload) {
+	if (method != 'devices' && method != 'info' && method != 'assoclist')
+		return null;
+	let cmd = 'ubus call iwinfo ' + method;
+	if (payload != null)
+		cmd += " '" + replace(sprintf('%J', payload), /'/g, "'\\''") + "'";
+	return ubus_json(cmd);
+};
+
+function opmode_type(mode) {
+	mode = '' + (mode || '');
+	if (mode == 'Master') return 'AP';
+	if (mode == 'Mesh Point') return 'mesh point';
+	if (mode == 'Client') return 'managed';
+	if (mode == 'Ad-Hoc') return 'IBSS';
+	if (mode == 'Master (VLAN)') return 'AP/VLAN';
+	if (mode == 'Monitor') return 'monitor';
+	if (mode == 'WDS') return 'WDS';
+	if (mode == 'P2P Client') return 'P2P-client';
+	if (mode == 'P2P Go') return 'P2P-GO';
+	if (mode == 'Unknown') return '';
+	return lc(trim(mode));
+};
+
+function htmode_width(htmode) {
+	htmode = '' + (htmode || '');
+	if (htmode == 'NOHT')
+		return '20 MHz';
+	let m = match(htmode, /^(HT|VHT|HE|EHT)([0-9]+([+][0-9]+)?)$/);
+	return m ? (m[2] + ' MHz') : '';
+};
+
+function mld_ifname_map(c) {
+	let map = {};
+	if (!c)
+		return map;
+	c.foreach('wireless', 'wifi-mld', (s) => {
+		let name = trim('' + (s.ifname || ''));
+		if (match(name, /^[A-Za-z0-9_.-]+$/))
+			map[name] = true;
+	});
+	return map;
+};
+
+function rate_obj(r) {
+	if (type(r) != 'object')
+		r = {};
+	return {
+		rate: int(r.rate || 0),
+		mhz: int(r.mhz || 0),
+		mcs: int(r.mcs || 0),
+		nss: int(r.nss || 0),
+		ht: int(r.ht || 0) ? 1 : 0,
+		vht: int(r.vht || 0) ? 1 : 0,
+		he: int(r.he || 0) ? 1 : 0,
+		eht: int(r.eht || 0) ? 1 : 0
+	};
+};
+
+function list_wireless_ifaces(c) {
+	let doc = iwinfo_call('devices');
+	if (!doc || type(doc.devices) != 'array')
+		return [];
+	let mlds = mld_ifname_map(c);
+	let ifaces = [];
+	let seen = {};
+	for (let d in doc.devices) {
+		let name = trim('' + (d || ''));
+		if (!match(name, /^[A-Za-z0-9_.-]+$/) || seen[name])
+			continue;
+		seen[name] = true;
+		let info = iwinfo_call('info', { device: name });
+		if (!info || info.mode == null)
+			continue;
+		push(ifaces, {
+			ifname: name,
+			ssid: (info.ssid != null) ? ('' + info.ssid) : '',
+			type: opmode_type(info.mode),
+			channel: (info.channel != null && int(info.channel) > 0) ? ('' + int(info.channel)) : '',
+			width: htmode_width(info.htmode),
+			freq: int(info.frequency || 0),
+			mld: (mlds[name] == true)
+		});
+	}
 	return ifaces;
-}
+};
 
 function parse_stations(ifname) {
 	if (!match(ifname, /^[A-Za-z0-9_.-]+$/))
 		return [];
-	let out = run_cmd(`iw dev ${ifname} station dump 2>/dev/null`);
+	let doc = iwinfo_call('assoclist', { device: ifname });
+	if (!doc || type(doc.results) != 'array')
+		return [];
 	let stas = [];
-	let cur = null;
-	for (let line in split(out, '\n')) {
-		let m;
-		if ((m = match(line, /^Station\s+([0-9a-fA-F:]{17})/))) {
-			if (cur) push(stas, cur);
-			cur = { mac: lc(m[1]), signal: 0, tx_rate: '', rx_rate: '', inactive_ms: 0, plink: '' };
-		} else if (cur) {
-			if ((m = match(line, /^\s*signal:\s*(-?\d+)/))) cur.signal = int(m[1]);
-			else if ((m = match(line, /^\s*tx bitrate:\s*(.+)$/))) cur.tx_rate = trim(m[1]);
-			else if ((m = match(line, /^\s*rx bitrate:\s*(.+)$/))) cur.rx_rate = trim(m[1]);
-			else if ((m = match(line, /^\s*inactive time:\s*(\d+)/))) cur.inactive_ms = int(m[1]);
-			else if ((m = match(line, /^\s*mesh plink:\s*(\S+)/))) cur.plink = trim(m[1]);
-		}
+	for (let s in doc.results) {
+		if (type(s) != 'object')
+			continue;
+		let mac = lc(trim('' + (s.mac || '')));
+		if (!match(mac, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/))
+			continue;
+		push(stas, {
+			mac: mac,
+			signal: (s.signal != null) ? int(s.signal) : 0,
+			tx_rate: rate_obj(s.tx),
+			rx_rate: rate_obj(s.rx),
+			inactive_ms: int(s.inactive || 0),
+			plink: (s['mesh plink'] != null) ? ('' + s['mesh plink']) : ''
+		});
 	}
-	if (cur) push(stas, cur);
 	return stas;
-}
+};
 
 function set_or_delete(c, cfg, sec, opt, val) {
 	if (val == null || val === '')
@@ -168,7 +245,7 @@ export function get_mesh_status() {
 		role = dhcp_ignore ? 'node' : 'main';
 	}
 
-	let ifaces = parse_iw_dev();
+	let ifaces = list_wireless_ifaces(c);
 	let mesh_if = null;
 	let peers = [];
 	for (let iface in ifaces) {
@@ -338,7 +415,7 @@ export function get_roaming_status() {
 		}
 	});
 
-	let ifaces = parse_iw_dev();
+	let ifaces = list_wireless_ifaces(c);
 	let neigh = get_neigh_map();
 	let clients = [];
 	let all_macs = [];
