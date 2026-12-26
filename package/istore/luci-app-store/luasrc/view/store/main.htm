@@ -97,7 +97,14 @@ end
         (wrap_li ? item.parentNode : item).appendChild(node);
     }
     add_tab();
-    window.setInterval(add_tab, 500);
+    if (window.MutationObserver) {
+        var app = document.getElementById('app');
+        if (app) {
+            new MutationObserver(add_tab).observe(app, { childList: true, subtree: true });
+        }
+    } else {
+        window.setInterval(add_tab, 250);
+    }
 })();
 </script>
 
