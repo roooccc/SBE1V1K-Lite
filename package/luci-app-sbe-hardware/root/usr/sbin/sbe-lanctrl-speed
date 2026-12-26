@@ -3,9 +3,14 @@
 
 import { readfile, writefile, rename } from 'fs';
 import { parse_conntrack, compute_rates } from 'sbelanctrl_speed';
+import { sbe_run_dir, ensure_private_dir } from 'sbelite_core';
 
 const CONNTRACK = getenv('SBE_LANCTRL_CONNTRACK') || '/proc/net/nf_conntrack';
-const OUT = getenv('SBE_LANCTRL_SPEED_FILE') || '/tmp/sbe_lanctrl_speeds';
+const RUN_DIR = sbe_run_dir();
+const DEFAULT_OUT = RUN_DIR + '/lanctrl_speeds';
+const OUT = getenv('SBE_LANCTRL_SPEED_FILE') || DEFAULT_OUT;
+if (OUT == DEFAULT_OUT && !ensure_private_dir(RUN_DIR))
+	exit(1);
 const INTERVAL = int(getenv('SBE_LANCTRL_SPEED_INTERVAL') || 2);
 const ITERATIONS = int(getenv('SBE_LANCTRL_SPEED_ITERATIONS') || 0);
 

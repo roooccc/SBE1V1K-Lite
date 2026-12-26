@@ -6,6 +6,9 @@ import * as core from 'sbelite_core';
 import * as soft from 'sbelite_soft';
 import * as mesh from 'sbelite_mesh';
 
+export const sbe_run_dir = core.sbe_run_dir;
+export const private_dir_ok = core.private_dir_ok;
+export const ensure_private_dir = core.ensure_private_dir;
 export const trim = core.trim;
 export const as_list = core.as_list;
 export const arr_has = core.arr_has;

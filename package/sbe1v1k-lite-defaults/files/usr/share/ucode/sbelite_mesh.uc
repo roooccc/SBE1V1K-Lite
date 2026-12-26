@@ -1,8 +1,8 @@
 'use strict';
 
 // SBE1V1K-Lite shared ucode Wi-Fi/client/OUI and mesh-sync helpers.
-import { readfile, writefile, access, stat, mkstemp, popen, unlink, open } from 'fs';
-import { trim, valid_ipv4, run_cmd, spawn_bg } from 'sbelite_core';
+import { readfile, writefile, access, stat, mkstemp, popen, unlink, open, dirname } from 'fs';
+import { trim, valid_ipv4, run_cmd, spawn_bg, sbe_run_dir, private_dir_ok, ensure_private_dir } from 'sbelite_core';
 
 /* ---------------- WiFi / client parsing ---------------- */
 
@@ -47,10 +47,8 @@ export function lookup_vendors(macs) {
 	let result = {};
 	let prefixes = {};
 	let need = [];
-	let cache_dir = '/tmp/sbe-oui-cache';
-	if (!access(cache_dir))
-		system('mkdir -p ' + cache_dir + ' 2>/dev/null');
-	let cache_ok = access(cache_dir);
+	let cache_dir = sbe_run_dir() + '/oui-cache';
+	let cache_ok = ensure_private_dir(sbe_run_dir()) && ensure_private_dir(cache_dir);
 
 	for (let m in macs) {
 		let ml = lc(m);
@@ -188,10 +186,20 @@ export function mesh_read_aliases(c) {
 export function fetch_mesh_main(gw, cache, max_age, token, opts) {
 	opts = opts || {};
 	let make_temp = opts.mkstemp || mkstemp;
-	cache = cache || '/tmp/sbe_main_leases.json';
+	let default_cache = sbe_run_dir() + '/main_leases.json';
+	cache = cache || default_cache;
 	if (!valid_ipv4(gw))
 		return {};
 	if (!match(cache, /^[A-Za-z0-9_.\/-]+$/))
+		return {};
+	let cdir = dirname(cache);
+	if (cache == default_cache) {
+		if (!ensure_private_dir(sbe_run_dir()))
+			return {};
+	} else if (!private_dir_ok(cdir)) {
+		return {};
+	}
+	if (!private_dir_ok(cdir))
 		return {};
 	let now = time();
 	let st = stat(cache);
@@ -261,7 +269,7 @@ export function mesh_main_devices(c, cache, max_age) {
 		return {};
 	let key = mesh_read_key(c);
 	let token = sync_token_from_key(key);
-	return fetch_mesh_main(gw, cache || '/tmp/sbe_main_leases.json', max_age || 10, token);
+	return fetch_mesh_main(gw, cache || sbe_run_dir() + '/main_leases.json', max_age || 10, token);
 };
 
 // Merge local leases/ARP, static DHCP hosts, main-router leases and local aliases

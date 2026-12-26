@@ -4,22 +4,43 @@
 # (to apply time schedules). Idempotent: only rewrites nftables/tc when the
 # effective state changed or the kernel rules disappeared.
 
-STATE_DIR=${SBE_LANCTRL_STATE_DIR:-/tmp}
+SBE_COMMON_SH=${SBE_COMMON_SH:-/lib/functions/sbe-common.sh}
+if [ -r "$SBE_COMMON_SH" ]; then
+	. "$SBE_COMMON_SH"
+fi
+if ! type sbe_private_dir >/dev/null 2>&1 || ! type sbe_run_dir >/dev/null 2>&1; then
+	echo "sbe-lanctrl-apply: missing helpers in $SBE_COMMON_SH" >&2
+	exit 1
+fi
+
+STATE_DIR=${SBE_LANCTRL_STATE_DIR:-$(sbe_run_dir)}
 ETC_DIR=${SBE_LANCTRL_ETC_DIR:-/etc}
 FUNCTIONS_SH=${SBE_LANCTRL_FUNCTIONS_SH:-/lib/functions.sh}
 CONF=${SBE_LANCTRL_CONF:-sbe_lanctrl}
 LEASES=${SBE_LANCTRL_LEASES:-/tmp/dhcp.leases}
 ARP_TABLE=${SBE_LANCTRL_ARP:-/proc/net/arp}
+if ! sbe_private_dir "$STATE_DIR"; then
+	echo "sbe-lanctrl-apply: unsafe state dir $STATE_DIR" >&2
+	logger -t sbe-lanctrl "unsafe state dir $STATE_DIR" 2>/dev/null || true
+	exit 1
+fi
+umask 077
+WORK_DIR=$(mktemp -d "$STATE_DIR/nft.XXXXXX") || {
+	echo "sbe-lanctrl-apply: cannot create work dir in $STATE_DIR" >&2
+	logger -t sbe-lanctrl "cannot create work dir in $STATE_DIR" 2>/dev/null || true
+	exit 1
+}
+trap '[ -n "${WORK_DIR:-}" ] && rm -rf "$WORK_DIR"' EXIT
 STATE_BLOCK=$STATE_DIR/sbe_lanctrl_blocked
 STATE_TC_HASH=$STATE_DIR/sbe_lanctrl_tc_hash
 STATE_TC_LAN=$STATE_DIR/sbe_lanctrl_tc_lan
 STATE_TC_WAN=$STATE_DIR/sbe_lanctrl_tc_wan
 STATE_PRIO_HASH=$STATE_DIR/sbe_lanctrl_prio_hash
 STATE_PRIO_IPS=$STATE_DIR/sbe_lanctrl_prio_ips
-TC_ENTRIES=$STATE_DIR/sbe_lanctrl_tc_entries
-NFT_INIT=$STATE_DIR/sbe_lanctrl_init.nft
-NFT_SET=$STATE_DIR/sbe_lanctrl_set.nft
-NFT_PRIO=$STATE_DIR/sbe_lanctrl_prio.nft
+TC_ENTRIES=$WORK_DIR/sbe_lanctrl_tc_entries
+NFT_INIT=$WORK_DIR/sbe_lanctrl_init.nft
+NFT_SET=$WORK_DIR/sbe_lanctrl_set.nft
+NFT_PRIO=$WORK_DIR/sbe_lanctrl_prio.nft
 
 TC=${SBE_LANCTRL_TC:-/sbin/tc}
 [ -x "$TC" ] || TC=$(command -v tc 2>/dev/null)

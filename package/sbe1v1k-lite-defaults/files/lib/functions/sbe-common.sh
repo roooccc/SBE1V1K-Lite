@@ -33,6 +33,43 @@ sbe_eth_devices() {
 	done
 }
 
+# Root-private runtime directory (per boot, on tmpfs); SBE_RUN_DIR is a test
+# override only.
+sbe_run_dir() {
+	printf '%s\n' "${SBE_RUN_DIR:-/var/run/sbe}"
+}
+
+# sbe_private_dir <dir>: succeed only when <dir> is a real directory (not a
+# symlink), owned by the current uid, with mode 0700. Create a missing dir
+# with umask 077; refuse pre-planted files/symlinks/wrong owners instead of
+# following them.
+sbe_private_dir() {
+	local d=${1:-} st mode owner owner_check
+	case "$d" in
+		/*) ;;
+		*) return 1 ;;
+	esac
+	case "$d" in
+		*[!A-Za-z0-9_./-]*|*/../*|*/..|../*) return 1 ;;
+	esac
+	if [ -L "$d" ]; then
+		return 1
+	fi
+	if [ ! -e "$d" ]; then
+		( umask 077; mkdir "$d" ) 2>/dev/null || return 1
+	fi
+	[ -L "$d" ] && return 1
+	[ -d "$d" ] || return 1
+	st=$(ls -ldn "$d" 2>/dev/null) || return 1
+	mode=${st%% *}
+	owner=$(printf '%s\n' "$st" | awk '{print $3}')
+	owner_check=$(id -u 2>/dev/null) || return 1
+	[ -n "$owner_check" ] || return 1
+	[ "$mode" = "drwx------" ] || return 1
+	[ "$owner" = "$owner_check" ] || return 1
+	return 0
+}
+
 # sbe_reboot_allowed <marker> <log-tag>
 # Rate-limited (6h) durable reboot guard shared by the WAN/Wi-Fi watchdogs.
 # Returns 0 when a reboot may proceed (and persists the timestamp), 1 otherwise.
