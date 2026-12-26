@@ -126,7 +126,10 @@ eq('merge invalid mac skipped', merged['not-a-mac'] || null, null);
 
 // sync token: must match sha256("sbe-mesh-sync:" + key)
 eq('sync token empty', sync_token_from_key(''), '');
+eq('sync token whitespace empty', sync_token_from_key('   '), '');
 eq('sync token ascii', sync_token_from_key('secret'),
+	'fcd7ae4bcd16cd1cc03dcd6ba46ca96c055aad370ba9bfeb6f2e73d0c6f33f13');
+eq('sync token trims key', sync_token_from_key(' secret '),
 	'fcd7ae4bcd16cd1cc03dcd6ba46ca96c055aad370ba9bfeb6f2e73d0c6f33f13');
 eq('sync token utf8', sync_token_from_key('密码'),
 	'249e3bf59b9a9515311a4b4bb3c08a029b6ead1c4057b105f51b953af17b8868');

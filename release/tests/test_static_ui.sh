@@ -92,6 +92,16 @@ MESH="$TOP/package/luci-app-sbe-toolbox/root/www/cgi-bin/sbe-mesh-sync"
 check "mesh sync has no query token" lacks "$MESH" 'QUERY_STRING'
 check "mesh sync uses mesh_peer_allowed" has "$MESH" 'mesh_peer_allowed'
 check "mesh sync uses token_matches" has "$MESH" 'token_matches'
+LIB="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/ucode/sbelite_mesh.uc"
+check "mesh token has no hand-written sha256" lacks "$LIB" 'sha256_hex'
+check "mesh token has no sha_k table" lacks "$LIB" 'sha_k'
+check "mesh token has no sha_rotr" lacks "$LIB" 'sha_rotr'
+check "mesh token uses sha256sum" has "$LIB" 'sha256sum'
+check "mesh token uses mkstemp" has "$LIB" 'mkstemp'
+check "mesh fetch uses curl" has "$LIB" 'curl -fsS'
+check "mesh fetch reads header from proc fd" has "$LIB" '-H @/proc/self/fd/'
+check "mesh fetch has no wget header argv" lacks "$LIB" 'wget -q -T 2 --header'
+check "mesh fetch has no X-SBE-Token command template" lacks "$LIB" "--header='X-SBE-Token"
 
 # Source-side C44 equivalent: no h1/h3/h4/h5/h6 headings in custom views/resources.
 check "views avoid non-h2 headings" sh -c '! grep -rqE "E\(.h[13456].\)|<h[13456][ >]" "$1" "$2" "$3"' _ "$VIEWS" "$TBOX" "$RES"

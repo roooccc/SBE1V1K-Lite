@@ -1,7 +1,7 @@
 'use strict';
 
 // SBE1V1K-Lite shared ucode Wi-Fi/client/OUI and mesh-sync helpers.
-import { readfile, writefile, access, stat } from 'fs';
+import { readfile, writefile, access, stat, mkstemp, popen, unlink, open } from 'fs';
 import { trim, valid_ipv4, run_cmd, spawn_bg } from 'sbelite_core';
 
 /* ---------------- WiFi / client parsing ---------------- */
@@ -105,94 +105,46 @@ export function lookup_vendors(macs) {
 
 /* ---------------- mesh sync ---------------- */
 
-/*
- * Pure-ucode SHA-256 (the target has no ucode digest module; spawning
- * sha256sum + a world-readable /tmp seed file also leaked key material).
- */
-let sha_k = [
-	0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-	0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-	0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-	0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-	0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-	0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-	0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-	0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-];
-let sha_h0 = [
-	0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-	0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
-];
-
-function sha_rotr(x, n) {
-	return ((x >> n) | (x << (32 - n))) & 0xffffffff;
-}
-
-function sha256_hex(str) {
-	let bytes = [];
-	for (let i = 0; i < length(str); i++)
-		push(bytes, ord(str, i));
-	let bitlen = length(bytes) * 8;
-	push(bytes, 0x80);
-	while ((length(bytes) % 64) != 56)
-		push(bytes, 0);
-	let hi = int(bitlen / 4294967296);
-	let lo = bitlen & 0xffffffff;
-	for (let sh in [ 24, 16, 8, 0 ])
-		push(bytes, (hi >> sh) & 0xff);
-	for (let sh in [ 24, 16, 8, 0 ])
-		push(bytes, (lo >> sh) & 0xff);
-
-	let h = [];
-	for (let x in sha_h0)
-		push(h, x);
-	for (let off = 0; off < length(bytes); off += 64) {
-		let w = [];
-		for (let i = 0; i < 16; i++) {
-			let j = off + i * 4;
-			push(w, ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) & 0xffffffff);
-		}
-		for (let i = 16; i < 64; i++) {
-			let x = w[i - 15];
-			let y = w[i - 2];
-			let s0 = sha_rotr(x, 7) ^ sha_rotr(x, 18) ^ (x >> 3);
-			let s1 = sha_rotr(y, 17) ^ sha_rotr(y, 19) ^ (y >> 10);
-			push(w, (w[i - 16] + s0 + w[i - 7] + s1) & 0xffffffff);
-		}
-		let a = h[0], b = h[1], c = h[2], d = h[3];
-		let e = h[4], f = h[5], g = h[6], hh = h[7];
-		for (let i = 0; i < 64; i++) {
-			let S1 = sha_rotr(e, 6) ^ sha_rotr(e, 11) ^ sha_rotr(e, 25);
-			let ch = (e & f) ^ ((~e) & 0xffffffff & g);
-			let t1 = (hh + S1 + ch + sha_k[i] + w[i]) & 0xffffffff;
-			let S0 = sha_rotr(a, 2) ^ sha_rotr(a, 13) ^ sha_rotr(a, 22);
-			let maj = (a & b) ^ (a & c) ^ (b & c);
-			let t2 = (S0 + maj) & 0xffffffff;
-			hh = g; g = f; f = e;
-			e = (d + t1) & 0xffffffff;
-			d = c; c = b; b = a;
-			a = (t1 + t2) & 0xffffffff;
-		}
-		h[0] = (h[0] + a) & 0xffffffff;
-		h[1] = (h[1] + b) & 0xffffffff;
-		h[2] = (h[2] + c) & 0xffffffff;
-		h[3] = (h[3] + d) & 0xffffffff;
-		h[4] = (h[4] + e) & 0xffffffff;
-		h[5] = (h[5] + f) & 0xffffffff;
-		h[6] = (h[6] + g) & 0xffffffff;
-		h[7] = (h[7] + hh) & 0xffffffff;
+/* Derive the sync token with the system sha256sum; the key stays in an
+ * anonymous 0600 temp file passed to the child as stdin, never in argv. */
+function sha256sum_stdin(str) {
+	let fh = mkstemp('/tmp/sbe-sha-XXXXXX');
+	if (!fh)
+		return '';
+	let w = fh.write(str);
+	fh.flush();
+	if (w != length(str) || str == '' || !fh.seek(0)) {
+		fh.close();
+		return '';
 	}
-	let out = '';
-	for (let x in h)
-		out += sprintf('%08x', x);
-	return out;
-}
+	let fd = fh.fileno();
+	let v = open(sprintf('/proc/self/fd/%d', fd), 'r');
+	let back = v ? v.read('all') : null;
+	if (v)
+		v.close();
+	if (back != str) {
+		fh.close();
+		return '';
+	}
+	let p = popen(sprintf('sha256sum < /proc/self/fd/%d 2>/dev/null', fd), 'r');
+	if (!p) {
+		fh.close();
+		return '';
+	}
+	let out = p.read('all') || '';
+	let rc = p.close();
+	fh.close();
+	if (rc != 0)
+		return '';
+	let m = match(trim(out), /^([0-9a-f]{64})\s/);
+	return m ? m[1] : '';
+};
 
 export function sync_token_from_key(key) {
 	key = trim(key || '');
 	if (key == '')
 		return '';
-	return sha256_hex('sbe-mesh-sync:' + key);
+	return sha256sum_stdin('sbe-mesh-sync:' + key);
 };
 
 export function mesh_read_key(c) {
@@ -233,7 +185,9 @@ export function mesh_read_aliases(c) {
 	return map;
 };
 
-export function fetch_mesh_main(gw, cache, max_age, token) {
+export function fetch_mesh_main(gw, cache, max_age, token, opts) {
+	opts = opts || {};
+	let make_temp = opts.mkstemp || mkstemp;
 	cache = cache || '/tmp/sbe_main_leases.json';
 	if (!valid_ipv4(gw))
 		return {};
@@ -252,10 +206,34 @@ export function fetch_mesh_main(gw, cache, max_age, token) {
 		let cooling = fail_st && (now - fail_st.mtime) < 60;
 		let pending = pend_st && (now - pend_st.mtime) < 15;
 		if (!cooling && !pending && writefile(pend, '1')) {
-			let tmp = cache + '.tmp';
-			spawn_bg(sprintf(
-				"if wget -q -T 2 --header='X-SBE-Token: %s' -O '%s' 'http://%s/cgi-bin/sbe-mesh-sync' >/dev/null 2>&1 && [ -s '%s' ] && mv -f '%s' '%s'; then rm -f '%s'; else rm -f '%s'; touch '%s'; fi; rm -f '%s'",
-				token, tmp, gw, tmp, tmp, cache, fail, tmp, fail, pend));
+			let hdr = make_temp('/tmp/sbe-hdr-XXXXXX');
+			if (!hdr) {
+				writefile(fail, '');
+				unlink(pend);
+			} else {
+				let tmp = cache + '.tmp';
+				let hline = sprintf('X-SBE-Token: %s\n', token);
+				let hfd = hdr.fileno();
+				let hw = hdr.write(hline);
+				hdr.flush();
+				let hok = (hw == length(hline) && hdr.seek(0));
+				if (hok) {
+					let hv = open(sprintf('/proc/self/fd/%d', hfd), 'r');
+					let hback = hv ? hv.read('all') : null;
+					if (hv)
+						hv.close();
+					hok = (hback == hline);
+				}
+				if (hok) {
+					spawn_bg(sprintf(
+						"if curl -fsS --max-time 2 -H @/proc/self/fd/%d -o '%s' 'http://%s/cgi-bin/sbe-mesh-sync' >/dev/null 2>&1 && [ -s '%s' ] && mv -f '%s' '%s'; then rm -f '%s'; else rm -f '%s'; touch '%s'; fi; rm -f '%s'",
+						hfd, tmp, gw, tmp, tmp, cache, fail, tmp, fail, pend));
+				} else {
+					writefile(fail, '');
+					unlink(pend);
+				}
+				hdr.close();
+			}
 		}
 	}
 	let raw = readfile(cache);

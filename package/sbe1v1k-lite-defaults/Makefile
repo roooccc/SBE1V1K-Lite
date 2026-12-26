@@ -8,7 +8,7 @@ define Package/sbe1v1k-lite-defaults
   CATEGORY:=Base system
   TITLE:=SBE1V1K-Lite 2.0 factory defaults (LAN 30.1 + per-unit wireless layout + shared ucode libs)
   # 99-z-overlay-selfheal formats the overlay partition with mkfs.ext4
-  DEPENDS:=+e2fsprogs +sbe-ppe-qos
+  DEPENDS:=+e2fsprogs +sbe-ppe-qos +curl
   PKGARCH:=all
 endef
 define Build/Prepare
