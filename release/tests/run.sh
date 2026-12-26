@@ -45,7 +45,7 @@ bash -n feeds/luci/applications/luci-app-package-manager/root/usr/libexec/packag
 for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_watchdogs.sh release/tests/test_core_feed.sh \
 	 release/tests/test_mesh_fetch.sh release/tests/test_config_guards.sh \
-	 release/tests/test_static_ui.sh; do
+	 release/tests/test_wireless_relay.sh release/tests/test_static_ui.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
@@ -193,6 +193,11 @@ fi
 say "config guard mock tests"
 if ! sh release/tests/test_config_guards.sh; then
 	fail "test_config_guards.sh"
+fi
+
+say "wireless relay mock tests"
+if ! sh release/tests/test_wireless_relay.sh; then
+	fail "test_wireless_relay.sh"
 fi
 
 say "core feed pruning mock tests"
