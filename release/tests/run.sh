@@ -45,7 +45,8 @@ bash -n feeds/luci/applications/luci-app-package-manager/root/usr/libexec/packag
 for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_watchdogs.sh release/tests/test_core_feed.sh \
 	 release/tests/test_mesh_fetch.sh release/tests/test_config_guards.sh \
-	 release/tests/test_wireless_relay.sh release/tests/test_static_ui.sh; do
+	 release/tests/test_wireless_relay.sh release/tests/test_static_ui.sh \
+	 release/tests/test_luci_patch_hygiene.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
@@ -131,6 +132,10 @@ if [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ]; then
 		package/luci-app-sbe-toolbox/htdocs/luci-static/resources/sbetoolbox/ui.js >"$W/toolboxui" 2>&1; then
 		fail "test_toolbox_ui.js: $(head -n 5 "$W/toolboxui" | tr '\n' ' ')"
 	fi
+	say "luci patch behavior"
+	if ! "$NODE_BIN" release/tests/test_luci_patches.js >"$W/lucipatch" 2>&1; then
+		fail "test_luci_patches.js: $(head -n 5 "$W/lucipatch" | tr '\n' ' ')"
+	fi
 else
 	fail "JS syntax check requires node (install nodejs or set NODE=/path/to/node)"
 fi
@@ -139,6 +144,12 @@ fi
 say "static UI contract tests"
 if ! sh release/tests/test_static_ui.sh; then
 	fail "test_static_ui.sh"
+fi
+
+# ---- 3b2. luci feed patch hygiene guard (AUDIT-F8) --------------------------
+say "luci feed patch hygiene"
+if ! sh release/tests/test_luci_patch_hygiene.sh; then
+	fail "test_luci_patch_hygiene.sh"
 fi
 
 # ---- 3c. shellcheck --------------------------------------------------------
