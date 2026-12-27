@@ -60,7 +60,7 @@ function renderContent(emmc, onRefresh) {
 	var secOverview = E('div', { 'class': 'cbi-section' }, [
 		E('h2', {}, _('健康概览')),
 		E('div', { 'class': 'sbe-pad' }, [
-			E('div', { 'class': 'sbe-banner', 'data-tone': bannerTone }, [
+			E('div', { 'class': 'sbe-banner sbe-banner-plain', 'data-tone': bannerTone }, [
 				E('div', {}, [
 					E('div', { 'class': 'sbe-banner-title' }, [
 						E('span', { 'class': 'sbe-dot', 'data-tone': bannerTone }),
