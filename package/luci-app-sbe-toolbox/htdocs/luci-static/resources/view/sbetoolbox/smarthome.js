@@ -166,15 +166,15 @@ function renderContent(sh, handlers) {
 			E('div', { 'class': 'sbe-note' }, [
 				_('数据盘使用 eMMC P42 user_data（约 4.7 GiB），不改动 GPT / U-Boot / Chainloader / P29 overlay；初始化会清空该分区原有数据。'),
 				' ',
-				_('离线包只从公开上游自建，固件不包含 Home Assistant / 代理镜像。')
+				_('离线包只从公开上游自建，固件不包含 Home Assistant / 代理镜像；默认包仅含 Home Assistant + 小米集成，BLE 代理因许可证限制需 --with-exm 个人自用自建。')
 			])
 		])
 	]);
 
 	var fileInput = E('input', { 'type': 'file', 'accept': '.tar,.tar.gz,.tgz' });
 	var modeSel = E('select', { 'class': 'cbi-input-select' }, [
-		E('option', { 'value': 'hub' }, _('主中枢（Home Assistant + BLE 代理）')),
-		E('option', { 'value': 'proxy' }, _('蓝牙扩展节点（仅 BLE 代理）'))
+		E('option', { 'value': 'hub' }, _('主中枢（Home Assistant；含代理的包同时启用 BLE 代理）')),
+		E('option', { 'value': 'proxy' }, _('蓝牙扩展节点（仅 BLE 代理，需 --with-exm 自建包）'))
 	]);
 	modeSel.value = sh.mode || 'hub';
 	var uploadBtn = E('button', { 'class': 'btn cbi-button cbi-button-apply sbe-btn-sm', 'click': function() {

@@ -88,6 +88,10 @@ container_running() {
 	[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || echo false)" = "true" ]
 }
 
+pack_has_entry() {
+	tar -tf "$1" 2>/dev/null | grep -qx "$2"
+}
+
 start_existing_containers() {
 	local c
 	for c in homeassistant sbe-mesh-ble-proxy; do
@@ -236,23 +240,33 @@ run_deploy_worker() {
 		*'"sbe-smarthome"'*) ;;
 		*) echo "错误：无效离线包（manifest 缺少 sbe-smarthome 标记）" >> "$LOG"; echo "error" > "$STATE"; return 1 ;;
 	esac
-	local px_img ha_img
+	local px_img ha_img has_proxy=0
 	px_img="$(printf '%s' "$mf" | jsonfilter -e '@.proxy_image' 2>/dev/null || true)"
 	ha_img="$(printf '%s' "$mf" | jsonfilter -e '@.ha_image' 2>/dev/null || true)"
 	[ -n "$px_img" ] || px_img="sbe-smarthome/ble-proxy:latest"
 	[ -n "$ha_img" ] || ha_img="sbe-smarthome/homeassistant:latest"
 	[ -n "$pname" ] || pname="$(cat /proc/sys/kernel/hostname 2>/dev/null || echo SBE1V1K)-BLE-Proxy"
+	pack_has_entry "$pack" ble-proxy.tar.gz && has_proxy=1
+	if [ "$mode" = "proxy" ] && [ "$has_proxy" != 1 ]; then
+		echo "错误：离线包不含 BLE 代理镜像（默认包已排除许可受限组件 esphome-xiaomi-mesh）" >> "$LOG"
+		echo "error" > "$STATE"
+		return 1
+	fi
 	ensure_mount || { echo "错误：数据盘未挂载" >> "$LOG"; echo "error" > "$STATE"; return 1; }
 	ensure_bt
 	ensure_docker || { echo "错误：Docker 未就绪" >> "$LOG"; echo "error" > "$STATE"; return 1; }
-	echo "1/4 导入蓝牙 Mesh 2.0 代理镜像..." >> "$LOG"
-	tar -xOf "$pack" ble-proxy.tar.gz 2>/dev/null | docker load >> "$LOG" 2>&1 || { echo "错误：代理镜像导入失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
-	docker rm -f sbe-mesh-ble-proxy >/dev/null 2>&1 || true
-	docker run -d --name sbe-mesh-ble-proxy --restart=unless-stopped --network=host --privileged \
-		-v /run/dbus:/run/dbus:ro \
-		-e EXM_MODE=proxy -e EXM_PROXY_HOST=0.0.0.0 -e EXM_PROXY_PORT="$pport" \
-		-e EXM_PROXY_NAME="$pname" -e EXM_PROXY_MDNS=true -e EXM_BLE_ADAPTER=hci0 \
-		-e EXM_PROXY_TX_MS=120 "$px_img" >> "$LOG" 2>&1 || { echo "错误：代理容器启动失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+	if [ "$has_proxy" = 1 ]; then
+		echo "1/4 导入蓝牙 Mesh 2.0 代理镜像..." >> "$LOG"
+		tar -xOf "$pack" ble-proxy.tar.gz 2>/dev/null | docker load >> "$LOG" 2>&1 || { echo "错误：代理镜像导入失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+		docker rm -f sbe-mesh-ble-proxy >/dev/null 2>&1 || true
+		docker run -d --name sbe-mesh-ble-proxy --restart=unless-stopped --network=host --privileged \
+			-v /run/dbus:/run/dbus:ro \
+			-e EXM_MODE=proxy -e EXM_PROXY_HOST=0.0.0.0 -e EXM_PROXY_PORT="$pport" \
+			-e EXM_PROXY_NAME="$pname" -e EXM_PROXY_MDNS=true -e EXM_BLE_ADAPTER=hci0 \
+			-e EXM_PROXY_TX_MS=120 "$px_img" >> "$LOG" 2>&1 || { echo "错误：代理容器启动失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
+	else
+		echo "离线包不含 BLE 代理镜像，跳过代理容器（仅部署 Home Assistant + 小米集成）" >> "$LOG"
+	fi
 	if [ "$mode" = "hub" ]; then
 		echo "2/4 导入 Home Assistant 镜像..." >> "$LOG"
 		tar -xOf "$pack" homeassistant.tar.gz 2>/dev/null | docker load >> "$LOG" 2>&1 || { echo "错误：HA 镜像导入失败" >> "$LOG"; echo "error" > "$STATE"; return 1; }
