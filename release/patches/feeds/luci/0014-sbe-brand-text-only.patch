@@ -1,0 +1,24 @@
+diff --git a/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut b/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut
+--- a/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut
++++ b/themes/luci-theme-bootstrap/ucode/template/themes/bootstrap/header.ut
+@@ -47,7 +47,7 @@
+ 	<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+ 		{% if (!blank_page): %}
+ 		<header>
+-			<a class="brand" href="/">{{ striptags(boardinfo.hostname ?? '?') }}</a>
++			<span class="brand">{{ striptags(boardinfo.hostname ?? '?') }}</span>
+ 			<ul class="nav" id="topmenu" style="display:none"></ul>
+ 			<div id="indicators" class="pull-right"></div>
+ 		</header>
+diff --git a/themes/luci-theme-bootstrap/htdocs/luci-static/bootstrap/cascade.css b/themes/luci-theme-bootstrap/htdocs/luci-static/bootstrap/cascade.css
+--- a/themes/luci-theme-bootstrap/htdocs/luci-static/bootstrap/cascade.css
++++ b/themes/luci-theme-bootstrap/htdocs/luci-static/bootstrap/cascade.css
+@@ -1029,7 +1029,7 @@
+ 	text-shadow: 0 -1px 0 hsla(var(--border-color-low-hsl), .25);
+ }
+ 
+-header .brand:hover, header ul .active > a {
++header ul .active > a {
+ 	background-color: #333;
+ 	background-color: rgba(255, 255, 255, 0.05);
+ 	color: #fff;
