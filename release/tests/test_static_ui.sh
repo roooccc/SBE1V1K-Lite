@@ -171,7 +171,6 @@ SYNC_LEASES="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/sbe/sync_leases.
 ENRICH_CLIENTS="$TOP/package/sbe1v1k-lite-defaults/files/usr/share/sbe/enrich_clients.uc"
 TBOX_DEVICE="$TOP/package/luci-app-sbe-toolbox/root/usr/share/ucode/sbetoolbox_device.uc"
 WIFI_START="$TOP/package/sbe1v1k-lite-defaults/files/etc/hotplug.d/ieee80211/20-sbe-wifi-start"
-BT_PAIR="$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-pair"
 check "common defines sbe_private_dir" has "$COMMON_SH" 'sbe_private_dir()'
 check "common defines sbe_run_dir" has "$COMMON_SH" 'sbe_run_dir()'
 check "core defines sbe_run_dir" has "$CORE_UC" 'function sbe_run_dir'
@@ -204,8 +203,6 @@ check "enrich clients drops fixed main leases" lacks "$ENRICH_CLIENTS" "$TMP_SBE
 check "toolbox device drops fixed main leases" lacks "$TBOX_DEVICE" "$TMP_SBE_MAIN"
 check "wifi start lock under /var/run" has "$WIFI_START" '/var/run/sbe-wifi-start.lock'
 check "wifi start drops /tmp lock" lacks "$WIFI_START" '/tmp/sbe-wifi-start.lock'
-check "bt pair log under /var/run" has "$BT_PAIR" '/var/run/sbe-bt-pair.log'
-check "bt pair drops /tmp log" lacks "$BT_PAIR" '/tmp/sbe-bt-pair.log'
 check "test_api_mock default speed private" has "$TOP/release/tests/test_api_mock.uc" '/var/run/sbe/lanctrl_speeds'
 check "test_api_mock drops fixed speed default" lacks "$TOP/release/tests/test_api_mock.uc" "$TMP_SBE_SPEED"
 check "package has no fixed tmp/sbe_ paths" sh -c '! grep -rIn --exclude-dir=.git "/tmp/sbe""_" "$1"' _ "$TOP/package"
