@@ -1,25 +1,68 @@
 #!/bin/sh
-# Flash the on-board EFR32MG21 RCP (Gecko Bootloader + XMODEM CRC over UART).
+# Flash the on-board EFR32MG21 RCP (Gecko Bootloader menu + XMODEM CRC over UART).
 # Usage: sbe-bt-flash [firmware.gbl]
 # With no argument, flashes the bundled EFR32MG21A020F512IM32 RCP image.
-GBL="${1:-/usr/share/sbe-bt/sbe1v1k-rcp.gbl}"
-DEV=/dev/ttyMSM2
+# XMODEM-CRC transfer is performed by lrzsz sx; this script only handles
+# GPIO reset/boot timing, service stop/start and the bootloader menu handshake.
+GBL=${1-/usr/share/sbe-bt/sbe1v1k-rcp.gbl}
+DEV=${SBE_BT_DEV-/dev/ttyMSM2}
+GPIO_DIR=${SBE_BT_GPIO_DIR-/sys/class/gpio}
+BT_CTL=${SBE_BT_CTL-/etc/init.d/sbe-bt}
+KILLALL=${SBE_BT_KILLALL-killall}
+HANDSHAKE=${SBE_BT_HANDSHAKE-/usr/sbin/sbe-bt-handshake}
+SX=${SBE_BT_SX-sx}
 
-if [ ! -f "$GBL" ]; then
+abspath() {
+	case "$1" in
+		/*) printf '%s\n' "$1" ;;
+		'') ;;
+		*) printf '%s/%s\n' "$(pwd)" "$1" ;;
+	esac
+}
+
+resolve_cmd() {
+	p=$1
+	[ -n "$p" ] || return 1
+	case "$p" in
+		*/*)
+			[ -f "$p" ] && [ -x "$p" ] || return 1
+			abspath "$p"
+			;;
+		*)
+			q=$(command -v "$p" 2>/dev/null) || return 1
+			[ -n "$q" ] || return 1
+			[ -f "$q" ] && [ -x "$q" ] || return 1
+			abspath "$q"
+			;;
+	esac
+}
+
+GBL=$(abspath "$GBL")
+if [ -z "$GBL" ] || [ ! -f "$GBL" ]; then
 	echo "usage: $0 [firmware.gbl] (default: /usr/share/sbe-bt/sbe1v1k-rcp.gbl)" >&2
 	exit 1
 fi
+sz=$(wc -c < "$GBL") || sz=0
+if [ "$sz" -le 0 ] || [ "$sz" -gt 524288 ]; then
+	echo "bad firmware size: $sz" >&2
+	exit 1
+fi
 [ -c "$DEV" ] || { echo "$DEV not found" >&2; exit 1; }
-[ -x /usr/sbin/xmodem_send ] || { echo "/usr/sbin/xmodem_send not found" >&2; exit 1; }
+HANDSHAKE_BIN=$(resolve_cmd "$HANDSHAKE") || { echo "$HANDSHAKE not found or not executable" >&2; exit 1; }
+SX_BIN=$(resolve_cmd "$SX") || { echo "$SX not found or not executable" >&2; exit 1; }
 
 # Keep cpcd/bridge/btattach away from the UART while the bootloader owns it.
-/etc/init.d/sbe-bt stop >/dev/null 2>&1 || true
+"$BT_CTL" stop >/dev/null 2>&1 || true
 sleep 1
-killall cpcd cpc_hci_bridge btattach bluetoothd 2>/dev/null || true
+"$KILLALL" cpcd cpc_hci_bridge btattach bluetoothd 2>/dev/null || true
 sleep 1
 
 # EFR32 reset = gpio554 (TLMM42, active low), boot = gpio576 (TLMM64, active low).
-cd /sys/class/gpio || exit 1
+if ! cd "$GPIO_DIR"; then
+	echo "$GPIO_DIR not found" >&2
+	"$BT_CTL" start >/dev/null 2>&1 || true
+	exit 1
+fi
 for n in 554 576; do
 	[ -d "gpio$n" ] || echo "$n" > ./export
 done
@@ -34,8 +77,14 @@ echo 1 > gpio554/value
 sleep 2
 
 echo "Flashing $GBL ..."
-/usr/sbin/xmodem_send "$DEV" "$GBL"
-rc=$?
+"$HANDSHAKE_BIN" "$DEV"
+h_rc=$?
+if [ "$h_rc" -eq 0 ]; then
+	"$SX_BIN" --xmodem -t 50 "$GBL" < "$DEV" > "$DEV"
+	rc=$?
+else
+	rc=$h_rc
+fi
 
 # Leave bootloader mode (boot high) and pulse reset so the new app starts.
 sleep 2
@@ -51,5 +100,5 @@ if [ "$rc" -eq 0 ]; then
 else
 	echo "Flash failed (rc=$rc); restarting Bluetooth stack" >&2
 fi
-/etc/init.d/sbe-bt start >/dev/null 2>&1 || true
+"$BT_CTL" start >/dev/null 2>&1 || true
 exit "$rc"
