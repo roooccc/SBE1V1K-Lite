@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sbe-bt
 PKG_VERSION:=1.4
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_LICENSE:=GPL-2.0-or-later
 PKG_MAINTAINER:=SBE1V1K-Lite
@@ -13,24 +13,25 @@ define Package/sbe-bt
   SECTION:=utils
   CATEGORY:=Utilities
   TITLE:=SBE1V1K Bluetooth LE (EFR32MG21 CPC + BlueZ HCI)
-  DEPENDS:=+kmod-bluetooth +libcpc +cpcd +cpc-hci-bridge +bluez-daemon +bluez-utils +dbus
+  DEPENDS:=+kmod-bluetooth +libcpc +cpcd +cpc-hci-bridge +bluez-daemon +bluez-utils +dbus +lrzsz
 endef
 
 define Package/sbe-bt/description
   Brings up the on-board Silicon Labs EFR32MG21 multiprotocol RCP over
   /dev/ttyMSM2 (CPC), bridges its BLE controller to BlueZ (bluetoothd/dbus)
   and attaches hci0. Controlled by /etc/config/sbe_bt option enabled.
-  Includes /usr/sbin/sbe-bt-flash for updating the RCP firmware over XMODEM.
+  Includes /usr/sbin/sbe-bt-flash and /usr/sbin/sbe-bt-handshake for updating the RCP
+  firmware over UART using the lrzsz sx sender.
 endef
 
 define Build/Prepare
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)
-	$(CP) ./xmodem_send.c $(PKG_BUILD_DIR)/
+	$(CP) ./sbe-bt-handshake.c $(PKG_BUILD_DIR)/
 endef
 
 define Build/Compile
 	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) \
-		$(PKG_BUILD_DIR)/xmodem_send.c -o $(PKG_BUILD_DIR)/xmodem_send
+		$(PKG_BUILD_DIR)/sbe-bt-handshake.c -o $(PKG_BUILD_DIR)/sbe-bt-handshake
 endef
 
 define Package/sbe-bt/install
@@ -48,7 +49,7 @@ define Package/sbe-bt/install
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-bt-pair $(1)/usr/sbin/sbe-bt-pair
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-bt-stack $(1)/usr/sbin/sbe-bt-stack
 	$(INSTALL_BIN) ./files/usr/sbin/sbe-bt-flash $(1)/usr/sbin/sbe-bt-flash
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/xmodem_send $(1)/usr/sbin/xmodem_send
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/sbe-bt-handshake $(1)/usr/sbin/sbe-bt-handshake
 	$(INSTALL_DIR) $(1)/usr/share/sbe-bt
 	$(INSTALL_DATA) ./files/usr/share/sbe-bt/sbe1v1k-rcp.gbl $(1)/usr/share/sbe-bt/sbe1v1k-rcp.gbl
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d

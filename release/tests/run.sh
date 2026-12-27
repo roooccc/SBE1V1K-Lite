@@ -166,6 +166,19 @@ if command -v python3 >/dev/null 2>&1 && python3 -c 'import yaml' >/dev/null 2>&
 	fi
 fi
 
+# ---- 3b4. sbe-bt flash pty tests (AUDIT-F11) --------------------------------
+say "sbe-bt flash pty tests"
+sbe_bt_hs=${SBE_BT_HANDSHAKE:-}
+sbe_bt_sx_bin=$(command -v "${SBE_BT_SX:-sx}" 2>/dev/null || true)
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import pty' >/dev/null 2>&1 && \
+   [ -n "$sbe_bt_hs" ] && [ -x "$sbe_bt_hs" ] && [ -n "$sbe_bt_sx_bin" ] && [ -x "$sbe_bt_sx_bin" ]; then
+	if ! SBE_BT_HANDSHAKE="$sbe_bt_hs" SBE_BT_SX="$sbe_bt_sx_bin" python3 release/tests/test_sbe_bt_flash.py; then
+		fail "test_sbe_bt_flash.py"
+	fi
+else
+	say "skip test_sbe_bt_flash.py (needs python3 with pty, SBE_BT_HANDSHAKE, SBE_BT_SX/sx)"
+fi
+
 # ---- 3c. shellcheck --------------------------------------------------------
 say "shellcheck"
 if ! command -v shellcheck >/dev/null 2>&1; then

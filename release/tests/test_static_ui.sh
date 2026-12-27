@@ -149,11 +149,34 @@ check "toolbox exposes bt_status" has "$TOP/package/luci-app-sbe-toolbox/root/us
 check "toolbox exposes bt_set_enabled" has "$TOP/package/luci-app-sbe-toolbox/root/usr/libexec/rpcd/sbe-toolbox" 'bt_set_enabled:'
 check "bluetooth view exposes switch" has "$TBOX/bluetooth.js" 'callSetEnabled'
 check "bluetooth view renders adapter status" has "$TBOX/bluetooth.js" 'hci_present'
-check "flash helper uses on-board UART" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" '/usr/sbin/xmodem_send'
-check "flash helper defaults to bundled A020F512 RCP image" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" '/usr/share/sbe-bt/sbe1v1k-rcp.gbl'
+FLASH="$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash"
+HS="$TOP/package/silabs/sbe-bt/sbe-bt-handshake.c"
+BTMK="$TOP/package/silabs/sbe-bt/Makefile"
+MKR="$TOP/release/mkrelease.sh"
+check "flash helper defaults to on-board UART" has "$FLASH" '/dev/ttyMSM2'
+check "flash helper defaults to bundled A020F512 RCP image" has "$FLASH" '/usr/share/sbe-bt/sbe1v1k-rcp.gbl'
 check "bundled EFR32 RCP image present" test -s "$TOP/package/silabs/sbe-bt/files/usr/share/sbe-bt/sbe1v1k-rcp.gbl"
-check "flash helper toggles EFR32 reset/boot GPIOs" has "$TOP/package/silabs/sbe-bt/files/usr/sbin/sbe-bt-flash" 'gpio576'
-check "xmodem sender uses H4-independent 115200 CRTSCTS" has "$TOP/package/silabs/sbe-bt/xmodem_send.c" 'CRTSCTS'
+check "flash helper toggles EFR32 reset/boot GPIOs" has "$FLASH" 'gpio576'
+check "flash helper uses sbe-bt handshake helper" has "$FLASH" '/usr/sbin/sbe-bt-handshake'
+check "flash helper supports SBE_BT_SX override default sx" has "$FLASH" 'SBE_BT_SX-sx'
+check "flash helper invokes sx xmodem with bounded timeout" has "$FLASH" '--xmodem -t 50'
+check "flash helper no longer calls self-written sender" lacks "$FLASH" 'xmodem_send'
+check "flash helper has no lrzsz receiver calls" sh -c '! grep -nE "(^|[^A-Za-z_])(lrz|rz|rx|rb)([^A-Za-z_]|$)" "$1"' _ "$FLASH"
+check "flash helper preflights regular executable paths" has "$FLASH" '[ -f "$p" ] && [ -x "$p" ]'
+check "flash helper preserves empty env override for early rejection" has "$FLASH" '${SBE_BT_SX-sx}'
+check "handshake glue uses H4-independent 115200 CRTSCTS" has "$HS" 'CRTSCTS'
+check "handshake glue uses 115200 baud" has "$HS" 'B115200'
+check "handshake glue waits for Gecko prompt" has "$HS" 'BL > '
+check "handshake glue clears HUPCL" has "$HS" 'HUPCL'
+check "handshake glue has no XMODEM protocol implementation" sh -c '! grep -nE "crc|SOH|EOT|ACK|NAK|0x01|0x04" "$1"' _ "$HS"
+check "self-written xmodem sender removed" test ! -e "$TOP/package/silabs/sbe-bt/xmodem_send.c"
+check "sbe-bt Makefile depends on lrzsz" has "$BTMK" '+lrzsz'
+check "sbe-bt Makefile bumps PKG_RELEASE to 2" has "$BTMK" 'PKG_RELEASE:=2'
+check "sbe-bt Makefile installs handshake helper" has "$BTMK" '/usr/sbin/sbe-bt-handshake'
+check "sbe-bt Makefile no longer builds self-written sender" lacks "$BTMK" 'xmodem_send'
+check "sbe-bt flash pty test present" test -s "$TOP/release/tests/test_sbe_bt_flash.py"
+check "mkrelease C3 drops positive old-sender requirement" lacks "$MKR" '[ -x "$R/usr/sbin/xmodem_send" ]'
+check "mkrelease C3 requires handshake + sx + old sender absent" sh -c 'grep -qF "[ -x \"\$R/usr/sbin/sbe-bt-handshake\" ]" "$1" && grep -qF "[ -x \"\$R/usr/bin/sx\" ]" "$1" && grep -qF "[ ! -e \"\$R/usr/sbin/xmodem_send\" ]" "$1"' _ "$MKR"
 
 # Optional smart-home control plane (default off, Docker runtime only, P42 data disk).
 SH="$TOP/package/silabs/sbe-smarthome"
