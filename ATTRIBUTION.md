@@ -53,6 +53,18 @@ ASUS TUF-BE9400 GPL 源码包，版本 `WLAN.WBE.1.4-01734-QCAHKSWPL_SILICONZ-1`
 完整声明见 `package/firmware/sbe1v1k-lite-firmware-qcn9224/NOTICE`。该许可
 不覆盖 ART 校准数据或由 ART 派生的 BDF；这些数据应仅从设备本机 ART 读取。
 
+## 智能家居离线包（非固件）
+
+`release/mk-smarthome-pack.sh` 在 Linux 主机上自建智能家居离线包（由用户在 LuCI 上传到路由器的 P42 数据盘，不随固件发布）。默认包只包含以下固定上游组件；升级任一组件必须同时更新脚本内常量、哈希与本表，并在构建前校验 sha256/digest，校验失败即退出。
+
+| 组件 | 固定版本/来源 | 许可证结论 | 离线包处理 |
+|---|---|---|---|
+| Home Assistant Core | `ghcr.io/home-assistant/home-assistant` 2026.12.3；index `sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae`（arm64 `sha256:59973221d31e6d6f1b59212011a7eb3b35b566806b194378e9900c025b35b010`） | Apache-2.0（官方镜像 label 与 `home-assistant/core` LICENSE） | 默认包含；官方未修改 arm64 镜像，原样 `docker save` |
+| Xiaomi Home Integration | `XiaoMi/ha_xiaomi_home` v0.5.0，commit `75b3acb6325a3a8d295688b13904737d6738a6a5`；归档 sha256 `972246fda97a9e8fd772f141beb505941647157fe7282b1dfc64d0ffd407600f` | 小米自定义许可（非 OSI）：仅限为非商业目的使用 Home Assistant 时复制/使用/修改/分发；再分发须保留版权、免责声明与许可证副本 | 默认包含未修改 `custom_components/xiaomi_home` 及 `LICENSE.md`/`LegalNotice.md`，仅限个人非商业 Home Assistant 用途 |
+| esphome-xiaomi-mesh | `elvin-li/esphome-xiaomi-mesh` v1.1.18，commit `a59e6a0cc76aee7df37f83784276e1203c6d76e0`；镜像 index `sha256:aa4f98cee046b055f277944389b3a6c41e6692bbc0fbd8e465a47be3340f08c5`；插件 zip sha256 `d49142d61050e52827e4e0a687bc094621cc21deb976c53d345c006539fb6e3c`；LICENSE sha256 `763a9f5fe3d00ef399909a93ff985bef87139e43f78845be53bfcf8f290cd789` | Source-Available Personal Non-Commercial No-Derivatives（`LICENSE` 2026）：非开源；禁止复制/提取、修改/衍生/重新打包、再分发/镜像/托管、商业使用 | **默认排除**（镜像与插件均不打包）；仅显式 `--with-exm` 个人非商业自有硬件原样自用 opt-in，附完整 LICENSE/NOTICE，禁止再分发含该组件的包 |
+
+离线包内同时生成 `NOTICE`（逐组件许可证结论与来源）与 `manifest.json`（版本、固定 source/ref/digest/sha256、许可证结论）；`--with-exm` 仅为个人非商业自有硬件自用，不是再分发授权。仓库本身不包含上述上游归档、镜像或二进制。
+
 ## 致谢
 
 感谢 Orangeyoo 的 SBE1V1K 移植工作，感谢 [YYH2913](https://github.com/YYH2913)，感谢所有上游开源项目（OpenWrt、Qualcomm QSDK、Linux / ath12k、U-Boot、iStoreOS、PassWall、OpenClash 等）的作者。

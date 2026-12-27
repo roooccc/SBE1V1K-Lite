@@ -44,6 +44,15 @@ make -j"$(nproc)"
 
 构建与校验脚本位于 `release/`，测试位于 `release/tests/`。
 
+智能家居离线包（不随固件发布，需在装有 Docker 且可联网的 Linux 主机运行）：
+
+```bash
+./release/mk-smarthome-pack.sh [output.tar]             # 默认：Home Assistant + Xiaomi Home
+./release/mk-smarthome-pack.sh --with-exm [output.tar]  # 个人自用 opt-in，含许可受限的 esphome-xiaomi-mesh
+```
+
+默认包不包含 `elvin-li/esphome-xiaomi-mesh`；所有上游来源固定到 commit/digest 并校验 sha256，许可证结论见包内 `NOTICE` 与 [`ATTRIBUTION.md`](ATTRIBUTION.md)。`--with-exm` 仅限个人非商业自有硬件原样自用，不得再分发。
+
 ## 默认登录
 
 - 管理地址：`http://192.168.30.1`

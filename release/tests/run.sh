@@ -48,7 +48,8 @@ for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_wireless_relay.sh release/tests/test_static_ui.sh \
 	 release/tests/test_luci_patch_hygiene.sh \
 	 release/tests/test_tmp_private.sh release/tests/test_private_dir.sh \
-	 release/tests/test_6g_sanitize.sh; do
+	 release/tests/test_6g_sanitize.sh release/tests/test_smarthome_pack.sh \
+	 release/mk-smarthome-pack.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
@@ -294,6 +295,11 @@ fi
 say "smart-home upload mock tests"
 if ! sh release/tests/test_smarthome_upload.sh; then
 	fail "test_smarthome_upload.sh"
+fi
+
+say "smart-home offline pack + deployment tests"
+if ! sh release/tests/test_smarthome_pack.sh; then
+	fail "test_smarthome_pack.sh"
 fi
 
 # ---- 6. native package manager IPv4 preference ------------------------------
