@@ -1,0 +1,38 @@
+From: SBE1V1K-Lite <build@localhost>
+Subject: [PATCH] net: phy: add Realtek RTL8261N driver for ipq95xx
+
+Port the existing Realtek RTL8261N PHY driver (GPL-2.0-only) already
+shipped under target/linux/mediatek/files-6.6/drivers/net/phy/rtl8261n/
+to the ipq95xx target.  The QCA 6.6 kernel uses the single-file realtek.c
+layout, so wire the standalone rtl8261n directory through Kconfig and
+the PHY Makefile instead of reusing the mediatek realtek/ patch context.
+
+The RTL8261N stores its 1000BASE-T advertisement and link-partner ability
+in vendor registers (MMD31 0xA412 / 0xA414).  The generic Clause 45 PHY
+fallback never writes/reads those registers, so a 1G link partner is
+limited to 100M.  The dedicated driver handles them and reloads the
+built-in patch tables after its PHY-internal reset.
+
+Signed-off-by: SBE1V1K-Lite <build@localhost>
+---
+--- a/drivers/net/phy/Kconfig
++++ b/drivers/net/phy/Kconfig
+@@ -407,6 +407,8 @@
+ 	help
+ 	  Supports the Realtek 821x PHY.
+ 
++source "drivers/net/phy/rtl8261n/Kconfig"
++
+ config RENESAS_PHY
+ 	tristate "Renesas PHYs"
+ 	help
+--- a/drivers/net/phy/Makefile
++++ b/drivers/net/phy/Makefile
+@@ -103,6 +103,7 @@
+ obj-y				+= qcom/
+ obj-$(CONFIG_QSEMI_PHY)		+= qsemi.o
+ obj-$(CONFIG_REALTEK_PHY)	+= realtek.o
++obj-$(CONFIG_RTL8261N_PHY)	+= rtl8261n/
+ obj-$(CONFIG_RENESAS_PHY)	+= uPD60620.o
+ obj-$(CONFIG_ROCKCHIP_PHY)	+= rockchip.o
+ obj-$(CONFIG_SMSC_PHY)		+= smsc.o
