@@ -677,8 +677,11 @@
  * 16,17 (QCA8075 package), 18,19 (QCA8075 ports), 28 (QCA8081) and a
  * clause-45 PHY at address 0 (RTL8261N 10G). Package reset gpio60,
  * QCA8081 reset gpio52 appear in the [OEM] mdio phy-reset-gpio list; the
- * RTL8261N reset gpio41 appears in the rev0 [OEM] list and in [COMM]
- * (reset-gpios on the PHY node - the correct mainline form, kept here).
+ * RTL8261N reset gpio41 appears in the rev0 [OEM] list and in [COMM].
+ * The RTL8261N PHY node deliberately does NOT declare reset-gpios: U-Boot
+ * loads the PHY RAM firmware, and Linux uses the dedicated Realtek
+ * RTL8261N driver (which reloads its built-in patch tables after its own
+ * MMD30 reset) instead of a GPIO reset.
  * gpio60 is a shared package reset held at board level: [COMM] drives it
  * from a gpio-hog because reset-gpios is not honored on package nodes.
  */
@@ -693,11 +696,11 @@
 		 * U-Boot (APPSBL) programs the RTL8261N from the 0:ETHPHYFW
 		 * partition (p21) over MDIO at every power-up ("ETHPHYFW Loading
 		 * failed"/"bad magic on ETHPHYFW partition" strings). This PHY
-		 * keeps its firmware in RAM, so a kernel-side reset wipes it -
-		 * phy_id then reads 0x0 and the port never gets a carrier
-		 * (pre21 a10 finding). The OEM stack never resets it; neither
-		 * do we. If firmware reload is ever needed in-kernel, pair a
-		 * reset with a real fw loader (PR #22811 style) instead.
+		 * keeps its firmware in RAM, so a GPIO reset would wipe it before
+		 * the driver can reload it (pre21 a10 finding). Linux binds the
+		 * dedicated Realtek RTL8261N driver by C45 device ID 0x001CCAF3;
+		 * its config_init toggles the PHY-internal MMD30 0x145 reset and
+		 * reloads the built-in patch tables. Keep reset-gpios absent.
 		 */
 	};
 
