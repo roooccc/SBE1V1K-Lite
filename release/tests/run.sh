@@ -48,7 +48,8 @@ for f in release/core-feed.sh release/tests/test_lanctrl_apply.sh \
 	 release/tests/test_wireless_relay.sh release/tests/test_static_ui.sh \
 	 release/tests/test_luci_patch_hygiene.sh \
 	 release/tests/test_tmp_private.sh release/tests/test_private_dir.sh \
-	 release/tests/test_6g_sanitize.sh; do
+	 release/tests/test_6g_sanitize.sh \
+	 release/tests/test_rtl8261n_driver.sh; do
 	sh -n "$f" 2>"$W/sherr" || fail "sh -n $f: $(cat "$W/sherr")"
 done
 for f in \
@@ -261,6 +262,11 @@ fi
 say "config guard mock tests"
 if ! sh release/tests/test_config_guards.sh; then
 	fail "test_config_guards.sh"
+fi
+
+say "RTL8261N PHY driver static tests"
+if ! sh release/tests/test_rtl8261n_driver.sh; then
+	fail "test_rtl8261n_driver.sh"
 fi
 
 say "6G sanitize shared rule tests"
